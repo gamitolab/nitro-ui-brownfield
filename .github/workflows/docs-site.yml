@@ -1,7 +1,7 @@
 name: Docs site
 
-# Builds and checks the documentation site (website/). It never deploys and holds no secrets:
-# deploys use Cloudflare (Workers Builds or `wrangler deploy`).
+# Builds and checks the documentation site (website/). On push to main (and manual
+# runs) it also deploys the built assets to the Cloudflare Worker `nuib`.
 
 on:
   pull_request:
@@ -73,3 +73,42 @@ jobs:
 
       - name: Internal links
         run: python3 -I scripts/check-links.py dist
+
+      - name: Upload site
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docs-site
+          path: website/dist
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            website/wrangler.jsonc
+            website/package.json
+          sparse-checkout-cone-mode: false
+
+      - name: Download site
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: docs-site
+          path: website/dist
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v3.14.1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: website
+          packageManager: bun
+          command: deploy
