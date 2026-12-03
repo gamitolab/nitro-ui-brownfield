@@ -8,7 +8,7 @@ Versions in this guide: Nitro UI Brownfield packages `0.1.0`, Nitro UI `0.3.0`.
 
 ## 0. Check your machine
 
-You need an Apple silicon Mac and Bun for everything. Xcode is for iOS only. JDK, the Android SDK, the NDK and CMake are for Android only.
+You need Bun for everything, and an Apple silicon Mac with Xcode for iOS: building for iOS stops with one line on any other system. `nuib check`, `nuib patches` and `nuib publish` use no macOS tool, so they are expected to run on Linux too. Packaging for Android on Linux x64 is expected to work but was not verified. JDK, the Android SDK, the NDK and CMake are for Android only.
 
 ```sh
 bun --version              # 1.4.4 is the version Nitro UI's CI runs; the patch step was exercised on 1.4.5
@@ -393,7 +393,7 @@ These are known and left as they are in this preview. Found by reading means nob
 
 **Platforms.** Bun is the only supported package manager. In a workspace, run the patch step from the root. The patch step was exercised with Bun 1.4.5 on macOS arm64. Not covered: other Bun versions, Linux, Windows, npm, pnpm, Yarn, and physical devices.
 
-**Artifacts.** Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and packaging needs an Apple silicon Mac. iOS packaging stops when the project has bundled images.
+**Artifacts.** Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and iOS packaging needs an Apple silicon Mac. Android packaging on Linux was not verified. iOS packaging stops when the project has bundled images.
 
 **Fixed upstream, carried here.** A crash fix upstream ([margelo/nitro-ui#886](https://github.com/margelo/nitro-ui/pull/886), merged) is in Nitro UI 0.3.0 for Nitro UI's own files. The patch set carries the same fix for `NitroHost.kt`, a file that exists only in the patch. The patch set also carries the change of [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), which opens the Android development menu in apps with an AppCompat theme; it is open upstream and stays in the patch set until a Nitro UI release includes it.
 

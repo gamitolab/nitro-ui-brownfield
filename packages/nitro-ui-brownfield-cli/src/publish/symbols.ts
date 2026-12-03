@@ -55,9 +55,20 @@ export function parseCodeSize(output: string): number {
   return total
 }
 
-/** The NDK's LLVM tools directory for a version (macOS host). */
-export function ndkTools(androidHome: string, ndk: string): string {
-  const directory = join(androidHome, 'ndk', ndk, 'toolchains/llvm/prebuilt/darwin-x86_64/bin')
+/** The NDK's host directory under toolchains/llvm/prebuilt: macOS ships one x86_64-named directory for both architectures. */
+const NDK_HOSTS: Record<string, string> = { darwin: 'darwin-x86_64', linux: 'linux-x86_64', win32: 'windows-x86_64' }
+
+/** The Android SDK: ANDROID_HOME, else where Android Studio installs it on this system. */
+export function androidSdk(env: NodeJS.ProcessEnv = process.env, host: string = process.platform): string {
+  if (env.ANDROID_HOME !== undefined) return env.ANDROID_HOME
+  return join(env.HOME ?? '', host === 'darwin' ? 'Library/Android/sdk' : 'Android/Sdk')
+}
+
+/** The NDK's LLVM tools directory for a version, on this system (`host`, default process.platform). */
+export function ndkTools(androidHome: string, ndk: string, host: string = process.platform): string {
+  const tag = NDK_HOSTS[host]
+  if (tag === undefined) throw new Error(`the Android NDK has no prebuilt tools for ${host}`)
+  const directory = join(androidHome, 'ndk', ndk, 'toolchains/llvm/prebuilt', tag, 'bin')
   if (!existsSync(join(directory, 'llvm-readelf'))) throw new Error(`NDK ${ndk} has no llvm-readelf at ${directory}; install that NDK version`)
   return directory
 }

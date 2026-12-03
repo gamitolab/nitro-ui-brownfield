@@ -55,7 +55,7 @@ above it belong to another line: a 1.4.1 maintenance release is compared with 1.
     size-report.json                                 schema nuib.size-report/1
     size-report.txt                                  the same, for people
     swiftpm/Package.swift                            binaryTarget(name: "<name>", path: "<name>.xcframework.zip")
-    swiftpm/<name>.xcframework.zip                   the XCFramework (ditto -c -k --keepParent)
+    swiftpm/<name>.xcframework.zip                   the XCFramework under its own name, links kept as links
     swiftpm/checksum.txt                             the SwiftPM checksum of the zip (SHA-256)
     symbols/ios/<slice>/<name>.framework.dSYM        one dSYM per iOS slice
     symbols/android/<abi>/<library>.so               the unstripped libraries of each ABI

@@ -163,12 +163,18 @@ function workspaceRoot(project: string): string {
 }
 
 /** What a run resolves before it changes anything: the project, its platforms, the output and the platform context. */
-async function resolveRun(options: PackageOptions, log: (line: string) => void) {
-  const project = options.project
+/** The platforms a run packages: `--platform`, else every platform the brownfield key configures. */
+export async function packagePlatforms(options: Pick<PackageOptions, 'project' | 'platform'>) {
   const requested: Platform[] = options.platform === undefined ? [] : options.platform === 'all' ? ['ios', 'android'] : [options.platform]
-  const config = await readBrownfieldConfig(project, requested)
+  const config = await readBrownfieldConfig(options.project, requested)
   const platforms: Platform[] = requested.length > 0 ? requested : (['ios', 'android'] as const).filter((platform) => config[platform] !== undefined)
   if (platforms.length === 0) throw new Error('The brownfield key configures no platform: add an "ios" or "android" section.')
+  return { config, platforms }
+}
+
+async function resolveRun(options: PackageOptions, log: (line: string) => void) {
+  const project = options.project
+  const { config, platforms } = await packagePlatforms(options)
   const variant = options.variant ?? 'release'
   checkVariantPlatforms(variant, platforms)
   if (variant === 'release' && options.allowLinks !== true) {

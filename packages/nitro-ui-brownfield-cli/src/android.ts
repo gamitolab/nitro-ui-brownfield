@@ -10,7 +10,7 @@ import type { AndroidOutput, AndroidSymbols } from './manifest'
 import { run, versionOf } from './process'
 import { type Context, prepare, projectModule, requirePreparedPlatform } from './project'
 import { writeBytecodeSourceMap } from './publish/sourcemap'
-import { hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
+import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
 import type { Variant } from './variant'
@@ -343,7 +343,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   ]
   const abiSizes: AndroidOutput['abis'] = {}
   const abiSymbols: AndroidSymbols['abis'] = {}
-  const tools = ndkTools(process.env.ANDROID_HOME ?? join(process.env.HOME ?? '', 'Library/Android/sdk'), toolchain.ndk)
+  const tools = ndkTools(androidSdk(), toolchain.ndk)
   await rm(join(context.out, SYMBOLS_DIRECTORY, 'android'), { recursive: true, force: true })
   const fingerprints: Record<string, string> = { ...(engineHit ? marker?.fingerprints : {}) }
   for (const abi of abis) {

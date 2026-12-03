@@ -25,7 +25,7 @@
 #                    Kotlin source directory compiled into the library module, and its package, which the
 #                    leak barrier also checks (with the empty generated-api-allowlist.txt)
 # `nuib package` (packages/nitro-ui-brownfield-cli) calls this script for its Android step.
-# Needs bun, ANDROID_HOME and macOS arm64 (the Hermes compilers exist only there).
+# Needs bun and ANDROID_HOME, on macOS arm64 or Linux x64 (the hosts the Hermes compilers ship for).
 #
 # The packaging fails before publishing when the AAR misses a native library for an ABI, holds no
 # Hermes bytecode, lists fbjni in the POM, carries development code (release) or lacks it (dev), does not
@@ -56,6 +56,9 @@ generated_pom="$build_directory/aar/publications/release/pom-default.xml"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 fail() { echo "package-android: FAIL: $*" >&2; exit 1; }
+# Portable across macOS (BSD) and Linux (GNU): stat and shasum differ between them.
+byte_size() { wc -c < "$1" | tr -d ' '; }
+sha256() { if command -v sha256sum > /dev/null; then sha256sum; else shasum -a 256; fi; }
 [ "$variant" = release ] || [ "$variant" = dev ] || fail "VARIANT must be release or dev, got $variant"
 
 generated_sources="${GENERATED_SOURCES:-}"
@@ -119,7 +122,7 @@ for abi in ${abis//,/ }; do
 done
 extra_abis="$(printf '%s\n' "$entries" | sed -n 's#^jni/\([^/]*\)/.*\.so$#\1#p' | sort -u | grep -vxF -f <(tr ',' '\n' <<< "$abis") || true)"
 [ -z "$extra_abis" ] || fail "native libraries for ABIs that were not built: $extra_abis"
-[ "$(unzip -p "$aar" assets/main.js | xxd -p -l 4)" = c61fbc03 ] || fail "assets/main.js is not Hermes bytecode"
+[ "$(unzip -p "$aar" assets/main.js | od -An -tx1 -N4 | tr -d ' \n')" = c61fbc03 ] || fail "assets/main.js is not Hermes bytecode"
 [ "$(unzip -p "$aar" assets/nitro-ui-brownfield/variant 2>/dev/null)" = "$variant" ] || fail "assets/nitro-ui-brownfield/variant does not say $variant"
 if [ "$variant" = dev ]; then
   [ "$(unzip -p "$aar" assets/nitro-ui-brownfield/dev-server 2>/dev/null)" = "$dev_server" ] || fail "assets/nitro-ui-brownfield/dev-server does not say $dev_server"
@@ -167,14 +170,14 @@ if [ -n "${EVIDENCE:-}" ]; then
   prefix="${EVIDENCE_PREFIX:-android}"
   cp "$pom" "$EVIDENCE/$prefix-$artifact-$version.pom"
   {
-    echo "# $artifact-$version.aar ($(stat -f %z "$aar") bytes, ABIs $abis)"
+    echo "# $artifact-$version.aar ($(byte_size "$aar") bytes, ABIs $abis)"
     echo; echo "## entries other than res/ (bytes, path)"
     unzip -l "$aar" | awk 'NR>3 && $4 != "" && $4 !~ /\/$/ && $4 !~ /^res\// {print $1, $4}'
     echo; echo "## res/ entries: $(printf '%s\n' "$entries" | grep -c '^res/.*[^/]$')"
     echo; echo "## classes.jar by package (class count)"
     unzip -Z1 "$scratch/classes.jar" | grep '\.class$' | sed 's#/[^/]*$##' | awk -F/ '{print $1"/"$2"/"$3}' | sort | uniq -c
     echo; echo "## sha256 of jni/*/libc++_shared.so"
-    for f in $(printf '%s\n' "$entries" | grep 'libc++_shared.so$'); do echo "$(unzip -p "$aar" "$f" | shasum -a 256 | cut -d' ' -f1) $f"; done
+    for f in $(printf '%s\n' "$entries" | grep 'libc++_shared.so$'); do echo "$(unzip -p "$aar" "$f" | sha256 | cut -d' ' -f1) $f"; done
   } > "$EVIDENCE/$prefix-aar-contents.txt"
 fi
-echo "package-android: published $group:$artifact:$version ($(stat -f %z "$aar") bytes) to $repository"
+echo "package-android: published $group:$artifact:$version ($(byte_size "$aar") bytes) to $repository"

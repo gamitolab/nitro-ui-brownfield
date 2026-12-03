@@ -2,14 +2,14 @@
 // nuib: build tools for Nitro UI Brownfield. One module per command under commands/; config, hashing, the
 // manifest and the caches are shared modules; platform-specific dev and link steps live behind one interface in
 // platform/ (ios.ts, android.ts).
-import { ConfigError } from './config'
+import { ConfigError, readBrownfieldConfig } from './config'
 import { checkCommand, parseCheckArguments, usage as checkUsage } from './commands/check'
 import { devCommand, parseDevArguments, usage as devUsage } from './commands/dev'
-import { linkCommand, parseLinkArguments, unlinkCommand, usage as linkUsage } from './commands/link'
-import { packageCommand, packagePlan, parsePackageArguments, usage as packageUsage } from './commands/package'
+import { linkCommand, linkPlatform, parseLinkArguments, unlinkCommand, usage as linkUsage } from './commands/link'
+import { packageCommand, packagePlan, packagePlatforms, parsePackageArguments, usage as packageUsage } from './commands/package'
 import { parsePublishArguments, publishCommand, usage as publishUsage } from './commands/publish'
 import { patchesCommand } from './patches/commands'
-import { bunRequired, cliVersion } from './runtime'
+import { bunRequired, cliVersion, macOSRequired } from './runtime'
 
 const help = `nuib <command> [options]
 
@@ -47,6 +47,8 @@ async function main(args: string[]): Promise<number> {
       return 0
     }
     if (bunRequired(command)) return 1
+    const { platforms } = await packagePlatforms(options)
+    if (macOSRequired('nuib package', platforms, platforms.includes('android') ? 'nuib package --platform android' : undefined)) return 1
     if (options.plan === true) {
       // Progress lines go to stderr, so stdout is the JSON document alone.
       console.log(JSON.stringify(await packagePlan(options), null, 2))
@@ -62,6 +64,7 @@ async function main(args: string[]): Promise<number> {
       return 0
     }
     if (bunRequired(command)) return 1
+    if (options.platform !== undefined && macOSRequired(`nuib dev ${options.platform}`, [options.platform], 'nuib dev (the dev server) and nuib dev android')) return 1
     return await devCommand(options)
   }
   if (command === 'link' || command === 'unlink') {
@@ -71,6 +74,10 @@ async function main(args: string[]): Promise<number> {
       return 0
     }
     if (bunRequired(command)) return 1
+    if (command === 'link') {
+      const platform = linkPlatform(await readBrownfieldConfig(options.project, []), options.platform)
+      if (macOSRequired('nuib link', [platform], 'nuib link --platform android')) return 1
+    }
     await (command === 'link' ? linkCommand(options) : unlinkCommand(options))
     return 0
   }

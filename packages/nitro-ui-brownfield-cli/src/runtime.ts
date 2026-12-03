@@ -19,6 +19,17 @@ export function bunRequired(command: string, isBun = process.versions.bun !== un
   return true
 }
 
+/**
+ * Prints one line and returns true when the command builds for iOS (`platforms` includes ios) and this system is
+ * not macOS: building for iOS runs xcodebuild, Swift and the Apple SDKs, which exist on macOS with Xcode only.
+ * Checked before the command does any work. `instead` names what does run here, when there is something.
+ */
+export function macOSRequired(label: string, platforms: readonly string[], instead?: string, host: string = process.platform, print: (line: string) => void = console.error): boolean {
+  if (host === 'darwin' || !platforms.includes('ios')) return false
+  print(`${label}: building for iOS needs macOS with Xcode, and this system is ${host}${instead === undefined ? '' : `. On this system: ${instead}`}`)
+  return true
+}
+
 /** The version in this package's package.json (one directory up from both src/ and dist/). */
 export async function cliVersion(): Promise<string> {
   const manifest = JSON.parse(await readFile(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version: string }

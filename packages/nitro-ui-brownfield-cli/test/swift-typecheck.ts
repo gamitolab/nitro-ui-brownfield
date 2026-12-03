@@ -5,12 +5,24 @@ import { join } from 'node:path'
 const facade = join(import.meta.dir, '../../nitro-ui-brownfield/facade')
 
 /**
+ * True when `xcrun --find <tool>` finds the tool: macOS with Xcode. A system without xcrun (Linux) is "not
+ * available", never an error: Bun.spawnSync throws when the executable is missing.
+ */
+export function xcodeTool(tool: string): boolean {
+  try {
+    return Bun.spawnSync(['xcrun', '--find', tool], { stdout: 'ignore', stderr: 'ignore' }).exitCode === 0
+  } catch {
+    return false
+  }
+}
+
+/**
  * Typechecks generated Swift files, one at a time, with the library's facade sources and the facade target's flags
  * (scripts/ios/binary-package.swift): the module the generated file is compiled into. Returns each file's errors
  * (empty when it compiles), or 'unavailable' without Xcode.
  */
 export async function typecheckSwift(texts: string[]): Promise<string[] | 'unavailable'> {
-  if (Bun.spawnSync(['xcrun', '--find', 'swiftc'], { stdout: 'ignore', stderr: 'ignore' }).exitCode !== 0) return 'unavailable'
+  if (!xcodeTool('swiftc')) return 'unavailable'
   const sources = (await readdir(facade)).filter((name) => name.endsWith('.swift')).map((name) => join(facade, name))
   const directory = await mkdtemp(join(tmpdir(), 'nuib-swift-'))
   const results: string[] = []

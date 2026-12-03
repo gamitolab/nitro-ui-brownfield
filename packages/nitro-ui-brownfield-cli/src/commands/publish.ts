@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { formatCheckReport, type CheckReport } from '../check/report'
 import { readBrownfieldConfig } from '../config'
@@ -9,7 +9,6 @@ import { readContract } from '../contract-reader'
 import { type Manifest, ManifestError, readManifestFile } from '../manifest'
 import { linkRefusal } from '../links'
 import { verifyPackaged } from '../packaged'
-import { run } from '../process'
 import {
   createRegistry,
   mavenMetadata,
@@ -23,6 +22,7 @@ import {
 import { formatSizeReport, sizeReport } from '../publish/size-report'
 import { SYMBOLS_DIRECTORY } from '../publish/symbols'
 import { defaultOutDirectory } from '../variant'
+import { directoryEntries, writeZip } from '../zip'
 import { type CheckOptions, runCheck } from './check'
 
 export const usage = `nuib publish [options]
@@ -134,7 +134,8 @@ let package = Package(
 
 async function copyTree(source: string, destination: string): Promise<void> {
   await mkdir(dirname(destination), { recursive: true })
-  await run(['cp', '-R', source, destination])
+  // Links stay links, with their targets as written (cp -R does the same; this needs no external tool).
+  await cp(source, destination, { recursive: true, verbatimSymlinks: true })
 }
 
 /** Refuses a packaged output that does not belong to the current sources, or whose files are not the manifest's. */
@@ -200,9 +201,11 @@ export async function publishCommand(options: PublishOptions, dependencies: Part
     const swiftpm = join(staging, 'swiftpm')
     await mkdir(swiftpm, { recursive: true })
     const zip = join(swiftpm, `${module}.xcframework.zip`)
-    // ditto keeps the framework's symlinks and is what Apple documents for XCFramework archives.
-    await run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', xcframework, zip])
-    checksum = sha256(await readFile(zip))
+    // The XCFramework under its own name, links kept as links, nothing of this machine recorded (zip.ts): SwiftPM's
+    // checksum of a binary target is the SHA-256 of this file.
+    const archive = writeZip(await directoryEntries(xcframework))
+    await writeFile(zip, archive)
+    checksum = sha256(archive)
     await writeFile(join(swiftpm, 'checksum.txt'), `${checksum}\n`)
     await writeFile(join(swiftpm, 'Package.swift'), publishedSwiftPackage(module, ios.minimum, version, checksum))
     platforms.push('ios')

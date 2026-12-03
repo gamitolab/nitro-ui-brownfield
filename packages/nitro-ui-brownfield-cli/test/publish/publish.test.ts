@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type CheckOptions, runCheck } from '../../src/commands/check'
 import { parsePublishArguments, publishCommand } from '../../src/commands/publish'
 import { readContract } from '../../src/contract-reader'
 import { buildManifest, type Manifest } from '../../src/manifest'
-import { hashArtifacts } from '../../src/packaged'
-import { run } from '../../src/process'
+import { hashArtifacts, verifyPackaged } from '../../src/packaged'
 import { readIndex } from '../../src/publish/registry'
+import { listZip, readZipEntry, writeZip, type ZipEntry } from '../../src/zip'
 
 const cli = join(import.meta.dir, '../../src/cli.ts')
 function nuib(cwd: string, ...args: string[]) {
@@ -46,21 +46,17 @@ const plist = (variant: string | undefined) =>
 
 /** A stand-in AAR: a real zip holding a classes.jar and the variant asset (none when `variant` is undefined). */
 async function fakeAar(path: string, variant: string | undefined) {
-  const scratch = await mkdtemp(join(tmpdir(), 'nuib-aar-'))
-  await writeFile(join(scratch, 'classes.jar'), 'classes')
-  if (variant !== undefined) {
-    await mkdir(join(scratch, 'assets/nitro-ui-brownfield'), { recursive: true })
-    await writeFile(join(scratch, 'assets/nitro-ui-brownfield/variant'), variant)
-  }
+  const entries: ZipEntry[] = [{ path: 'classes.jar', kind: 'file', data: Buffer.from('classes') }]
+  if (variant !== undefined) entries.push({ path: 'assets/nitro-ui-brownfield/variant', kind: 'file', data: Buffer.from(variant) })
   await mkdir(join(path, '..'), { recursive: true })
-  await run(['sh', '-c', 'cd "$1" && zip -qr "$2" .', 'sh', scratch, path])
+  await writeFile(path, writeZip(entries))
 }
 
 /**
  * What nuib package would write, with stand-in binaries: the manifest, the XCFramework (an Info.plist with NitroUIBrownfieldVariant per
  * slice), the Maven files (a real zip with the variant asset), the symbols, and the files' SHA-256 in the manifest.
  */
-async function fakePackage(directory: string, version: string, options: { variant?: 'release' | 'dev'; binary?: number; otherFormat?: boolean; noFiles?: boolean } = {}) {
+async function fakePackage(directory: string, version: string, options: { variant?: 'release' | 'dev'; binary?: number; otherFormat?: boolean; noFiles?: boolean; slicePlist?: Buffer; aar?: Buffer } = {}) {
   const out = join(directory, '.nuib/out')
   await rm(out, { recursive: true, force: true })
   const contract = await readContract(directory)
@@ -110,7 +106,10 @@ async function fakePackage(directory: string, version: string, options: { varian
     await mkdir(join(out, path, '..'), { recursive: true })
     await writeFile(join(out, path), text)
   }
-  await fakeAar(join(out, `android/maven/dev/example/shop-react/${version}/shop-react-${version}.aar`), variant)
+  const aar = join(out, `android/maven/dev/example/shop-react/${version}/shop-react-${version}.aar`)
+  await fakeAar(aar, variant)
+  if (options.aar !== undefined) await writeFile(aar, options.aar)
+  if (options.slicePlist !== undefined) await writeFile(join(out, 'ios/ShopReact/ShopReact.xcframework/ios-arm64/ShopReact.framework/Info.plist'), options.slicePlist)
   if (options.noFiles !== true) manifest.files = await hashArtifacts(out, 'ShopReact', version, manifest.platforms)
   await writeFile(join(out, 'manifest.json'), JSON.stringify(options.otherFormat === true ? asOtherFormat(manifest) : manifest))
   return out
@@ -158,6 +157,16 @@ describe('nuib publish: registry layout', () => {
     expect(swiftPackage).toContain(`checksum: "${checksum}"`)
     expect(swiftPackage).toContain('platforms: [.iOS("16.0")]')
     expect(zip.subarray(0, 2).toString()).toBe('PK')
+    // The XCFramework under its own name, as SwiftPM expects a binary target's archive.
+    expect(listZip(zip).map((entry) => entry.path)).toEqual([
+      'ShopReact.xcframework/',
+      'ShopReact.xcframework/Info.plist',
+      'ShopReact.xcframework/ios-arm64/',
+      'ShopReact.xcframework/ios-arm64/ShopReact.framework/',
+      'ShopReact.xcframework/ios-arm64/ShopReact.framework/Info.plist',
+      'ShopReact.xcframework/ios-arm64/ShopReact.framework/ShopReact',
+    ])
+    expect(readZipEntry(zip, 'ShopReact.xcframework/ios-arm64/ShopReact.framework/ShopReact')!.toString()).toBe('binary')
 
     const maven = join(registry, 'maven/dev/example/shop-react')
     expect((await readdir(join(maven, '1.0.0'))).sort()).toEqual(['shop-react-1.0.0.aar', 'shop-react-1.0.0.pom'])
@@ -194,6 +203,74 @@ describe('nuib publish: registry layout', () => {
     const { project: directory } = await project('{ userName: string }', '1.0.0')
     await writeFile(join(directory, 'package.json'), JSON.stringify({ name: 'app', brownfield: { name: 'ShopReact', version: '1.0.0', ios: { minimum: '16.0' } } }))
     expect(await refusal(publishCommand({ project: directory, force: false }, quiet))).toContain('No registry: add "registry" to the brownfield key')
+  })
+})
+
+/** `plutil -convert binary1` of an Info.plist with CFBundleName ShopReact and NitroUIBrownfieldVariant release. */
+const BINARY_RELEASE_PLIST = Buffer.from(
+  'YnBsaXN0MDDSAQIDBF8QGE5pdHJvVUlCcm93bmZpZWxkVmFyaWFudFxDRkJ1bmRsZU5hbWVXcmVsZWFzZVlTaG9wUmVhY3QIDSg1PQAAAAAAAAEBAAAAAAAAAAUAAAAAAAAAAAAAAAAAAABH',
+  'base64',
+)
+
+/** Runs `body` with PATH pointing at an empty directory: any external tool the code starts is not found. */
+async function withoutTools<T>(body: () => Promise<T>): Promise<T> {
+  const saved = process.env.PATH
+  process.env.PATH = await mkdtemp(join(tmpdir(), 'nuib-empty-path-'))
+  try {
+    return await body()
+  } finally {
+    process.env.PATH = saved
+  }
+}
+
+describe('nuib publish runs no external tool (it works on Linux as on macOS)', () => {
+  test('with an empty PATH it checks the slices and the AAR, archives the XCFramework and writes the version', async () => {
+    const { project: directory, registry } = await project('{ userName: string }', '1.0.0')
+    const out = await fakePackage(directory, '1.0.0')
+    await symlink('ios-arm64', join(out, 'symbols/ios/current'))
+    const result = await withoutTools(() => publishCommand({ project: directory, force: false }, quiet))
+    expect(await readlink(join(registry, 'ShopReact/1.0.0/symbols/ios/current'))).toBe('ios-arm64')
+    const zip = await readFile(join(registry, 'ShopReact/1.0.0/swiftpm/ShopReact.xcframework.zip'))
+    expect(result.checksum).toBe(createHash('sha256').update(zip).digest('hex'))
+    expect(readZipEntry(zip, 'ShopReact.xcframework/ios-arm64/ShopReact.framework/Info.plist')!.toString()).toContain('<string>release</string>')
+    expect(existsSync(join(registry, 'maven/dev/example/shop-react/1.0.0/shop-react-1.0.0.aar'))).toBe(true)
+    expect(existsSync(join(registry, 'ShopReact/1.0.0/symbols/ios/main.hbc.map'))).toBe(true)
+  })
+
+  test('with an empty PATH a dev slice and a dev AAR are still refused, each named', async () => {
+    const { project: directory } = await project('{ userName: string }', '1.0.0')
+    await fakePackage(directory, '1.0.0', { variant: 'dev' })
+    const message = await withoutTools(() => refusal(publishCommand({ project: directory, force: false }, quiet)))
+    expect(message).toContain('is the dev variant; only the release variant is published')
+  })
+
+  test('the same files give the same archive and checksum, byte for byte', async () => {
+    const first = await project('{ userName: string }', '1.0.0')
+    await fakePackage(first.project, '1.0.0')
+    const one = await publishCommand({ project: first.project, force: false }, quiet)
+    await publishCommand({ project: first.project, force: true }, quiet)
+    const again = await readFile(join(first.registry, 'ShopReact/1.0.0/swiftpm/checksum.txt'), 'utf8')
+    expect(again.trim()).toBe(one.checksum!)
+  })
+
+  test('a binary Info.plist (as Xcode writes them) that records release is accepted; an unreadable one is named', async () => {
+    const { project: directory } = await project('{ userName: string }', '1.0.0')
+    const out = join(directory, '.nuib/out')
+    await fakePackage(directory, '1.0.0', { slicePlist: BINARY_RELEASE_PLIST })
+    const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')) as Manifest
+    expect(await withoutTools(() => verifyPackaged(out, manifest))).toEqual([])
+    await fakePackage(directory, '1.0.0', { slicePlist: Buffer.from('bplist00 truncated') })
+    expect(await verifyPackaged(out, JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')))).toEqual([
+      "the ios-arm64 binary's Info.plist cannot be read (the binary property list is truncated); only a release build that records NitroUIBrownfieldVariant is published",
+    ])
+  })
+
+  test('an AAR that is not a zip archive is named, not read as unmarked', async () => {
+    const { project: directory } = await project('{ userName: string }', '1.0.0')
+    const out = await fakePackage(directory, '1.0.0', { aar: Buffer.from('not a zip') })
+    expect(await verifyPackaged(out, JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')))).toEqual([
+      'the AAR cannot be read as a zip archive (not a zip archive: no end of central directory record); only a release build is published',
+    ])
   })
 })
 

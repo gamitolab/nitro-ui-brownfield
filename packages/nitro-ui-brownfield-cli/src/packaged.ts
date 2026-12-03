@@ -3,8 +3,9 @@ import { existsSync } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, readlink, rename, rm } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import type { Manifest } from './manifest'
-import { run } from './process'
+import { PlistError, readPlistString } from './plist'
 import { VARIANT_INFO_KEY } from './variant'
+import { readZipEntry, ZipError } from './zip'
 
 /*
  * What `nuib package` leaves in `<out>` and what `nuib publish` may take from it.
@@ -80,23 +81,35 @@ export async function hashArtifacts(out: string, name: string, version: string, 
   return Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
 }
 
-export type Exec = (command: string[]) => Promise<string>
-
-/** The variant one XCFramework slice records, or undefined when its Info.plist has none. */
-async function sliceVariant(plist: string, exec: Exec): Promise<string | undefined> {
+/**
+ * The variant one XCFramework slice records: `undefined` when its Info.plist has no such key or is missing, an
+ * Error when the Info.plist cannot be read. Read in JavaScript (XML and binary property lists), with no macOS tool.
+ */
+async function sliceVariant(plist: string): Promise<string | undefined | Error> {
+  if (!existsSync(plist)) return undefined
   try {
-    // plutil reads the binary plists Xcode writes as well as XML ones.
-    return (await exec(['plutil', '-extract', VARIANT_INFO_KEY, 'raw', plist])).trim()
-  } catch {
-    return undefined
+    return await readPlistString(plist, VARIANT_INFO_KEY)
+  } catch (error) {
+    if (error instanceof PlistError) return error
+    throw error
+  }
+}
+
+/** The variant the AAR records, `undefined` when it has none, an Error when the AAR is not a readable zip archive. */
+async function aarVariant(aar: string): Promise<string | undefined | Error> {
+  try {
+    return readZipEntry(await readFile(aar), AAR_VARIANT_ASSET)?.toString('utf8').trim() || undefined
+  } catch (error) {
+    if (error instanceof ZipError || (error as { code?: string }).code?.startsWith('Z_') === true) return new Error((error as Error).message)
+    throw error
   }
 }
 
 /**
  * Why the packaged files under `out` are not the ones `manifest` describes, or not a release build; empty when they
- * are. Every problem is listed, not only the first.
+ * are. Every problem is listed, not only the first. Runs no external tool, so it works wherever nuib runs.
  */
-export async function verifyPackaged(out: string, manifest: Manifest, exec: Exec = (command) => run(command)): Promise<string[]> {
+export async function verifyPackaged(out: string, manifest: Manifest): Promise<string[]> {
   const problems: string[] = []
   const { name, version } = manifest.artifact
   const directories = artifactDirectories(name, version, manifest.platforms)
@@ -113,8 +126,9 @@ export async function verifyPackaged(out: string, manifest: Manifest, exec: Exec
       const recorded = Object.keys(manifest.platforms.ios!.slices ?? {}).sort()
       if (recorded.length > 0 && slices.join(',') !== recorded.join(',')) problems.push(`the XCFramework has the slices ${slices.join(', ') || 'none'}, the manifest records ${recorded.join(', ')}`)
       for (const slice of slices) {
-        const variant = await sliceVariant(join(xcframework, slice, `${module}.framework`, 'Info.plist'), exec)
-        if (variant !== 'release') problems.push(`the ${slice} binary is ${variant === undefined ? `not marked (no ${VARIANT_INFO_KEY} in its Info.plist)` : `the ${variant} variant (${VARIANT_INFO_KEY})`}; only release is published`)
+        const variant = await sliceVariant(join(xcframework, slice, `${module}.framework`, 'Info.plist'))
+        if (variant instanceof Error) problems.push(`the ${slice} binary's Info.plist cannot be read (${variant.message}); only a release build that records ${VARIANT_INFO_KEY} is published`)
+        else if (variant !== 'release') problems.push(`the ${slice} binary is ${variant === undefined ? `not marked (no ${VARIANT_INFO_KEY} in its Info.plist)` : `the ${variant} variant (${VARIANT_INFO_KEY})`}; only release is published`)
       }
     }
   }
@@ -124,13 +138,9 @@ export async function verifyPackaged(out: string, manifest: Manifest, exec: Exec
     const aar = join(out, directories.android, `${artifact}-${version}.aar`)
     if (!existsSync(aar)) problems.push(`no AAR at ${relative(out, aar)}`)
     else {
-      let variant: string | undefined
-      try {
-        variant = (await exec(['unzip', '-p', aar, AAR_VARIANT_ASSET])).trim() || undefined
-      } catch {
-        variant = undefined
-      }
-      if (variant !== 'release') problems.push(`the AAR is ${variant === undefined ? `not marked (no ${AAR_VARIANT_ASSET})` : `the ${variant} variant (${AAR_VARIANT_ASSET})`}; only release is published`)
+      const variant = await aarVariant(aar)
+      if (variant instanceof Error) problems.push(`the AAR cannot be read as a zip archive (${variant.message}); only a release build is published`)
+      else if (variant !== 'release') problems.push(`the AAR is ${variant === undefined ? `not marked (no ${AAR_VARIANT_ASSET})` : `the ${variant} variant (${AAR_VARIANT_ASSET})`}; only release is published`)
     }
   }
 

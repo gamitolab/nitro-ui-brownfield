@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { CONTRACT_SCHEMA, type Contract } from '../src/contract'
 import { emitKotlin, emitSwift, GenerateError, kotlinPackage } from '../src/emit'
 import { BASE_API_TYPES, kotlinString, swiftString } from '../src/names'
-import { typecheckSwift } from './swift-typecheck'
+import { typecheckSwift, xcodeTool } from './swift-typecheck'
 
 /**
  * A small contract with every admitted kind: the PointsHistory example of the docs plus a nested object, an
@@ -205,9 +205,10 @@ describe('string literals', () => {
     expect(kotlin).toContain('SurfaceFragment.newInstance(this.descriptor(currency = currency,')
   })
 
-  test('the emitted Swift compiles against the real facade (xcrun swiftc -typecheck): the fixture and the edge cases', async () => {
+  // Compiling Swift needs xcrun swiftc and the iOS SDK (macOS with Xcode); the emitter itself is tested above everywhere.
+  const swiftc = xcodeTool('swiftc')
+  test.skipIf(!swiftc)(`the emitted Swift compiles against the real facade (xcrun swiftc -typecheck): the fixture and the edge cases${swiftc ? '' : ' (skipped: xcrun swiftc is not available, it needs macOS with Xcode)'}`, async () => {
     const results = await typecheckSwift([emitSwift(fixture, 'ShopReact').text, emitSwift(edgeContract, 'ShopReact').text])
-    if (results === 'unavailable') return console.warn('xcrun swiftc is not available: Swift typecheck skipped')
     expect(results).toEqual(['', ''])
   }, 120_000)
 })

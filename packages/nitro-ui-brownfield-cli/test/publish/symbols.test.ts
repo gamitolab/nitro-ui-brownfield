@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { hasDebugInfo, parseBuildId, parseCodeSize, parseMachOUuid } from '../../src/publish/symbols'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, parseMachOUuid } from '../../src/publish/symbols'
 
 describe('symbol identifiers', () => {
   test('the Mach-O UUID of the arm64 slice from dwarfdump --uuid', () => {
@@ -25,5 +28,30 @@ describe('symbol identifiers', () => {
     expect(parseCodeSize(macho)).toBe(2967556 + 28364 + 19068 + 4360)
     const elf = '   text    data     bss     dec     hex filename\n 120000    3000      16  123016   1e088 a.c.o\n'
     expect(parseCodeSize(elf)).toBe(123000)
+  })
+})
+
+describe('the Android NDK tools of this system', () => {
+  async function sdk(tag: string): Promise<string> {
+    const home = await mkdtemp(join(tmpdir(), 'nuib-sdk-'))
+    const bin = join(home, 'ndk/29.0.14206865/toolchains/llvm/prebuilt', tag, 'bin')
+    await mkdir(bin, { recursive: true })
+    await writeFile(join(bin, 'llvm-readelf'), '')
+    return home
+  }
+
+  test('macOS uses the darwin-x86_64 directory and Linux the linux-x86_64 one; another system is refused', async () => {
+    const mac = await sdk('darwin-x86_64')
+    expect(ndkTools(mac, '29.0.14206865', 'darwin')).toBe(join(mac, 'ndk/29.0.14206865/toolchains/llvm/prebuilt/darwin-x86_64/bin'))
+    expect(() => ndkTools(mac, '29.0.14206865', 'linux')).toThrow('NDK 29.0.14206865 has no llvm-readelf at')
+    const linux = await sdk('linux-x86_64')
+    expect(ndkTools(linux, '29.0.14206865', 'linux')).toBe(join(linux, 'ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin'))
+    expect(() => ndkTools(linux, '29.0.14206865', 'aix')).toThrow('the Android NDK has no prebuilt tools for aix')
+  })
+
+  test('the SDK is ANDROID_HOME, else where Android Studio installs it on this system', () => {
+    expect(androidSdk({ ANDROID_HOME: '/sdk', HOME: '/h' }, 'linux')).toBe('/sdk')
+    expect(androidSdk({ HOME: '/h' }, 'darwin')).toBe('/h/Library/Android/sdk')
+    expect(androidSdk({ HOME: '/h' }, 'linux')).toBe('/h/Android/Sdk')
   })
 })

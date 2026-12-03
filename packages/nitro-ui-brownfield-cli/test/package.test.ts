@@ -81,7 +81,6 @@ describe('SwiftPM wrapper', () => {
 })
 
 describe('iOS variant check of a packaged slice', () => {
-  const exec = (command: string[]) => run(command)
   async function slice(binaryText: string, variant: string | undefined, devServer: string | undefined = variant === 'dev' ? 'http://localhost:8081' : undefined) {
     const directory = await mkdtemp(join(tmpdir(), 'nuib-slice-'))
     await writeFile(join(directory, 'HostUI'), `\u0000\u0001${binaryText}\u0000padding`)
@@ -94,37 +93,37 @@ describe('iOS variant check of a packaged slice', () => {
 
   test('a release binary with development code is refused, naming the markers found', async () => {
     const { binary, plist } = await slice('NitroBrownfieldDevServer DevBundleLoader client.js', 'release')
-    await expect(checkSliceVariant(binary, plist, 'release', 'device', exec)).rejects.toThrow(/the release device binary contains development code \(\d+ strings matching .*DevBundleLoader/)
+    await expect(checkSliceVariant(binary, plist, 'release', 'device')).rejects.toThrow(/the release device binary contains development code \(\d+ strings matching .*DevBundleLoader/)
   })
 
   test('a clean release binary passes; a dev binary must contain the development code', async () => {
     const clean = await slice('BrownfieldRuntime SurfaceHostView', 'release')
-    expect(await checkSliceVariant(clean.binary, clean.plist, 'release', 'simulator', exec)).toBe(0)
+    expect(await checkSliceVariant(clean.binary, clean.plist, 'release', 'simulator')).toBe(0)
     const dev = await slice('DevBundleLoader nitro-ui-brownfield-dev', 'dev')
-    expect(await checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator', exec)).toBeGreaterThan(0)
+    expect(await checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator')).toBeGreaterThan(0)
     const empty = await slice('BrownfieldRuntime', 'dev')
-    await expect(checkSliceVariant(empty.binary, empty.plist, 'dev', 'simulator', exec)).rejects.toThrow('the dev simulator binary contains no development code')
+    await expect(checkSliceVariant(empty.binary, empty.plist, 'dev', 'simulator')).rejects.toThrow('the dev simulator binary contains no development code')
   })
 
   test('the Info.plist must record the variant being packaged', async () => {
     const missing = await slice('BrownfieldRuntime', undefined)
-    await expect(checkSliceVariant(missing.binary, missing.plist, 'release', 'device', exec)).rejects.toThrow('the device slice records NitroUIBrownfieldVariant "(none)", not "release"')
+    await expect(checkSliceVariant(missing.binary, missing.plist, 'release', 'device')).rejects.toThrow('the device slice records NitroUIBrownfieldVariant "(none)", not "release"')
     const wrong = await slice('BrownfieldRuntime', 'dev')
-    await expect(checkSliceVariant(wrong.binary, wrong.plist, 'release', 'device', exec)).rejects.toThrow('the device slice records NitroUIBrownfieldVariant "dev", not "release"')
+    await expect(checkSliceVariant(wrong.binary, wrong.plist, 'release', 'device')).rejects.toThrow('the device slice records NitroUIBrownfieldVariant "dev", not "release"')
   })
 
   test('the dev slice records the dev server URL in NitroUIBrownfieldDevServerURL; the release slice carries no URL', async () => {
     const dev = await slice('DevBundleLoader', 'dev', 'http://localhost:8090')
-    expect(await checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator', exec, 'http://localhost:8090')).toBeGreaterThan(0)
-    await expect(checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator', exec, 'http://localhost:8081')).rejects.toThrow(
+    expect(await checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator', 'http://localhost:8090')).toBeGreaterThan(0)
+    await expect(checkSliceVariant(dev.binary, dev.plist, 'dev', 'simulator', 'http://localhost:8081')).rejects.toThrow(
       'the simulator slice records NitroUIBrownfieldDevServerURL "http://localhost:8090", not "http://localhost:8081"',
     )
     const none = await slice('DevBundleLoader', 'dev', '')
-    await expect(checkSliceVariant(none.binary, none.plist, 'dev', 'simulator', exec, 'http://localhost:8081')).rejects.toThrow(
+    await expect(checkSliceVariant(none.binary, none.plist, 'dev', 'simulator', 'http://localhost:8081')).rejects.toThrow(
       'the simulator slice records NitroUIBrownfieldDevServerURL "", not "http://localhost:8081"',
     )
     const leaked = await slice('BrownfieldRuntime', 'release', 'http://localhost:8081')
-    await expect(checkSliceVariant(leaked.binary, leaked.plist, 'release', 'device', exec)).rejects.toThrow(
+    await expect(checkSliceVariant(leaked.binary, leaked.plist, 'release', 'device')).rejects.toThrow(
       'the release device slice records NitroUIBrownfieldDevServerURL "http://localhost:8081"; the release variant carries no dev server URL',
     )
   })

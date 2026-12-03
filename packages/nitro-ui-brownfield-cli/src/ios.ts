@@ -8,6 +8,7 @@ import { emitSwift } from './emit'
 import { engineHash, type EngineSpec, readFingerprint, sha256 } from './hash'
 import type { IOSOutput, IOSSymbols } from './manifest'
 import { run, versionOf } from './process'
+import { plistStrings } from './plist'
 import { type Context, prepare, projectModule, requirePreparedPlatform } from './project'
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symbols'
@@ -97,34 +98,41 @@ export function countSteps(log: string, module: string): { engine: string; facad
 export const DEVELOPMENT_MARKERS = /dev-server|NitroBrownfieldDevServer|nitro-ui-brownfield-dev|client\.js|DevBundleLoader|nitroUIDevMenu/
 
 /**
+ * The printable runs of four or more characters in `bytes`, one per line, as `strings -a` lists them (ASCII, tab
+ * included). Read here so the check needs no binutils.
+ */
+export function printableStrings(bytes: Uint8Array): string[] {
+  const found: string[] = []
+  let start = -1
+  for (let index = 0; index <= bytes.length; index++) {
+    const byte = index < bytes.length ? bytes[index]! : 0
+    const printable = (byte >= 0x20 && byte <= 0x7e) || byte === 0x09
+    if (printable) {
+      if (start < 0) start = index
+    } else if (start >= 0) {
+      if (index - start >= 4) found.push(Buffer.from(bytes.subarray(start, index)).toString('latin1'))
+      start = -1
+    }
+  }
+  return found
+}
+
+/**
  * Checks one assembled, signed slice: its Info.plist records `variant`, a release binary holds none of
  * [DEVELOPMENT_MARKERS] and a dev binary holds them. The dev slice records `devServer` (default
  * `http://localhost:8081`) under [DEV_SERVER_INFO_KEY] and the release slice no URL. Returns the number of
- * matching strings.
+ * matching strings. Reads the Info.plist and the binary in JavaScript.
  */
-export async function checkSliceVariant(
-  binary: string,
-  plist: string,
-  variant: Variant,
-  slice: string,
-  exec: (command: string[]) => Promise<string>,
-  devServer = 'http://localhost:8081',
-): Promise<number> {
-  const read = async (key: string) => {
-    try {
-      return (await exec(['plutil', '-extract', key, 'raw', plist])).trim()
-    } catch {
-      return undefined
-    }
-  }
-  const recorded = (await read(VARIANT_INFO_KEY)) ?? '(none)'
+export async function checkSliceVariant(binary: string, plist: string, variant: Variant, slice: string, devServer = 'http://localhost:8081'): Promise<number> {
+  const strings = plistStrings(await readFile(plist))
+  const recorded = strings[VARIANT_INFO_KEY] ?? '(none)'
   if (recorded !== variant) throw new Error(`the ${slice} slice records ${VARIANT_INFO_KEY} "${recorded}", not "${variant}"`)
-  const url = await read(DEV_SERVER_INFO_KEY)
+  const url = strings[DEV_SERVER_INFO_KEY]
   if (variant === 'release' && url !== undefined) {
     throw new Error(`the release ${slice} slice records ${DEV_SERVER_INFO_KEY} "${url}"; the release variant carries no dev server URL`)
   }
   if (variant === 'dev' && url !== devServer) throw new Error(`the ${slice} slice records ${DEV_SERVER_INFO_KEY} "${url ?? '(none)'}", not "${devServer}"`)
-  const matches = (await exec(['strings', '-a', binary])).split('\n').filter((line) => DEVELOPMENT_MARKERS.test(line))
+  const matches = printableStrings(await readFile(binary)).filter((line) => DEVELOPMENT_MARKERS.test(line))
   if (variant === 'release' && matches.length > 0) {
     throw new Error(`the release ${slice} binary contains development code (${matches.length} strings matching ${DEVELOPMENT_MARKERS.source}, for example ${JSON.stringify(matches[0])}); it would ship development loading`)
   }
@@ -422,7 +430,7 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     // signature and the binary, so nuib dev ios could never tell that the host's build is the one installed.
     await run(['plutil', '-convert', 'xml1', join(framework, 'Info.plist')])
     await run(['codesign', '--force', '--sign', '-', framework])
-    const markers = await checkSliceVariant(join(framework, module), join(framework, 'Info.plist'), variant, slice, (command) => run(command), devServer)
+    const markers = await checkSliceVariant(join(framework, module), join(framework, 'Info.plist'), variant, slice, devServer)
     context.log(`ios ${slice}: ${variant} variant checked (${VARIANT_INFO_KEY} ${variant}${devServer === undefined ? '' : `, ${DEV_SERVER_INFO_KEY} ${devServer}`}, ${markers} development strings)`)
     assembled.push({ slice, framework })
     const record = await readJson<{ frameworkObject: number; frameworkCode: number; facadeCode: number }>(join(frameworkEntry, 'framework.json'))

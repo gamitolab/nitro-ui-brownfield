@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { copyFile, mkdir, mkdtemp, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { xcodeTool } from './swift-typecheck'
 
 // The iOS binary manifest (scripts/ios/binary-package.swift), staged as nuib package stages it (ios/ and nitrogen/
 // linked from the library), read with `swift package dump-package`: no build.
@@ -19,11 +20,11 @@ async function coreTarget() {
   return manifest.targets.find((target) => target.name === 'NitroBrownfieldCore')!
 }
 
+// Reading a Package.swift runs the Swift toolchain (xcrun swift): macOS with Xcode. The manifest serves the iOS build only.
+const swift = xcodeTool('swift')
+
 describe('iOS binary manifest', () => {
-  test('the core does not compile the library\'s unit tests (ios/Tests), as the source Package.swift does not', async () => {
-    if (Bun.spawnSync(['xcrun', '--find', 'swift'], { stdout: 'ignore', stderr: 'ignore' }).exitCode !== 0) {
-      return console.warn('xcrun swift is not available: the binary manifest check is skipped')
-    }
+  test.skipIf(!swift)(`the core does not compile the library's unit tests (ios/Tests), as the source Package.swift does not${swift ? '' : ' (skipped: xcrun swift is not available, it needs macOS with Xcode)'}`, async () => {
     const core = await coreTarget()
     expect(core.sources).toContain('ios')
     expect(core.exclude).toContain('ios/Tests')

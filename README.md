@@ -9,6 +9,7 @@ It supports Nitro UI 0.3.0, exactly. To work, it patches five Nitro UI packages 
 ## What you need
 
 - An Apple silicon Mac with Xcode 27 for iOS, and Bun.
+- Building for iOS (`nuib package` for iOS, `nuib dev ios`, `nuib link` for iOS) needs that Mac and stops with one line on any other system. `nuib check`, `nuib patches` and `nuib publish` use no macOS tool, so they are expected to run on Linux too. Packaging for Android on Linux x64 is expected to work (the Hermes compilers ship for macOS arm64 and Linux x64) but was not verified.
 - For Android: JDK 17 or newer (the clean install test ran with 21), the Android SDK (platform 36), the NDK and CMake versions the requirements page names, and an `arm64-v8a` emulator or device.
 - A React project on Nitro UI 0.3.0 (the steps below create one).
 
@@ -197,7 +198,7 @@ All of these are known and left as they are in this preview. The full entries (w
 - Android: `Keyboard.dismiss()` called while the keyboard is already closing resolves at once.
 - Android: the preview of the predictive back gesture shows only if your app opts in with `android:enableOnBackInvokedCallback="true"` in its manifest.
 - The patch step hashes only the files the patches touch, and it does not build native code: run `nitro-ui prepare --clean` after `install` and `undo`.
-- Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and packaging needs an Apple silicon Mac.
+- Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and iOS packaging needs an Apple silicon Mac. Android packaging on Linux was not verified.
 - On iOS, `nuib package` stops with an error when the project has bundled images; Android packages them.
 - The patch step was exercised with Bun 1.4.5 on macOS arm64 only. Nothing was verified on a physical device, on Linux or Windows, or with npm, pnpm or Yarn.
 

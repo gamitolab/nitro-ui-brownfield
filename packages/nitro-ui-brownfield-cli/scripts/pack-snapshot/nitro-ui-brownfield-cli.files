@@ -43,6 +43,7 @@ dist/platform/index.js
 dist/platform/ios.js
 dist/platform/leaks.js
 dist/platform/prefix-map.js
+dist/plist.js
 dist/process.js
 dist/project.js
 dist/publish/registry.js
@@ -59,6 +60,7 @@ dist/viewer/index.js
 dist/viewer/ios.js
 dist/viewer/presets.js
 dist/viewer/validate.js
+dist/zip.js
 docs/advanced.md
 docs/check.md
 docs/native-integration.md
