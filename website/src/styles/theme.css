@@ -20,6 +20,7 @@
   --nuib-react: #e2a23e; --nuib-react-f: #33250e; --nuib-react-d: #f0c27a;
   --nuib-risk: #f07a70; --nuib-risk-f: #3b1a17; --nuib-risk-d: #f5a9a2;
   --nuib-focus: var(--nuib-host);
+  --nuib-scrim: rgba(0, 0, 0, 0.6);
 
   --sl-font: 'Inter', system-ui, sans-serif;
   --sl-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
@@ -58,6 +59,7 @@
   --nuib-rt: #7a4fd0; --nuib-rt-f: #eee7fb; --nuib-rt-d: #5c3aa3;
   --nuib-react: #b06a00; --nuib-react-f: #fbefd9; --nuib-react-d: #8a5300;
   --nuib-risk: #c23b32; --nuib-risk-f: #fbe6e4; --nuib-risk-d: #962b24;
+  --nuib-scrim: rgba(22, 26, 34, 0.45);
 
   --sl-color-bg: var(--nuib-page);
   --sl-color-bg-nav: var(--nuib-paper);
@@ -102,8 +104,15 @@ h1, h2, h3, h4, .site-title, .sl-markdown-content :is(h1, h2, h3, h4) {
 .sl-markdown-content h2 { font-weight: 600; }
 .site-title { font-weight: 700; font-size: 1.5rem; letter-spacing: -0.04em; color: var(--sl-color-white); }
 
-/* Header: a white bar with an ink rule, as in the canvas. */
-header.header { border-bottom: 1px solid var(--nuib-ink); }
+/* Header: a white bar with a 1.5 px ink rule, as in the canvas (DS-15). Bar height by width:
+   60 px on a phone, 64 px from 50rem (Starlight's own), 68 px from 72rem where the section links show. */
+:root { --sl-nav-height: 3.75rem; --sl-nav-pad-x: 0.75rem; --sl-nav-pad-y: 0.625rem; }
+@media (min-width: 50rem) { :root { --sl-nav-height: 4rem; --sl-nav-pad-x: 1.25rem; --sl-nav-pad-y: 0.75rem; } }
+@media (min-width: 72rem) { :root { --sl-nav-height: 4.25rem; --sl-nav-pad-x: 1.75rem; --sl-nav-pad-y: 0.875rem; } }
+header.header { border-bottom: 1.5px solid var(--nuib-ink); }
+/* The menu button lives in the header now (topbar/Menu.astro), so the space Starlight reserves for
+   its own floating toggle is not needed. */
+:root[data-has-sidebar] header.header { padding-inline-end: var(--sl-nav-pad-x); }
 
 /* Keyboard focus is always visible. */
 :where(a, button, select, input, summary, [tabindex]):focus-visible {

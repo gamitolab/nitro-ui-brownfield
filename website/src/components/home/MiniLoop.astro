@@ -1,0 +1,90 @@
+---
+// The small 4 s loop on each "Learn it in boards" card, from the design canvas. Decorative: the card
+// title says what it is. Transform and opacity only; no motion under prefers-reduced-motion.
+interface Props {
+  kind: 'life' | 'boot' | 'ship' | 'call';
+}
+const { kind } = Astro.props;
+---
+
+<div class={`mn mn-${kind}`} aria-hidden="true">
+  {kind === 'life' && (
+    <>
+      <span class="mn-dot" /><span class="mn-dot" /><span class="mn-dot" /><span class="mn-dot" /><i class="mn-ring" />
+    </>
+  )}
+  {kind === 'boot' && (
+    <>
+      <i class="mn-b mn-b1" /><i class="mn-b mn-b2" /><i class="mn-b mn-b3" /><i class="mn-b mn-b4" />
+    </>
+  )}
+  {kind === 'ship' && (
+    <>
+      <i class="mn-t mn-t1" /><i class="mn-t mn-t2" /><i class="mn-t mn-t3" /><span class="mn-plot" />
+    </>
+  )}
+  {kind === 'call' && (
+    <>
+      <span class="mn-l" /><span class="mn-l" /><span class="mn-l" /><span class="mn-l" /><span class="mn-l" /><i class="mn-tok" />
+    </>
+  )}
+</div>
+
+<style>
+  .mn { position: relative; width: 132px; height: 84px; flex: none; border: 1px dashed var(--nuib-line); border-radius: 4px;
+    background: var(--nuib-page); overflow: hidden; margin-bottom: 4px; }
+  .mn i { position: absolute; display: block; font-style: normal; }
+  .mn-life { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; box-sizing: border-box; }
+  .mn-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--nuib-line); }
+  .mn-ring { left: 12px; top: 31px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid var(--nuib-ink); border-radius: 50%;
+    animation: mn-ring 4s steps(1) infinite; }
+  @keyframes mn-ring {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(28.6px); }
+    50% { transform: translateX(57.3px); }
+    75% { transform: translateX(86px); }
+  }
+  .mn-b { left: 14px; height: 12px; border-radius: 3px; background: var(--nuib-rt); transform-origin: 0 50%; animation: mn-grow 4s ease-out infinite; }
+  .mn-b1 { top: 12px; width: 40px; }
+  .mn-b2 { top: 28px; left: 34px; width: 34px; animation-delay: 0.4s; }
+  .mn-b3 { top: 44px; left: 52px; width: 44px; animation-delay: 0.8s; }
+  .mn-b4 { top: 60px; left: 78px; width: 38px; background: var(--nuib-react); animation-delay: 1.2s; }
+  @keyframes mn-grow {
+    0% { transform: scaleX(0); }
+    14%, 80% { transform: scaleX(1); }
+    90%, 100% { transform: scaleX(0); }
+  }
+  .mn-t { left: 22px; width: 44px; height: 14px; border-radius: 4px; border: 1.5px solid var(--nuib-ink); box-sizing: border-box;
+    animation: mn-drop 4s cubic-bezier(0.34, 1.3, 0.64, 1) infinite; }
+  .mn-t1 { top: 56px; background: var(--nuib-rt-f); }
+  .mn-t2 { top: 42px; background: var(--nuib-react-f); animation-delay: 0.35s; }
+  .mn-t3 { top: 28px; background: var(--nuib-lib-f); animation-delay: 0.7s; }
+  .mn-plot { position: absolute; right: 12px; bottom: 12px; width: 40px; height: 6px; border-radius: 3px; background: var(--nuib-host); }
+  @keyframes mn-drop {
+    0% { transform: translateY(-60px); opacity: 0; }
+    14%, 45% { transform: none; opacity: 1; }
+    62%, 88% { transform: translateX(46px); opacity: 1; }
+    96%, 100% { transform: translateX(46px); opacity: 0; }
+  }
+  .mn-call { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px 12px 40px; box-sizing: border-box; }
+  .mn-l { height: 6px; border-radius: 3px; background: var(--sl-color-hairline); }
+  .mn-l:nth-child(1), .mn-l:nth-child(5) { background: var(--nuib-react); }
+  .mn-l:nth-child(3) { background: var(--nuib-rt); }
+  .mn-tok { left: 16px; top: 9px; width: 14px; height: 12px; border-radius: 6px; background: var(--nuib-ink);
+    animation: mn-tok 4s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate; }
+  @keyframes mn-tok {
+    from { transform: translateY(0); }
+    to { transform: translateY(54px); }
+  }
+  /* Still by default: each loop shows its finished frame (ring at the start, bars drawn, tokens placed,
+     token at the top). It plays only while the card is hovered or has keyboard focus, and never under
+     prefers-reduced-motion (WCAG 2.2.2: nothing moves on its own). The shorthands above only carry
+     timing and delays; the animation names are attached here. */
+  .mn * { animation-name: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.nuib-sheet-link:is(:hover, :focus-visible)) .mn-ring { animation-name: mn-ring; }
+    :global(.nuib-sheet-link:is(:hover, :focus-visible)) .mn-b { animation-name: mn-grow; }
+    :global(.nuib-sheet-link:is(:hover, :focus-visible)) .mn-t { animation-name: mn-drop; }
+    :global(.nuib-sheet-link:is(:hover, :focus-visible)) .mn-tok { animation-name: mn-tok; }
+  }
+</style>
