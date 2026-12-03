@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-brownfield-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "nuib: packages a Nitro UI project as one binary dependency per platform for a native app.",
   "keywords": [
     "nitro-ui",

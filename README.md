@@ -2,7 +2,7 @@
 
 Nitro UI Brownfield embeds React surfaces inside an existing native iOS or Android app. The native app keeps every screen and every container; a surface is a React component the app opens by name, as a full screen or as a block inside a native screen.
 
-**Preview, and independent.** This is a preview release, version 0.1.0. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
+**Preview, and independent.** This is a preview release, version 0.1.1. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
 
 It supports Nitro UI 0.3.0, exactly. To work, it patches five Nitro UI packages inside your project. Read [What this library patches in Nitro UI, and why](#what-this-library-patches-in-nitro-ui-and-why) before you adopt it.
 
@@ -33,8 +33,8 @@ If you already have a Nitro UI project, move every `nitro-ui-*` package in it to
 ### 2. Add the two packages, at exact versions
 
 ```sh
-bun add --exact nitro-ui-brownfield@0.1.0
-bun add --exact --dev nitro-ui-brownfield-cli@0.1.0
+bun add --exact nitro-ui-brownfield@0.1.1
+bun add --exact --dev nitro-ui-brownfield-cli@0.1.1
 ```
 
 `nitro-ui-brownfield` is the library (`registerSurface`). `nitro-ui-brownfield-cli` gives you the `nuib` command.

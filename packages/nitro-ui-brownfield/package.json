@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-brownfield",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Renders Nitro UI surfaces inside an existing native iOS or Android app.",
   "keywords": [
     "nitro-ui",

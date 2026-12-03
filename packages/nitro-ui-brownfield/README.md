@@ -3,7 +3,7 @@
 Renders Nitro UI surfaces inside an existing native iOS or Android app. The native app owns every container;
 JavaScript registers components by name and renders them into the controllers and views native hands over.
 
-**Preview, and independent.** This is a preview release, version 0.1.0. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
+**Preview, and independent.** This is a preview release, version 0.1.1. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
 
 ```ts
 import { registerSurface } from 'nitro-ui-brownfield'

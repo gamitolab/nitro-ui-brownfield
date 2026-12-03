@@ -8,6 +8,11 @@ Nitro UI Brownfield is built on Nitro UI and applies patches to its published pa
 
 ## Unreleased
 
+## 0.1.1
+
+- Adds `.github/workflows/release.yml` so a GitHub Release publishes both packages with npm Trusted Publishing (OIDC). No npm token in CI.
+- No product changes to the library or CLI beyond the 0.1.0 preview.
+
 ## 0.1.0
 
 First preview release of `nitro-ui-brownfield` (the library) and `nitro-ui-brownfield-cli` (the `nuib` command). Supported Nitro UI version: 0.3.0, exactly.
