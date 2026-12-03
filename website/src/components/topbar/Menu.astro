@@ -50,7 +50,7 @@ const rows = sidebar.map((entry, i) => ({
   </button>
   <div class="nuib-layers">
     <div class="nuib-scrim" data-close></div>
-    <div class="nuib-sheet">
+    <div class="nuib-menu-sheet">
       <div class="nuib-ring" aria-hidden="true"></div>
       <div class="nuib-panel" id="nuib-menu-panel">
         <nav class="nuib-nav" aria-label="All pages">
@@ -170,7 +170,7 @@ const rows = sidebar.map((entry, i) => ({
     clip-path: circle(0px at var(--sx, 100%) var(--sy, 0px));
     transition: clip-path 220ms var(--nuib-std);
   }
-  .nuib-sheet {
+  .nuib-menu-sheet {
     position: fixed; z-index: var(--sl-z-index-navbar);
     top: calc(var(--sl-nav-height) + 10px); right: 14px;
     width: min(26rem, calc(100% - 24px));
