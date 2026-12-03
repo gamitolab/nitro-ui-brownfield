@@ -1,0 +1,61 @@
+{
+  "name": "nitro-ui-brownfield-cli",
+  "version": "0.1.0",
+  "description": "nuib: packages a Nitro UI project as one binary dependency per platform for a native app.",
+  "keywords": [
+    "nitro-ui",
+    "brownfield",
+    "react",
+    "ios",
+    "android",
+    "xcframework",
+    "aar",
+    "cli"
+  ],
+  "homepage": "https://nuib.gamitolab.com",
+  "bugs": {
+    "url": "https://github.com/gamitolab/nitro-ui-brownfield/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamitolab/nitro-ui-brownfield.git",
+    "directory": "packages/nitro-ui-brownfield-cli"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "nuib": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "viewer/ios/Viewer",
+    "viewer/ios/Viewer.xcodeproj",
+    "viewer/ios/ViewerUITests",
+    "viewer/android/app",
+    "viewer/android/gradle",
+    "viewer/android/build.gradle.kts",
+    "viewer/android/gradle.properties",
+    "viewer/android/gradlew",
+    "viewer/android/settings.gradle.kts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "prepack": "bun scripts/build.ts",
+    "test": "bun scripts/build.ts && bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ts-morph/common": "0.29.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,62 @@
+---
+// Header from the design canvas: brand on the left, four section links, then search and theme.
+// The section links hide below 72rem, where the sidebar menu already lists every page.
+import Search from '@astrojs/starlight/components/Search.astro';
+import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+
+const path = Astro.url.pathname;
+const sections = [
+  { label: 'Native app', href: '/native/quickstart/', prefix: '/native/' },
+  { label: 'React surfaces', href: '/react/first-surface/', prefix: '/react/' },
+  { label: 'Boards', href: '/learn/surface-lifecycle/', prefix: '/learn/' },
+  { label: 'Communication', href: '/communication/overview/', prefix: '/communication/' },
+];
+---
+
+<div class="header">
+  <div class="title-wrapper sl-flex"><SiteTitle /></div>
+  <nav class="sections print:hidden" aria-label="Sections">
+    {sections.map((s) => (
+      <a href={s.href} aria-current={path.startsWith(s.prefix) ? 'true' : undefined}>{s.label}</a>
+    ))}
+  </nav>
+  <div class="sl-flex print:hidden search"><Search /></div>
+  <div class="sl-hidden md:sl-flex print:hidden right-group"><ThemeSelect /></div>
+</div>
+
+<style>
+  .header {
+    display: flex;
+    gap: var(--sl-nav-gap);
+    justify-content: space-between;
+    align-items: center;
+    height: 100%;
+  }
+  .title-wrapper {
+    overflow: clip;
+    padding: 0.25rem;
+    margin: -0.25rem;
+    min-width: 0;
+  }
+  .sections {
+    display: none;
+    gap: 6px 22px;
+    font: 500 14px var(--nuib-display);
+    white-space: nowrap;
+  }
+  .sections a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+    padding: 12px 0;
+    text-underline-offset: 6px;
+  }
+  .sections a:hover { color: var(--sl-color-text-accent); }
+  .sections a[aria-current='true'] { text-decoration: underline; text-decoration-thickness: 1.5px; }
+  .right-group { gap: 1rem; align-items: center; }
+  @media (min-width: 72rem) {
+    .header { display: grid; grid-template-columns: auto auto 1fr auto; }
+    .sections { display: flex; }
+    .search { justify-content: flex-end; }
+  }
+</style>

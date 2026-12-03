@@ -1,0 +1,82 @@
+---
+title: Requirements
+description: The tools, versions and platforms Nitro UI Brownfield needs, the one supported Nitro UI version, and what the preview does not support.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import { NITRO_UI_VERSION, TOOLCHAIN } from '../../../data/versions';
+
+Nitro UI Brownfield is a preview. It supports one version of [Nitro UI](https://github.com/margelo/nitro-ui), {NITRO_UI_VERSION}, and its toolchain is the one Nitro UI itself requires. This page lists every tool and version, says where each requirement comes from, and says what is not supported. Nitro UI Brownfield is a third-party library and is not endorsed by the Nitro UI authors.
+
+Installation is covered on the [install page](/start/install/).
+
+## Who needs what
+
+- **The React team** needs everything on this page. It builds the binary dependency, so it needs Bun, Xcode and the Android toolchain.
+- **The native team** only consumes the artifact. It needs an Xcode project that can add Swift packages, or a Gradle project, and no Bun, JavaScript or NDK. The artifact asks for iOS {TOOLCHAIN.iosMinimum} or later and a `minSdk` of {TOOLCHAIN.androidMinSdk} or higher.
+
+## Toolchain matrix
+
+The "Comes from" column says whose requirement it is. **Nitro UI** means Nitro UI {NITRO_UI_VERSION} states or builds with it. **This library** means Nitro UI Brownfield declares it in its own build files.
+
+| Tool | Required version | Comes from | Notes |
+| --- | --- | --- | --- |
+| Apple silicon Mac | arm64 | Nitro UI | The Nitro UI CLI names Apple silicon Macs and x86-64 Linux as hosts. Linux supports Android builds only. |
+| Xcode | {TOOLCHAIN.xcode} | Nitro UI | Needed for iOS only. |
+| Swift tools version | {TOOLCHAIN.swiftTools} | This library | The library's `Package.swift` declares `swift-tools-version: 6.4`. |
+| iOS deployment target | {TOOLCHAIN.iosMinimum}.0 | Nitro UI and this library | The library's `Package.swift` declares `.iOS(.v16)`, and the CLI's floor for `brownfield.ios.minimum` is 16.0. |
+| iOS dependency manager | Swift Package Manager | This library | The artifact is a Swift package. |
+| Bun | required | Nitro UI | The Nitro UI CLI and the `nuib` entry point are Bun scripts. |
+| JDK | {TOOLCHAIN.jdk} | Nitro UI | Android builds only. |
+| Android SDK platform | {TOOLCHAIN.androidCompileSdk} (`compileSdk`) | Nitro UI and this library | Android builds only. |
+| Android API level (`minSdk`) | {TOOLCHAIN.androidMinSdk} | Nitro UI and this library | Devices need Android 8.0 (API {TOOLCHAIN.androidMinSdk}) or newer. |
+| Android NDK | {TOOLCHAIN.ndk}, exactly | Nitro UI | Pinned as `ndkVersion` in Nitro UI's runtime and CLI build files. |
+| CMake | {TOOLCHAIN.cmake} | Nitro UI | Install it from the Android SDK manager. Android builds also need Ninja and Python 3. |
+| Gradle | 8.13 | This library's sample hosts | The Gradle wrapper of the example apps. |
+| Android Gradle Plugin | 8.13.2 | This library's sample hosts | In the example apps. |
+| Kotlin | 2.2.0 | This library's sample hosts | In the example apps. |
+
+<Aside type="note" title="Where the values come from">
+Xcode, JDK, NDK and CMake are stated in the Nitro UI CLI readme. The Gradle, Android Gradle Plugin and Kotlin rows describe the example apps in this repository, not a requirement of your own app.
+</Aside>
+
+## Supported Nitro UI version
+
+Nitro UI Brownfield supports **Nitro UI {NITRO_UI_VERSION}, exactly**. Pin it exactly in the React project. A range or a different version is not supported.
+
+## Not supported in the preview
+
+- **CocoaPods.** The artifact is a Swift package, and the library ships no podspec.
+- **Package managers other than Bun.** The Nitro UI CLI and `nuib` run on Bun.
+- **Intel Macs.** The iOS slices of the artifact are arm64 only; there is no x86_64 simulator slice.
+- **Windows hosts.** iOS builds need Xcode, which runs only on macOS, and the Nitro UI CLI names only Apple silicon Macs and x86-64 Linux as hosts.
+- **Android ABIs other than `arm64-v8a`.** The artifact's own native libraries are `arm64-v8a` only.
+- **A Nitro UI version other than {NITRO_UI_VERSION}.**
+
+## Check your machine
+
+Print each version and compare it with the matrix.
+
+```sh
+xcodebuild -version        # Xcode 27
+swift --version            # Swift tools 6.4 must be supported
+bun --version
+java -version              # 17
+python3 --version          # Python 3, Android builds only
+ninja --version            # Ninja, Android builds only
+```
+
+For the Android SDK, list the installed packages and look for `platforms;android-36`, `ndk;29.0.14206865` and `cmake;3.22.1`.
+
+```sh
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
+ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
+```
+
+In a Gradle project, print the Gradle version from the wrapper.
+
+```sh
+./gradlew --version
+```
+
+Set `ANDROID_HOME` to your Android SDK directory, and add its `platform-tools` directory to `PATH` so the command line can find `adb`.

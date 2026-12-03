@@ -1,0 +1,214 @@
+diff --git a/src/client/globals.d.ts b/src/client/globals.d.ts
+index dfdb4747205db99304dc2cc83b12fd74e7d24f33..a9e5e4b0a60e41149d2b96f073c98186aecb8de2 100644
+--- a/src/client/globals.d.ts
++++ b/src/client/globals.d.ts
+@@ -20,6 +20,8 @@ declare global {
+     hot?: Hot
+   }
+ 
++  /** Set by a host before the client runs, so the dev server can name the app and device it lists. */
++  var __nitroUIDevIdentity: { app?: string; device?: string } | undefined
+   var __rolldown_runtime__: DevRuntime
+   var __reactRefresh: typeof Refresh
+   var __REACT_DEVTOOLS_GLOBAL_HOOK__: { onCommitFiberRoot(...args: unknown[]): void }
+diff --git a/src/client/index.ts b/src/client/index.ts
+index 3cd5856efdc364516e7885d4f6676af3b6d893ff..17ca038f074dc39f34e2b416abc2bd2fbeb5787b 100644
+--- a/src/client/index.ts
++++ b/src/client/index.ts
+@@ -6,6 +6,7 @@ import { Application } from 'nitro-ui-renderer/hybrids'
+ import type { Connected, DevMenuCommand, Update } from '../protocol'
+ import { installErrors } from './errors'
+ import { createHMR } from './hmr'
++import { hmrSocketURL } from './socketURL'
+ 
+ const loadingView = DevLoadingView
+ const bundles = DevBundles
+@@ -87,7 +88,7 @@ function hideLauncher() {
+ 
+ function connect(reconnecting = false) {
+   reconnectTimer = undefined
+-  const socket = new WebSocket(`${serverURL.replace(/^http/, 'ws')}/hmr?platform=${Platform.OS}`)
++  const socket = new WebSocket(hmrSocketURL(serverURL, Platform.OS, globalThis.__nitroUIDevIdentity))
+   let active = true
+   const held: (Update | Connected)[] = []
+   disconnectServer = disconnect
+diff --git a/src/client/socketURL.ts b/src/client/socketURL.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..76554c56573a5c4cc60c705e4c3b4045a9afae89
+--- /dev/null
++++ b/src/client/socketURL.ts
+@@ -0,0 +1,15 @@
++/**
++ * The dev server's socket for this app. A host may say which app and device this is by setting
++ * `globalThis.__nitroUIDevIdentity = { app, device }` before the client runs; the server lists them in its
++ * terminal. Without it, the URL is the one older clients used, and the server shows an unknown app.
++ */
++export function hmrSocketURL(serverURL: string, platform: string, identity: unknown) {
++  let url = `${serverURL.replace(/^http/, 'ws')}/hmr?platform=${platform}`
++  if (identity instanceof Object) {
++    for (const key of ['app', 'device'] as const) {
++      const value: unknown = (identity as Record<string, unknown>)[key]
++      if (typeof value === 'string') url += `&${key}=${encodeURIComponent(value)}`
++    }
++  }
++  return url
++}
+diff --git a/src/clients.ts b/src/clients.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e63ad85153677e5a3ff89acdca2a398912fbe48
+--- /dev/null
++++ b/src/clients.ts
+@@ -0,0 +1,49 @@
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++
++/** Who a connected app says it is: `/hmr?platform=…&app=…&device=…`. Older clients send only the platform. */
++export type ClientIdentity = { platform: string; app: string | undefined; device: string | undefined }
++
++const longest = 80
++
++// The values come from the network and go to a terminal: no control characters, and a bounded length.
++function clean(value: string | null) {
++  if (value === null) return undefined
++  // eslint-disable-next-line no-control-regex
++  const text = value.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()
++  if (text === '') return undefined
++  return text.length > longest ? `${text.slice(0, longest - 1)}…` : text
++}
++
++export function clientIdentity(url: URL, platform: string): ClientIdentity {
++  return { platform, app: clean(url.searchParams.get('app')), device: clean(url.searchParams.get('device')) }
++}
++
++/** How to open an app, for the "no app connected" line. A brownfield project opens its apps with `nuib`. */
++export function openHint(project: string) {
++  try {
++    const manifest: unknown = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'))
++    if (manifest instanceof Object && 'brownfield' in manifest) {
++      return 'Open one with nuib dev ios, nuib dev android, or either with --viewer.'
++    }
++  } catch {
++    // No readable package.json: the generic hint.
++  }
++  return 'Press i or a to build and open one.'
++}
++
++/**
++ * The first line when the tool that started this server is opening an app itself (`NITRO_DEV_OPENING_APP`, the
++ * platform), so the usual "how to open one" hint does not appear a second before the app connects.
++ */
++export function describeOpening(platform: string) {
++  return `No app connected yet: the ${platform} app is being opened.`
++}
++
++/** The terminal's line for the connected apps. */
++export function describeClients(clients: ClientIdentity[], hint: string) {
++  if (clients.length === 0) return `No app connected. ${hint}`
++  const rows = clients.map(({ platform, app, device }) =>
++    `  ${platform.padEnd(7)}  ${app ?? 'unknown app'}  ${device ?? 'unknown device'}`)
++  return [`${clients.length} ${clients.length === 1 ? 'app' : 'apps'} connected:`, ...rows].join('\n')
++}
+diff --git a/src/dev.ts b/src/dev.ts
+index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0ba42ec9d2 100644
+--- a/src/dev.ts
++++ b/src/dev.ts
+@@ -14,10 +14,11 @@ import { refreshPlugin } from './refreshPlugin'
+ import { basename, dirname, resolve } from 'node:path'
+ import { parseArgs } from 'node:util'
+ import { SourceMaps } from './sourceMaps'
++import { clientIdentity, describeClients, describeOpening, openHint, type ClientIdentity } from './clients'
+ 
+ type BundleState = { code: string | Promise<BuildError>; clients: Map<string, ServerWebSocket<Client>> }
+ type PlatformBundle = BundleState & { engine: Promise<DevEngine> }
+-type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Update[] }
++type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Update[]; identity: ClientIdentity }
+ 
+ const { values, positionals } = parseArgs({
+   allowPositionals: true,
+@@ -37,6 +38,7 @@ const assets: DevServerAssets = { images: new Map() }
+ // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
+ const bundles = new Map<BundlePlatform, PlatformBundle>()
+ const fullReload: Update = { type: 'FullReload' }
++const hint = openHint(project)
+ 
+ // Queue patches until the client has finished loading its first bundle.
+ function sendUpdate(socket: ServerWebSocket<Client>, update: Update) {
+@@ -177,7 +179,8 @@ const server = serve<Client>({
+       const engine = await bundle.engine
+       const id = crypto.randomUUID()
+       await engine.registerClient(id)
+-      if (server.upgrade(request, { data: { id, bundle, ready: false, updates: [] } }) === true) return
++      const identity = clientIdentity(url, platform)
++      if (server.upgrade(request, { data: { id, bundle, ready: false, updates: [], identity } }) === true) return
+       await engine.removeClient(id)
+       return new Response('WebSocket upgrade failed', { status: 400 })
+     }
+@@ -220,6 +223,7 @@ const server = serve<Client>({
+     idleTimeout: 0,
+     open(socket) {
+       socket.data.bundle.clients.set(socket.data.id, socket)
++      showClients()
+       const connected: Connected = { type: 'Connected', clientId: socket.data.id }
+       const payload = JSON.stringify(connected)
+       socket.send(payload)
+@@ -242,6 +246,7 @@ const server = serve<Client>({
+     async close(socket) {
+       const bundle = socket.data.bundle
+       bundle.clients.delete(socket.data.id)
++      showClients()
+       const engine = await bundle.engine
+       await engine.removeClient(socket.data.id)
+     },
+@@ -262,8 +267,20 @@ async function buildFailure(error: BundleError): Promise<BuildError> {
+   return { type: 'BuildError', title, message: await sourceMaps.buildError(error) }
+ }
+ 
++// Says which apps are connected, after start and whenever one connects or leaves.
++function showClients() {
++  const identities = [...bundles.values()].flatMap((bundle) => [...bundle.clients.values()].map((socket) => socket.data.identity))
++  console.log(describeClients(identities, hint))
++}
++
++// Returns how many apps were asked to reload.
+ function reload() {
+-  for (const bundle of bundles.values()) broadcast(bundle, fullReload)
++  let count = 0
++  for (const bundle of bundles.values()) {
++    broadcast(bundle, fullReload)
++    count += bundle.clients.size
++  }
++  return count
+ }
+ 
+ startTerminal(entry, { project: iosProject, scheme: iosScheme }, {
+@@ -285,3 +302,7 @@ startTerminal(entry, { project: iosProject, scheme: iosScheme }, {
+     }
+   },
+ })
++// A tool that starts this server and then opens an app (nuib dev ios|android) says so, instead of the hint.
++const opening = process.env.NITRO_DEV_OPENING_APP?.trim()
++if (opening) console.log(describeOpening(opening))
++else showClients()
+diff --git a/src/terminal.ts b/src/terminal.ts
+index 86ad462257819616759e72f39ef2f763fa96da0e..8bc6b8427ba7eda1b1e957c90b8bbec6bc7b9b89 100644
+--- a/src/terminal.ts
++++ b/src/terminal.ts
+@@ -8,7 +8,7 @@ import { devServerURL } from './config'
+ export function startTerminal(
+   entry: string,
+   ios: IOSProject,
+-  actions: { reload(): void; toggleDevMenu(): void; close(): Promise<void> },
++  actions: { reload(): number; toggleDevMenu(): void; close(): Promise<void> },
+ ) {
+   const controller = new AbortController()
+   let building = false
+@@ -51,8 +51,7 @@ export function startTerminal(
+     if (text === 'c') console.clear()
+     if (text === '?' || text === 'c') return help()
+     if (text === 'r') {
+-      actions.reload()
+-      console.log('Reload requested.')
++      console.log(actions.reload() === 0 ? 'No app connected: nothing to reload.' : 'Reload requested.')
+     }
+     if (text === 'm' || text === 'M') return actions.toggleDevMenu()
+     if (['i', 'I', 'a', 'A'].includes(text) === false || building === true) return

@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The dev variant (nuib dev android) loads scripts from the dev server on the computer over plain HTTP, hence
+       the permission and cleartext traffic. -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application
+    android:name=".HostApplication"
+    android:label="@string/app_name"
+    android:theme="@style/HostTheme"
+    android:usesCleartextTraffic="true">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity android:name=".EmbeddedBlockActivity" android:exported="false" />
+  </application>
+</manifest>

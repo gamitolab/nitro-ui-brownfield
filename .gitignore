@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.nitro/
+.nuib/
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.gradle/
+.kotlin/
+local.properties
+project.xcworkspace/
+*.keystore
+*.tgz

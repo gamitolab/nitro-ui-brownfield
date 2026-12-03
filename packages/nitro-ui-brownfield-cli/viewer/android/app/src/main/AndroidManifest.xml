@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- Debuggable (a debug build): nuib dev writes the pairing with adb run-as, as for any app built with the dev variant. -->
+  <application
+    android:name=".ViewerApplication"
+    android:label="@string/app_name"
+    android:theme="@style/ViewerTheme"
+    android:usesCleartextTraffic="true">
+    <activity android:name=".SurfaceListActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity
+      android:name=".SurfaceActivity"
+      android:exported="false"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+      android:windowSoftInputMode="adjustResize" />
+    <activity android:name=".ScreenActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
+    <activity android:name=".TimingsActivity" android:exported="false" />
+  </application>
+</manifest>

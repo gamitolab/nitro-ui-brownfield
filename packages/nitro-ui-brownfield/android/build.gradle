@@ -1,0 +1,18 @@
+// Applied by nitro-ui-runtime's `:runtime` project to every Nitro module it compiles (its
+// `android/build.gradle` hook). When the build also includes the library's own Gradle module
+// (`library/`, project `:nitro-ui-brownfield`), that module compiles the library's Kotlin, so
+// `:runtime` must not compile the same sources again. Builds without the module are unchanged: the
+// library keeps compiling inside `:runtime`.
+if (rootProject.findProject(':nitro-ui-brownfield') != null) {
+  def androidDirectory = buildscript.sourceFile.parentFile
+  def owned = [
+    new File(androidDirectory, 'src/main/java'),
+    new File(androidDirectory, '../nitrogen/generated/android/kotlin'),
+  ].collect { it.canonicalFile }
+  def main = android.sourceSets.main.java
+  def kept = main.srcDirs.findAll { !owned.contains(it.canonicalFile) }
+  if (kept.size() != main.srcDirs.size() - owned.size()) {
+    throw new GradleException("nitro-ui-brownfield: expected :runtime to list ${owned}, found ${main.srcDirs}")
+  }
+  main.srcDirs = kept
+}

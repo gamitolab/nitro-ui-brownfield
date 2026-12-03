@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "SurfaceRegistry": {
+      "android": {
+        "implementation": {
+          "className": "HybridSurfaceRegistry"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSurfaceRegistry"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

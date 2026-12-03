@@ -1,0 +1,673 @@
+public final class com.margelo.nitro.brownfield.Callback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit> {
+  public void callSync(com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec);
+  public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec);
+  public void callAndForget(com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec);
+  public java.lang.Object callSync(java.lang.Object, java.lang.Object);
+  public com.margelo.nitro.core.Promise callAsync(java.lang.Object, java.lang.Object);
+  public void callAndForget(java.lang.Object, java.lang.Object);
+}
+public final class com.margelo.nitro.brownfield.Callback_void_std__string extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity1<java.lang.String, kotlin.Unit> {
+  public void callSync(java.lang.String);
+  public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(java.lang.String);
+  public void callAndForget(java.lang.String);
+  public java.lang.Object callSync(java.lang.Object);
+  public com.margelo.nitro.core.Promise callAsync(java.lang.Object);
+  public void callAndForget(java.lang.Object);
+}
+public final class com.margelo.nitro.brownfield.Callback_void_std__string_std__string extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity2<java.lang.String, java.lang.String, kotlin.Unit> {
+  public void callSync(java.lang.String, java.lang.String);
+  public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(java.lang.String, java.lang.String);
+  public void callAndForget(java.lang.String, java.lang.String);
+  public java.lang.Object callSync(java.lang.Object, java.lang.Object);
+  public com.margelo.nitro.core.Promise callAsync(java.lang.Object, java.lang.Object);
+  public void callAndForget(java.lang.Object, java.lang.Object);
+}
+public final class com.margelo.nitro.brownfield.HybridSurfaceRegistry extends com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec {
+  public static final com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion Companion;
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistry();
+}
+public final class com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion implements com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Companion {
+  public void installHandlers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>>);
+  public void reportReady(java.lang.String);
+  public void reportFailed(com.margelo.nitro.brownfield.SurfaceFailureReport);
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion$WhenMappings {
+  public static final int[] $EnumSwitchMapping$0;
+}
+public abstract class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec extends com.margelo.nitro.core.HybridObject {
+  protected static final com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge Bridge;
+  protected static final java.lang.String TAG;
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec();
+  public java.lang.String toString();
+  protected com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart createCxxPart();
+  public com.margelo.nitro.core.HybridObject$CxxPart createCxxPart();
+}
+public final class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge {
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge(kotlin.jvm.internal.DefaultConstructorMarker);
+  public static final void access$installHandlers_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, com.margelo.nitro.core.Callback, com.margelo.nitro.core.Callback, com.margelo.nitro.core.Callback);
+  public static final void access$reportReady_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, java.lang.String);
+  public static final void access$reportFailed_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, com.margelo.nitro.brownfield.SurfaceFailureReport);
+}
+public interface com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Companion {
+  public abstract void installHandlers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>>);
+  public abstract void reportReady(java.lang.String);
+  public abstract void reportFailed(com.margelo.nitro.brownfield.SurfaceFailureReport);
+}
+public class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart extends com.margelo.nitro.core.HybridObject$CxxPart {
+  public static final com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart$Companion Companion;
+  public static final java.lang.Class<? extends com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec> implementationClass_cxx;
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec);
+  protected native com.facebook.jni.HybridData initHybrid();
+}
+public final class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart$Companion {
+  public com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$CxxPart$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad {
+  public static final com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad$Companion Companion;
+  public com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad();
+  public static final synchronized void initializeNative();
+  public static final boolean access$getDidLoad$cp();
+  public static final void access$setDidLoad$cp(boolean);
+}
+public final class com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad$Companion {
+  public final synchronized void initializeNative();
+  public com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.margelo.nitro.brownfield.SurfaceFailureCause extends java.lang.Enum<com.margelo.nitro.brownfield.SurfaceFailureCause> {
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause$Companion Companion;
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause BUNDLE_MISSING;
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause FINGERPRINT_MISMATCH;
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause EVALUATION_ERROR;
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause SURFACE_NOT_REGISTERED;
+  public static final com.margelo.nitro.brownfield.SurfaceFailureCause RENDER_EXCEPTION;
+  public final int getValue();
+  public final java.lang.String getStringValue();
+  public java.lang.String toString();
+  public static com.margelo.nitro.brownfield.SurfaceFailureCause[] values();
+  public static com.margelo.nitro.brownfield.SurfaceFailureCause valueOf(java.lang.String);
+  public static kotlin.enums.EnumEntries<com.margelo.nitro.brownfield.SurfaceFailureCause> getEntries();
+}
+public final class com.margelo.nitro.brownfield.SurfaceFailureCause$Companion {
+  public final com.margelo.nitro.brownfield.SurfaceFailureCause fromString(java.lang.String);
+  public com.margelo.nitro.brownfield.SurfaceFailureCause$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class com.margelo.nitro.brownfield.SurfaceFailureCause$WhenMappings {
+  public static final int[] $EnumSwitchMapping$0;
+}
+public final class com.margelo.nitro.brownfield.SurfaceFailureReport {
+  public static final com.margelo.nitro.brownfield.SurfaceFailureReport$Companion Companion;
+  public com.margelo.nitro.brownfield.SurfaceFailureReport(java.lang.String, com.margelo.nitro.brownfield.SurfaceFailureCause, java.lang.String, java.lang.String);
+  public final java.lang.String getSurfaceId();
+  public final com.margelo.nitro.brownfield.SurfaceFailureCause getCause();
+  public final java.lang.String getMessage();
+  public final java.lang.String getStack();
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public final java.lang.String component1();
+  public final com.margelo.nitro.brownfield.SurfaceFailureCause component2();
+  public final java.lang.String component3();
+  public final java.lang.String component4();
+  public final com.margelo.nitro.brownfield.SurfaceFailureReport copy(java.lang.String, com.margelo.nitro.brownfield.SurfaceFailureCause, java.lang.String, java.lang.String);
+  public static com.margelo.nitro.brownfield.SurfaceFailureReport copy$default(com.margelo.nitro.brownfield.SurfaceFailureReport, java.lang.String, com.margelo.nitro.brownfield.SurfaceFailureCause, java.lang.String, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+}
+public final class com.margelo.nitro.brownfield.SurfaceFailureReport$Companion {
+  public com.margelo.nitro.brownfield.SurfaceFailureReport$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+  public static final com.margelo.nitro.brownfield.SurfaceFailureReport access$fromCpp(com.margelo.nitro.brownfield.SurfaceFailureReport$Companion, java.lang.String, com.margelo.nitro.brownfield.SurfaceFailureCause, java.lang.String, java.lang.String);
+}
+public final class com.margelo.nitro.brownfield.SurfaceMountRequest {
+  public static final com.margelo.nitro.brownfield.SurfaceMountRequest$Companion Companion;
+  public com.margelo.nitro.brownfield.SurfaceMountRequest(java.lang.String, java.lang.String, java.lang.String);
+  public final java.lang.String getSurfaceId();
+  public final java.lang.String getName();
+  public final java.lang.String getPropsJson();
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public final java.lang.String component1();
+  public final java.lang.String component2();
+  public final java.lang.String component3();
+  public final com.margelo.nitro.brownfield.SurfaceMountRequest copy(java.lang.String, java.lang.String, java.lang.String);
+  public static com.margelo.nitro.brownfield.SurfaceMountRequest copy$default(com.margelo.nitro.brownfield.SurfaceMountRequest, java.lang.String, java.lang.String, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+}
+public final class com.margelo.nitro.brownfield.SurfaceMountRequest$Companion {
+  public com.margelo.nitro.brownfield.SurfaceMountRequest$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+  public static final com.margelo.nitro.brownfield.SurfaceMountRequest access$fromCpp(com.margelo.nitro.brownfield.SurfaceMountRequest$Companion, java.lang.String, java.lang.String, java.lang.String);
+}
+public final class nitroui.brownfield.BootPolicy extends java.lang.Enum<nitroui.brownfield.BootPolicy> {
+  public static final nitroui.brownfield.BootPolicy LAZY;
+  public static final nitroui.brownfield.BootPolicy IDLE;
+  public static final nitroui.brownfield.BootPolicy EAGER;
+  public static nitroui.brownfield.BootPolicy[] values();
+  public static nitroui.brownfield.BootPolicy valueOf(java.lang.String);
+  public static kotlin.enums.EnumEntries<nitroui.brownfield.BootPolicy> getEntries();
+}
+public final class nitroui.brownfield.BootReport {
+  public nitroui.brownfield.BootReport(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>);
+  public final nitroui.brownfield.BootPolicy getRequestedPolicy();
+  public final nitroui.brownfield.BootPolicy getAppliedPolicy();
+  public final java.util.List<nitroui.brownfield.StageTiming> getStages();
+  public final nitroui.brownfield.BootPolicy component1();
+  public final nitroui.brownfield.BootPolicy component2();
+  public final java.util.List<nitroui.brownfield.StageTiming> component3();
+  public final nitroui.brownfield.BootReport copy(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>);
+  public static nitroui.brownfield.BootReport copy$default(nitroui.brownfield.BootReport, nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.BootStage extends java.lang.Enum<nitroui.brownfield.BootStage> {
+  public static final nitroui.brownfield.BootStage CREATE_HERMES;
+  public static final nitroui.brownfield.BootStage PREPARE_BYTECODE;
+  public static final nitroui.brownfield.BootStage EVALUATE;
+  public static final nitroui.brownfield.BootStage MOUNT;
+  public final java.lang.String getSerialized();
+  public static nitroui.brownfield.BootStage[] values();
+  public static nitroui.brownfield.BootStage valueOf(java.lang.String);
+  public static kotlin.enums.EnumEntries<nitroui.brownfield.BootStage> getEntries();
+}
+public final class nitroui.brownfield.BrownfieldLog {
+  public static final nitroui.brownfield.BrownfieldLog INSTANCE;
+  public static final java.lang.String TAG;
+  public final void noteContext(android.content.Context);
+  public final boolean getEnabled();
+  public final void i(java.lang.String);
+  public final void w(java.lang.String);
+}
+public final class nitroui.brownfield.BrownfieldRuntime {
+  public static final nitroui.brownfield.BrownfieldRuntime INSTANCE;
+  public static final java.lang.String TAG;
+  public static final java.lang.String FINGERPRINT_MESSAGE;
+  public static final java.lang.String CONFIGURE_MESSAGE;
+  public final java.util.List<nitroui.brownfield.StageTiming> getNotReached$nitro_ui_brownfield_release();
+  public final nitroui.brownfield.Development getDevelopment$nitro_ui_brownfield_release();
+  public final nitroui.brownfield.SurfaceHandlers getHandlers$nitro_ui_brownfield_release();
+  public final nitroui.brownfield.RuntimeState getState();
+  public final nitroui.brownfield.BootReport getLastBootReport();
+  public final nitroui.brownfield.SurfaceHostListener getDefaultSurfaceListener();
+  public final void setDefaultSurfaceListener(nitroui.brownfield.SurfaceHostListener);
+  public final boolean isConfigured$nitro_ui_brownfield_release();
+  public final void configure(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy);
+  public static void configure$default(nitroui.brownfield.BrownfieldRuntime, android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy, int, java.lang.Object);
+  public final void applyConfiguration$nitro_ui_brownfield_release(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy);
+  public final void addListener(nitroui.brownfield.BrownfieldRuntimeListener);
+  public final void removeListener(nitroui.brownfield.BrownfieldRuntimeListener);
+  public final void restart();
+  public final void handleMemoryPressure();
+  public final kotlin.Pair<java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.SurfaceFailure> ensureReady$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
+  public final void discardFailedRuntime$nitro_ui_brownfield_release();
+  public final boolean register$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
+  public final void unregister$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
+  public final void install$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceHandlers);
+  public final void reportReady$nitro_ui_brownfield_release(java.lang.String);
+  public final void reportFailed$nitro_ui_brownfield_release(java.lang.String, nitroui.brownfield.SurfaceFailureReason, java.lang.String);
+  public final long now$nitro_ui_brownfield_release();
+  public final double since$nitro_ui_brownfield_release(long);
+  public final java.lang.String format$nitro_ui_brownfield_release(double);
+  public final void checkMainThread$nitro_ui_brownfield_release();
+  public static final void access$restartNow(nitroui.brownfield.BrownfieldRuntime);
+  public static final nitroui.brownfield.BootReport access$bootNow(nitroui.brownfield.BrownfieldRuntime);
+}
+public interface nitroui.brownfield.BrownfieldRuntimeListener {
+  public default void onRuntimeStateChanged(nitroui.brownfield.RuntimeState);
+  public default void onBootFinished(nitroui.brownfield.BootReport);
+  public static void access$onRuntimeStateChanged$jd(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.RuntimeState);
+  public static void access$onBootFinished$jd(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.BootReport);
+}
+public final class nitroui.brownfield.BrownfieldRuntimeListener$DefaultImpls {
+  public static void onRuntimeStateChanged(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.RuntimeState);
+  public static void onBootFinished(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.BootReport);
+}
+public interface nitroui.brownfield.BundleSource {
+}
+public final class nitroui.brownfield.BundleSource$Asset implements nitroui.brownfield.BundleSource {
+  public nitroui.brownfield.BundleSource$Asset(java.lang.String);
+  public nitroui.brownfield.BundleSource$Asset(java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final java.lang.String getPath();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.BundleSource$Asset copy(java.lang.String);
+  public static nitroui.brownfield.BundleSource$Asset copy$default(nitroui.brownfield.BundleSource$Asset, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public nitroui.brownfield.BundleSource$Asset();
+}
+public final class nitroui.brownfield.BundleSource$File implements nitroui.brownfield.BundleSource {
+  public nitroui.brownfield.BundleSource$File(java.io.File);
+  public final java.io.File getFile();
+  public final java.io.File component1();
+  public final nitroui.brownfield.BundleSource$File copy(java.io.File);
+  public static nitroui.brownfield.BundleSource$File copy$default(nitroui.brownfield.BundleSource$File, java.io.File, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.BundleSource$Script {
+  public nitroui.brownfield.BundleSource$Script(java.io.File, java.lang.String);
+  public final java.io.File getFile();
+  public final java.lang.String getSourceURL();
+  public final java.io.File component1();
+  public final java.lang.String component2();
+  public final nitroui.brownfield.BundleSource$Script copy(java.io.File, java.lang.String);
+  public static nitroui.brownfield.BundleSource$Script copy$default(nitroui.brownfield.BundleSource$Script, java.io.File, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.BundleSource$Scripts implements nitroui.brownfield.BundleSource {
+  public nitroui.brownfield.BundleSource$Scripts(java.util.List<nitroui.brownfield.BundleSource$Script>);
+  public final java.util.List<nitroui.brownfield.BundleSource$Script> getScripts();
+  public final java.util.List<nitroui.brownfield.BundleSource$Script> component1();
+  public final nitroui.brownfield.BundleSource$Scripts copy(java.util.List<nitroui.brownfield.BundleSource$Script>);
+  public static nitroui.brownfield.BundleSource$Scripts copy$default(nitroui.brownfield.BundleSource$Scripts, java.util.List, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.Commands {
+  public static final nitroui.brownfield.Commands INSTANCE;
+  public final boolean getInTransition();
+  public final <T> T transition(kotlin.jvm.functions.Function0<? extends T>);
+  public final void run(kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public final void enqueue(kotlin.jvm.functions.Function0<kotlin.Unit>);
+}
+public interface nitroui.brownfield.Development {
+  public static final nitroui.brownfield.Development$Companion Companion;
+  public static final java.lang.String IMPLEMENTATION;
+  public abstract boolean configure(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy);
+  public abstract boolean reload();
+}
+public final class nitroui.brownfield.Development$Companion {
+  public static final java.lang.String IMPLEMENTATION;
+  public final nitroui.brownfield.Development find();
+}
+public final class nitroui.brownfield.RestoredRendererFragment extends androidx.fragment.app.Fragment {
+  public nitroui.brownfield.RestoredRendererFragment();
+}
+public interface nitroui.brownfield.RuntimeState {
+}
+public final class nitroui.brownfield.RuntimeState$Booting implements nitroui.brownfield.RuntimeState {
+  public nitroui.brownfield.RuntimeState$Booting(nitroui.brownfield.BootStage);
+  public final nitroui.brownfield.BootStage getStage();
+  public final nitroui.brownfield.BootStage component1();
+  public final nitroui.brownfield.RuntimeState$Booting copy(nitroui.brownfield.BootStage);
+  public static nitroui.brownfield.RuntimeState$Booting copy$default(nitroui.brownfield.RuntimeState$Booting, nitroui.brownfield.BootStage, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.RuntimeState$Failed implements nitroui.brownfield.RuntimeState {
+  public nitroui.brownfield.RuntimeState$Failed(nitroui.brownfield.SurfaceFailure);
+  public final nitroui.brownfield.SurfaceFailure getFailure();
+  public final nitroui.brownfield.SurfaceFailure component1();
+  public final nitroui.brownfield.RuntimeState$Failed copy(nitroui.brownfield.SurfaceFailure);
+  public static nitroui.brownfield.RuntimeState$Failed copy$default(nitroui.brownfield.RuntimeState$Failed, nitroui.brownfield.SurfaceFailure, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.RuntimeState$NotStarted implements nitroui.brownfield.RuntimeState {
+  public static final nitroui.brownfield.RuntimeState$NotStarted INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.RuntimeState$Ready implements nitroui.brownfield.RuntimeState {
+  public static final nitroui.brownfield.RuntimeState$Ready INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public interface nitroui.brownfield.StageOutcome {
+}
+public final class nitroui.brownfield.StageOutcome$AlreadyDone implements nitroui.brownfield.StageOutcome {
+  public static final nitroui.brownfield.StageOutcome$AlreadyDone INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.StageOutcome$Failed implements nitroui.brownfield.StageOutcome {
+  public nitroui.brownfield.StageOutcome$Failed(double);
+  public final double getDurationMs();
+  public final double component1();
+  public final nitroui.brownfield.StageOutcome$Failed copy(double);
+  public static nitroui.brownfield.StageOutcome$Failed copy$default(nitroui.brownfield.StageOutcome$Failed, double, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.StageOutcome$MergedInto implements nitroui.brownfield.StageOutcome {
+  public nitroui.brownfield.StageOutcome$MergedInto(nitroui.brownfield.BootStage);
+  public final nitroui.brownfield.BootStage getStage();
+  public final nitroui.brownfield.BootStage component1();
+  public final nitroui.brownfield.StageOutcome$MergedInto copy(nitroui.brownfield.BootStage);
+  public static nitroui.brownfield.StageOutcome$MergedInto copy$default(nitroui.brownfield.StageOutcome$MergedInto, nitroui.brownfield.BootStage, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.StageOutcome$NotReached implements nitroui.brownfield.StageOutcome {
+  public static final nitroui.brownfield.StageOutcome$NotReached INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.StageOutcome$Ran implements nitroui.brownfield.StageOutcome {
+  public nitroui.brownfield.StageOutcome$Ran(double);
+  public final double getDurationMs();
+  public final double component1();
+  public final nitroui.brownfield.StageOutcome$Ran copy(double);
+  public static nitroui.brownfield.StageOutcome$Ran copy$default(nitroui.brownfield.StageOutcome$Ran, double, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.StageTiming {
+  public nitroui.brownfield.StageTiming(nitroui.brownfield.BootStage, nitroui.brownfield.StageOutcome);
+  public final nitroui.brownfield.BootStage getStage();
+  public final nitroui.brownfield.StageOutcome getOutcome();
+  public final nitroui.brownfield.BootStage component1();
+  public final nitroui.brownfield.StageOutcome component2();
+  public final nitroui.brownfield.StageTiming copy(nitroui.brownfield.BootStage, nitroui.brownfield.StageOutcome);
+  public static nitroui.brownfield.StageTiming copy$default(nitroui.brownfield.StageTiming, nitroui.brownfield.BootStage, nitroui.brownfield.StageOutcome, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public interface nitroui.brownfield.SurfaceContainer {
+  public abstract android.view.ViewGroup getView();
+  public abstract androidx.fragment.app.FragmentActivity getActivity();
+  public abstract void embed(com.margelo.nitro.renderer.HybridViewController);
+  public abstract void remove(com.margelo.nitro.renderer.HybridViewController);
+}
+public final class nitroui.brownfield.SurfaceDescriptor {
+  public static final nitroui.brownfield.SurfaceDescriptor$Companion Companion;
+  public static final java.lang.String KEY_DESCRIPTOR;
+  public static final int MAX_PROPS_BYTES;
+  public final java.lang.String getId();
+  public final java.lang.String getName();
+  public final java.util.Map<java.lang.String, java.lang.Object> getProps();
+  public final java.lang.String getPropsJson$nitro_ui_brownfield_release();
+  public final java.lang.String toJson();
+  public final android.os.Bundle toBundle();
+  public final nitroui.brownfield.SurfaceDescriptor withProps(java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public java.lang.String toString();
+  public static final kotlin.text.Regex access$getID$cp();
+  public static final kotlin.text.Regex access$getNAME$cp();
+  public nitroui.brownfield.SurfaceDescriptor(java.lang.String, java.lang.String, java.util.Map, java.lang.String, kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.SurfaceDescriptor$Companion {
+  public final nitroui.brownfield.SurfaceDescriptor create(java.lang.String, java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public static nitroui.brownfield.SurfaceDescriptor create$default(nitroui.brownfield.SurfaceDescriptor$Companion, java.lang.String, java.util.Map, int, java.lang.Object);
+  public final nitroui.brownfield.SurfaceDescriptor create(java.lang.String, java.lang.String, java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public final nitroui.brownfield.SurfaceDescriptor fromJson(java.lang.String);
+  public final nitroui.brownfield.SurfaceDescriptor fromBundle(android.os.Bundle);
+  public final java.lang.String encodeProps$nitro_ui_brownfield_release(java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public static final void access$appendJsonString(nitroui.brownfield.SurfaceDescriptor$Companion, java.lang.StringBuilder, java.lang.String);
+  public nitroui.brownfield.SurfaceDescriptor$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.SurfaceDescriptor$Companion$appendJsonValue$$inlined$sortedBy$1<T> implements java.util.Comparator {
+  public nitroui.brownfield.SurfaceDescriptor$Companion$appendJsonValue$$inlined$sortedBy$1();
+  public final int compare(T, T);
+}
+public final class nitroui.brownfield.SurfaceFailure {
+  public nitroui.brownfield.SurfaceFailure(nitroui.brownfield.SurfaceFailureReason, java.lang.String, nitroui.brownfield.BootStage);
+  public final nitroui.brownfield.SurfaceFailureReason getCause();
+  public final java.lang.String getMessage();
+  public final nitroui.brownfield.BootStage getStage();
+  public java.lang.String toString();
+  public final nitroui.brownfield.SurfaceFailureReason component1();
+  public final java.lang.String component2();
+  public final nitroui.brownfield.BootStage component3();
+  public final nitroui.brownfield.SurfaceFailure copy(nitroui.brownfield.SurfaceFailureReason, java.lang.String, nitroui.brownfield.BootStage);
+  public static nitroui.brownfield.SurfaceFailure copy$default(nitroui.brownfield.SurfaceFailure, nitroui.brownfield.SurfaceFailureReason, java.lang.String, nitroui.brownfield.BootStage, int, java.lang.Object);
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public interface nitroui.brownfield.SurfaceFailureReason {
+  public default java.lang.String getSerialized();
+  public default boolean isBootCause();
+  public static java.lang.String access$getSerialized$jd(nitroui.brownfield.SurfaceFailureReason);
+  public static boolean access$isBootCause$jd(nitroui.brownfield.SurfaceFailureReason);
+}
+public final class nitroui.brownfield.SurfaceFailureReason$BundleMissing implements nitroui.brownfield.SurfaceFailureReason {
+  public static final nitroui.brownfield.SurfaceFailureReason$BundleMissing INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public final class nitroui.brownfield.SurfaceFailureReason$DefaultImpls {
+  public static java.lang.String getSerialized(nitroui.brownfield.SurfaceFailureReason);
+  public static boolean isBootCause(nitroui.brownfield.SurfaceFailureReason);
+}
+public final class nitroui.brownfield.SurfaceFailureReason$DuplicateSurfaceId implements nitroui.brownfield.SurfaceFailureReason {
+  public nitroui.brownfield.SurfaceFailureReason$DuplicateSurfaceId(java.lang.String);
+  public final java.lang.String getId();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.SurfaceFailureReason$DuplicateSurfaceId copy(java.lang.String);
+  public static nitroui.brownfield.SurfaceFailureReason$DuplicateSurfaceId copy$default(nitroui.brownfield.SurfaceFailureReason$DuplicateSurfaceId, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public final class nitroui.brownfield.SurfaceFailureReason$EvaluationError implements nitroui.brownfield.SurfaceFailureReason {
+  public static final nitroui.brownfield.SurfaceFailureReason$EvaluationError INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public final class nitroui.brownfield.SurfaceFailureReason$FingerprintMismatch implements nitroui.brownfield.SurfaceFailureReason {
+  public static final nitroui.brownfield.SurfaceFailureReason$FingerprintMismatch INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public final class nitroui.brownfield.SurfaceFailureReason$RenderException implements nitroui.brownfield.SurfaceFailureReason {
+  public static final nitroui.brownfield.SurfaceFailureReason$RenderException INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public final class nitroui.brownfield.SurfaceFailureReason$SurfaceNotRegistered implements nitroui.brownfield.SurfaceFailureReason {
+  public static final nitroui.brownfield.SurfaceFailureReason$SurfaceNotRegistered INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+  public java.lang.String getSerialized();
+  public boolean isBootCause();
+}
+public class nitroui.brownfield.SurfaceFragment extends androidx.fragment.app.Fragment implements nitroui.brownfield.SurfaceHost {
+  public static final nitroui.brownfield.SurfaceFragment$Companion Companion;
+  public nitroui.brownfield.SurfaceFragment();
+  public final nitroui.brownfield.SurfaceHostListener getListener();
+  public final void setListener(nitroui.brownfield.SurfaceHostListener);
+  public nitroui.brownfield.SurfaceDescriptor getDescriptor();
+  public nitroui.brownfield.SurfaceState getState();
+  public kotlin.jvm.functions.Function2<android.content.Context, nitroui.brownfield.SurfaceFailure, android.view.View> getFallbackViewFactory();
+  public void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
+  public void onCreate(android.os.Bundle);
+  public void onStart();
+  public android.view.View onCreateView(android.view.LayoutInflater, android.view.ViewGroup, android.os.Bundle);
+  public void onViewCreated(android.view.View, android.os.Bundle);
+  public void onDestroyView();
+  public void onSaveInstanceState(android.os.Bundle);
+  public void onDestroy();
+  public void updateProps(java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public void retry();
+  public void close();
+  public static final nitroui.brownfield.SurfaceFragment newInstance(nitroui.brownfield.SurfaceDescriptor);
+  public static final nitroui.brownfield.SurfaceHostListener access$resolveListener(nitroui.brownfield.SurfaceFragment);
+}
+public final class nitroui.brownfield.SurfaceFragment$Companion {
+  public final nitroui.brownfield.SurfaceFragment newInstance(nitroui.brownfield.SurfaceDescriptor);
+  public nitroui.brownfield.SurfaceFragment$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.SurfaceHandlers {
+  public nitroui.brownfield.SurfaceHandlers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>>);
+  public final com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>> getMount();
+  public final com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>> getUpdate();
+  public final com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>> getUnmount();
+}
+public interface nitroui.brownfield.SurfaceHost {
+  public abstract nitroui.brownfield.SurfaceDescriptor getDescriptor();
+  public abstract nitroui.brownfield.SurfaceState getState();
+  public abstract kotlin.jvm.functions.Function2<android.content.Context, nitroui.brownfield.SurfaceFailure, android.view.View> getFallbackViewFactory();
+  public abstract void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
+  public abstract void updateProps(java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public abstract void retry();
+  public abstract void close();
+}
+public interface nitroui.brownfield.SurfaceHostListener {
+  public abstract void onSurfaceStateChanged(nitroui.brownfield.SurfaceHost, nitroui.brownfield.SurfaceState);
+  public default void onSurfaceTimings(nitroui.brownfield.SurfaceHost, nitroui.brownfield.SurfaceTimings);
+  public static void access$onSurfaceTimings$jd(nitroui.brownfield.SurfaceHostListener, nitroui.brownfield.SurfaceHost, nitroui.brownfield.SurfaceTimings);
+}
+public final class nitroui.brownfield.SurfaceHostListener$DefaultImpls {
+  public static void onSurfaceTimings(nitroui.brownfield.SurfaceHostListener, nitroui.brownfield.SurfaceHost, nitroui.brownfield.SurfaceTimings);
+}
+public final class nitroui.brownfield.SurfaceHostView extends android.widget.FrameLayout implements nitroui.brownfield.SurfaceHost {
+  public nitroui.brownfield.SurfaceHostView(android.content.Context, nitroui.brownfield.SurfaceDescriptor);
+  public final nitroui.brownfield.SurfaceHostListener getListener();
+  public final void setListener(nitroui.brownfield.SurfaceHostListener);
+  public nitroui.brownfield.SurfaceDescriptor getDescriptor();
+  public nitroui.brownfield.SurfaceState getState();
+  public kotlin.jvm.functions.Function2<android.content.Context, nitroui.brownfield.SurfaceFailure, android.view.View> getFallbackViewFactory();
+  public void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
+  protected void onAttachedToWindow();
+  protected void onDetachedFromWindow();
+  public void updateProps(java.util.Map<java.lang.String, ? extends java.lang.Object>);
+  public void retry();
+  public void close();
+  protected android.os.Parcelable onSaveInstanceState();
+  protected void onRestoreInstanceState(android.os.Parcelable);
+  public static final nitroui.brownfield.SurfaceHostListener access$resolveListener(nitroui.brownfield.SurfaceHostView);
+}
+public final class nitroui.brownfield.SurfaceHostView$SavedState$Companion {
+  public nitroui.brownfield.SurfaceHostView$SavedState$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.SurfaceHostView$SavedState$Companion$CREATOR$1 implements android.os.Parcelable$Creator<nitroui.brownfield.SurfaceHostView$SavedState> {
+  public nitroui.brownfield.SurfaceHostView$SavedState createFromParcel(android.os.Parcel);
+  public nitroui.brownfield.SurfaceHostView$SavedState[] newArray(int);
+  public java.lang.Object createFromParcel(android.os.Parcel);
+  public java.lang.Object[] newArray(int);
+}
+public final class nitroui.brownfield.SurfaceHostViewKt {
+  public static final androidx.fragment.app.FragmentActivity findActivity(android.content.Context);
+  public static final android.os.Handler access$getMainHandler();
+}
+public final class nitroui.brownfield.SurfaceSession {
+  public nitroui.brownfield.SurfaceSession(nitroui.brownfield.SurfaceDescriptor);
+  public final nitroui.brownfield.SurfaceDescriptor getDescriptor();
+  public final nitroui.brownfield.SurfaceState getState();
+  public final nitroui.brownfield.SurfaceHost getOwner();
+  public final void setOwner(nitroui.brownfield.SurfaceHost);
+  public final kotlin.jvm.functions.Function0<nitroui.brownfield.SurfaceHostListener> getListener();
+  public final void setListener(kotlin.jvm.functions.Function0<? extends nitroui.brownfield.SurfaceHostListener>);
+  public final kotlin.jvm.functions.Function2<android.content.Context, nitroui.brownfield.SurfaceFailure, android.view.View> getFallbackViewFactory();
+  public final void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
+  public final nitroui.brownfield.SurfaceSessionStore getStore();
+  public final void setStore(nitroui.brownfield.SurfaceSessionStore);
+  public final void attachContainer(nitroui.brownfield.SurfaceContainer);
+  public final void detachContainer();
+  public final boolean isShownByAnotherHost(nitroui.brownfield.SurfaceHost);
+  public final void announceStateToNewOwner();
+  public final void open();
+  public final void retry();
+  public final void close();
+  public final void updateProps(java.util.Map<java.lang.String, ? extends java.lang.Object>, kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public static void updateProps$default(nitroui.brownfield.SurfaceSession, java.util.Map, kotlin.jvm.functions.Function0, int, java.lang.Object);
+  public final void openNow();
+  public final void restore(nitroui.brownfield.SurfaceDescriptor);
+  public final void detachForRuntimeReplacement();
+  public final void jsReportedReady();
+  public final void jsReportedFailure(nitroui.brownfield.SurfaceFailureReason, java.lang.String);
+  public final void runtimeBooted(java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.SurfaceFailure);
+  public static final void access$retryNow(nitroui.brownfield.SurfaceSession);
+  public static final void access$closeNow(nitroui.brownfield.SurfaceSession);
+  public static final androidx.fragment.app.FragmentActivity access$getObservedActivity$p(nitroui.brownfield.SurfaceSession);
+  public static final void access$setObservedActivity$p(nitroui.brownfield.SurfaceSession, androidx.fragment.app.FragmentActivity);
+  public static final void access$setActivityObserver$p(nitroui.brownfield.SurfaceSession, androidx.lifecycle.DefaultLifecycleObserver);
+}
+public final class nitroui.brownfield.SurfaceSession$attachActivity$observer$1 implements androidx.lifecycle.DefaultLifecycleObserver {
+  public void onDestroy(androidx.lifecycle.LifecycleOwner);
+  public void onCreate(androidx.lifecycle.LifecycleOwner);
+  public void onPause(androidx.lifecycle.LifecycleOwner);
+  public void onResume(androidx.lifecycle.LifecycleOwner);
+  public void onStart(androidx.lifecycle.LifecycleOwner);
+  public void onStop(androidx.lifecycle.LifecycleOwner);
+}
+public final class nitroui.brownfield.SurfaceSessionStore extends androidx.lifecycle.ViewModel {
+  public nitroui.brownfield.SurfaceSessionStore();
+  public final nitroui.brownfield.SurfaceSession session(nitroui.brownfield.SurfaceDescriptor, nitroui.brownfield.SurfaceHost);
+  public final void forget(nitroui.brownfield.SurfaceSession);
+  protected void onCleared();
+}
+public interface nitroui.brownfield.SurfaceState {
+}
+public final class nitroui.brownfield.SurfaceState$Closed implements nitroui.brownfield.SurfaceState {
+  public static final nitroui.brownfield.SurfaceState$Closed INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceState$Described implements nitroui.brownfield.SurfaceState {
+  public static final nitroui.brownfield.SurfaceState$Described INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceState$Failed implements nitroui.brownfield.SurfaceState {
+  public nitroui.brownfield.SurfaceState$Failed(nitroui.brownfield.SurfaceFailure);
+  public final nitroui.brownfield.SurfaceFailure getFailure();
+  public final nitroui.brownfield.SurfaceFailure component1();
+  public final nitroui.brownfield.SurfaceState$Failed copy(nitroui.brownfield.SurfaceFailure);
+  public static nitroui.brownfield.SurfaceState$Failed copy$default(nitroui.brownfield.SurfaceState$Failed, nitroui.brownfield.SurfaceFailure, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceState$Live implements nitroui.brownfield.SurfaceState {
+  public static final nitroui.brownfield.SurfaceState$Live INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceState$Mounting implements nitroui.brownfield.SurfaceState {
+  public static final nitroui.brownfield.SurfaceState$Mounting INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceState$Suspended implements nitroui.brownfield.SurfaceState {
+  public static final nitroui.brownfield.SurfaceState$Suspended INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceTimings {
+  public nitroui.brownfield.SurfaceTimings(java.lang.String, java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.StageTiming);
+  public final java.lang.String getSurfaceId();
+  public final java.util.List<nitroui.brownfield.StageTiming> getBoot();
+  public final nitroui.brownfield.StageTiming getMount();
+  public final java.lang.String component1();
+  public final java.util.List<nitroui.brownfield.StageTiming> component2();
+  public final nitroui.brownfield.StageTiming component3();
+  public final nitroui.brownfield.SurfaceTimings copy(java.lang.String, java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.StageTiming);
+  public static nitroui.brownfield.SurfaceTimings copy$default(nitroui.brownfield.SurfaceTimings, java.lang.String, java.util.List, nitroui.brownfield.StageTiming, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}

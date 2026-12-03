@@ -1,0 +1,4 @@
+<resources>
+  <string name="app_name">Viewer</string>
+  <style name="ViewerTheme" parent="Theme.AppCompat.DayNight.DarkActionBar" />
+</resources>

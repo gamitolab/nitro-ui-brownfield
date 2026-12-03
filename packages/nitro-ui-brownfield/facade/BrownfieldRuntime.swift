@@ -1,0 +1,376 @@
+public import Foundation
+internal import QuartzCore
+
+/// Receives the runtime's state changes and boot reports, synchronously and in order, on the main thread.
+///
+/// The callbacks run inside the runtime's own transitions. A command issued from them (`restart()` or
+/// `configure(bundle:bootPolicy:)` on the runtime; `retry()`, `close()` or `updateProps(_:)` on a host, or placing a
+/// host so it opens) is not run inside the transition: it is deferred to the next main run-loop turn, in call order.
+@MainActor public protocol BrownfieldRuntimeObserver: AnyObject {
+  func runtime(_ runtime: BrownfieldRuntime, didChange state: RuntimeState)
+  func runtime(_ runtime: BrownfieldRuntime, didFinishBoot report: BootReport)
+}
+
+/// What a surface that asked for the runtime does next.
+enum RuntimeReadiness {
+  /// Stages 1-3 are done: mount.
+  case ready([StageTiming])
+  /// The boot failed: the surface fails with this cause.
+  case failed([StageTiming], SurfaceFailure)
+  /// The runtime is not configured yet, or is booting: stay in `mounting`; the runtime calls
+  /// `SurfaceCore.runtimeDidFinishBoot` when the boot it waits for ends.
+  case waiting
+}
+
+/// Owns the one JavaScript runtime of the process and boots it in stages.
+/// The runtime itself lives in the engine (the library's unpublished core); this type decides when each stage runs.
+@MainActor public final class BrownfieldRuntime {
+  public static let shared = BrownfieldRuntime()
+
+  /// Error message the bundler's generated app chunk throws when the static framework does not match.
+  static let fingerprintMessage = "Rebuild the app and its bytecode with the same native framework."
+
+  public weak var observer: BrownfieldRuntimeObserver?
+  public private(set) var state: RuntimeState = .notStarted {
+    didSet {
+      if state != oldValue { observer?.runtime(self, didChange: state) }
+    }
+  }
+  public private(set) var lastBootReport: BootReport?
+
+  private var bundle: BundleSource?
+  /// A boot is running: it must never be entered again from inside itself.
+  private var bootInProgress = false
+  private var policy: BootPolicy = .lazy
+  /// The engine, obtained once through `nuib_make_engine` the first time a runtime or a surface needs it.
+  private(set) lazy var engine: any Engine = {
+    let engine = EngineEntry.engine
+    engine.reports = reports
+    return engine
+  }()
+  private lazy var reports = RuntimeReports(runtime: self)
+  /// The app bundle installed its surface handlers in the current runtime.
+  var hasHandlers: Bool { engine.hasSurfaceHandlers }
+  private var surfaces: [String: WeakSurface] = [:]
+  /// Surfaces in `mounting` that wait for a boot: opened before `configure`, or while the runtime was booting.
+  private var waiting: [String: WeakSurface] = [:]
+
+  private init() {}
+
+  /// Sets where the app's JavaScript comes from and when the runtime boots.
+  /// Hosts may open before this call (for example while the app downloads its scripts): they wait in `mounting`,
+  /// and this call boots the runtime at once, whatever the policy, then mounts them or fails them with the boot
+  /// failure. With `.eager`, runs stages 1-3 before returning; failures become `state == .failed`, never a crash.
+  ///
+  /// A later call replaces the configuration. If the runtime has booted (or failed to), it is destroyed and boots
+  /// again from the new bundle, and hosts that were mounting or live remount from their descriptors, as with
+  /// `restart()`. Before the first boot, it only replaces what the next boot will use.
+  ///
+  /// In a development build of the library (the `dev` variant of the artifact), an app paired with a dev server
+  /// loads that server's scripts instead, and `bundle` is what it falls back to when the server does not answer.
+  /// A release build ignores pairing and never contacts a server.
+  ///
+  /// Called from an observer or delegate callback, it runs on the next main run-loop turn.
+  public func configure(bundle: BundleSource, bootPolicy: BootPolicy = .lazy) {
+    Commands.run { [self] in
+      if let development = engine.development,
+        development.configure(runtime: self, fallback: bundle, bootPolicy: bootPolicy)
+      {
+        return
+      }
+      applyNow(bundle: bundle, bootPolicy: bootPolicy)
+    }
+  }
+
+  /// Applies a configuration chosen by the core's development loading: the dev server's scripts, or the app's own
+  /// bundle when the server does not answer. Same rules as a later `configure(bundle:bootPolicy:)` call.
+  package func applyConfiguration(bundle: BundleSource, bootPolicy: BootPolicy) {
+    Commands.run { [self] in applyNow(bundle: bundle, bootPolicy: bootPolicy) }
+  }
+
+  private func applyNow(bundle: BundleSource, bootPolicy: BootPolicy) {
+    let replacing = self.bundle != nil && state != .notStarted
+    self.bundle = bundle
+    self.policy = bootPolicy
+    if replacing {
+      BrownfieldLog.log("[brownfield] configuration replaced: booting again from the new bundle")
+      restartNow()
+    } else if bootPolicy == .eager || hasWaitingSurfaces {
+      bootAndResume()
+    }
+  }
+
+  /// Destroys the runtime and boots again with the same configuration.
+  /// Hosts that were mounting or live remount from their descriptors.
+  /// Called from an observer or delegate callback, it runs on the next main run-loop turn.
+  public func restart() {
+    Commands.run { [self] in restartNow() }
+  }
+
+  private func restartNow() {
+    guard bundle != nil else { return }
+    // Re-entrancy guard: commands never run inside a boot, but a restart reached from inside one waits for it.
+    guard !bootInProgress else {
+      Commands.enqueue { [self] in restartNow() }
+      return
+    }
+    let active = activeSurfaces()
+    for surface in active { surface.detachForRuntimeReplacement() }
+    tearDown()
+    bootAndResume()
+    for surface in active { surface.openNow() }
+  }
+
+  /// Restarts the runtime on the next main run-loop turn, never inside the current call. For a development
+  /// client's "Reload": it calls `Application.reloadRuntime()` from inside JavaScript, so the runtime must not be
+  /// destroyed under that call. Development builds of the library forward that reload here themselves.
+  ///
+  /// Hosts that were mounting or live remount from their descriptors.
+  public func restartOnNextTurn() {
+    Commands.enqueue { [self] in restartNow() }
+  }
+
+  /// Asks the JavaScript runtime for a full garbage collection, on the main thread.
+  public func handleMemoryPressure() {
+    engine.handleMemoryPressure()
+  }
+
+  // MARK: Used by hosts
+
+  /// Runs stages 1-3 if needed and possible. Returns the stage timings as seen by the caller and the boot failure,
+  /// or `.waiting` when the surface must wait for `configure` or for the boot in progress.
+  func ensureReady(for surface: SurfaceCore) -> RuntimeReadiness {
+    switch state {
+    case .ready:
+      return .ready(Self.alreadyDone)
+    case .failed(let failure):
+      return .failed(lastBootReport?.stages ?? Self.notReached, failure)
+    case .booting:
+      waiting[surface.descriptor.id] = WeakSurface(surface: surface)
+      return .waiting
+    case .notStarted:
+      guard bundle != nil else {
+        waiting[surface.descriptor.id] = WeakSurface(surface: surface)
+        BrownfieldLog.log(
+          "[brownfield] surface %@ (%@) is waiting for BrownfieldRuntime.configure(bundle:bootPolicy:)",
+          surface.descriptor.id, surface.descriptor.name)
+        return .waiting
+      }
+      let report = bootAndResume()
+      if case .failed(let failure) = state { return .failed(report.stages, failure) }
+      return .ready(report.stages)
+    }
+  }
+
+  /// Forgets a failed runtime so the next open boots a new one (for boot causes).
+  func discardFailedRuntime() {
+    guard case .failed = state else { return }
+    tearDown()
+  }
+
+  /// Registers `surface` under its descriptor id so JavaScript reports reach it. Returns false, and changes nothing,
+  /// when another session holds the id: one in any state other than `described` or `closed`.
+  func register(_ surface: SurfaceCore) -> Bool {
+    surfaces = surfaces.filter { $0.value.surface != nil }
+    let id = surface.descriptor.id
+    if let holder = surfaces[id]?.surface, holder !== surface {
+      switch holder.state {
+      case .described, .closed: break
+      case .mounting, .live, .failed, .suspended: return false
+      }
+    }
+    surfaces[id] = WeakSurface(surface: surface)
+    return true
+  }
+
+  /// Removes `surface`'s registration, and only its own: a duplicate host that closes leaves the holder alone.
+  func unregister(_ surface: SurfaceCore) {
+    let id = surface.descriptor.id
+    if let registered = surfaces[id]?.surface, registered !== surface {} else { surfaces[id] = nil }
+    if let registered = waiting[id]?.surface, registered !== surface {} else { waiting[id] = nil }
+  }
+
+  // MARK: Reported by JavaScript, through the engine
+
+  func reportReady(_ surfaceId: String) {
+    Commands.transition { surfaces[surfaceId]?.surface?.jsReportedReady() }
+  }
+
+  func reportFailed(_ surfaceId: String, cause: SurfaceFailureReason, message: String) {
+    Commands.transition {
+      surfaces[surfaceId]?.surface?.jsReportedFailure(cause: cause, message: message)
+    }
+  }
+
+  // MARK: Boot
+
+  private static let alreadyDone = [BootStage.createHermes, .prepareBytecode, .evaluate].map {
+    StageTiming(stage: $0, outcome: .alreadyDone)
+  }
+  static let notReached = [BootStage.createHermes, .prepareBytecode, .evaluate].map {
+    StageTiming(stage: $0, outcome: .notReached)
+  }
+
+  private func activeSurfaces() -> [SurfaceCore] {
+    surfaces.values.compactMap(\.surface).filter { $0.state == .mounting || $0.state == .live }
+  }
+
+  private var hasWaitingSurfaces: Bool {
+    waiting.values.contains { $0.surface != nil }
+  }
+
+  /// Boots, then lets every surface that waited for this boot continue: mount, or fail with the boot failure.
+  @discardableResult
+  private func bootAndResume() -> BootReport {
+    let report = boot()
+    let failure: SurfaceFailure?
+    if case .failed(let bootFailure) = state { failure = bootFailure } else { failure = nil }
+    let resumed = waiting.values.compactMap(\.surface)
+    waiting = [:]
+    for surface in resumed { surface.runtimeDidFinishBoot(timings: report.stages, failure: failure) }
+    return report
+  }
+
+  private func tearDown() {
+    engine.destroyRuntime()
+    state = .notStarted
+  }
+
+  @discardableResult
+  private func boot() -> BootReport {
+    precondition(!bootInProgress, "BrownfieldRuntime.boot() re-entered")
+    bootInProgress = true
+    defer { bootInProgress = false }
+    var stages: [StageTiming] = []
+    func finish(_ failure: SurfaceFailure?) -> BootReport {
+      let reached = Set(stages.map(\.stage))
+      for stage in [BootStage.createHermes, .prepareBytecode, .evaluate] where !reached.contains(stage) {
+        stages.append(StageTiming(stage: stage, outcome: .notReached))
+      }
+      let report = BootReport(
+        requestedPolicy: policy, appliedPolicy: policy == .idle ? .lazy : policy, stages: stages)
+      lastBootReport = report
+      if let failure {
+        self.engine.destroyRuntime()
+        BrownfieldLog.log("[brownfield] boot failed: %@", failure.description)
+        state = .failed(failure)
+      } else {
+        state = .ready
+      }
+      observer?.runtime(self, didFinishBoot: report)
+      return report
+    }
+    func record(_ stage: BootStage, _ outcome: StageOutcome) {
+      stages.append(StageTiming(stage: stage, outcome: outcome))
+      switch outcome {
+      case .ran(let ms), .failed(let ms): BrownfieldLog.log("[brownfield] stage=%@ ms=%.3f", stage.rawValue, ms)
+      default: BrownfieldLog.log("[brownfield] stage=%@ %@", stage.rawValue, outcome.description)
+      }
+    }
+    func failure(_ error: any Error, stage: BootStage) -> SurfaceFailure {
+      let message = String(describing: error)
+      let cause: SurfaceFailureReason = message.contains(Self.fingerprintMessage) ? .fingerprintMismatch : .evaluationError
+      return SurfaceFailure(cause: cause, message: message, stage: stage)
+    }
+
+    guard let bundle else {
+      return finish(SurfaceFailure(
+        cause: .evaluationError, message: "BrownfieldRuntime.configure(bundle:bootPolicy:) was not called",
+        stage: .createHermes))
+    }
+    let engine = self.engine
+
+    // Stage 1: create Hermes and install Nitro (this also forgets the previous handlers). A failure here is not
+    // contained on iOS.
+    state = .booting(.createHermes)
+    var start = CACurrentMediaTime()
+    switch bundle {
+    case .embedded(_, let resources): engine.createRuntime(resolvingFilesIn: resources)
+    case .file, .scripts: engine.createRuntime(resolvingFilesIn: nil)
+    }
+    record(.createHermes, .ran(durationMs: Self.ms(since: start)))
+
+    /// Arbitrary files cannot be prepared separately: stages 2 and 3 run as one call per file.
+    func evaluateScripts(_ files: [ScriptFile]) -> SurfaceFailure? {
+      record(.prepareBytecode, .mergedInto(.evaluate))
+      state = .booting(.evaluate)
+      let start = CACurrentMediaTime()
+      for script in files {
+        guard FileManager.default.fileExists(atPath: script.file.path) else {
+          record(.evaluate, .failed(durationMs: Self.ms(since: start)))
+          return SurfaceFailure(
+            cause: .bundleMissing, message: "No JavaScript bundle at \(script.file.path)", stage: .evaluate)
+        }
+        do {
+          try engine.runJavaScript(fromFileURL: script.file, sourceURL: script.sourceURL)
+        } catch {
+          record(.evaluate, .failed(durationMs: Self.ms(since: start)))
+          return failure(error, stage: .evaluate)
+        }
+      }
+      record(.evaluate, .ran(durationMs: Self.ms(since: start)))
+      return nil
+    }
+
+    switch bundle {
+    case .embedded(let path, let resources):
+      // Stage 2: the file must exist before the runtime is asked to load it.
+      state = .booting(.prepareBytecode)
+      start = CACurrentMediaTime()
+      let url = resources.bundleURL.appendingPathComponent(path)
+      guard FileManager.default.fileExists(atPath: url.path) else {
+        record(.prepareBytecode, .failed(durationMs: Self.ms(since: start)))
+        return finish(SurfaceFailure(
+          cause: .bundleMissing, message: "No JavaScript bundle at \(url.path)", stage: .prepareBytecode))
+      }
+      do {
+        try engine.prepareJavaScript(fromFile: path)
+      } catch {
+        record(.prepareBytecode, .failed(durationMs: Self.ms(since: start)))
+        return finish(failure(error, stage: .prepareBytecode))
+      }
+      record(.prepareBytecode, .ran(durationMs: Self.ms(since: start)))
+
+      // Stage 3: install the static framework, then evaluate the app bundle.
+      state = .booting(.evaluate)
+      start = CACurrentMediaTime()
+      do {
+        try engine.runPreparedJavaScript()
+      } catch {
+        record(.evaluate, .failed(durationMs: Self.ms(since: start)))
+        return finish(failure(error, stage: .evaluate))
+      }
+      record(.evaluate, .ran(durationMs: Self.ms(since: start)))
+
+    case .file(let url):
+      if let failure = evaluateScripts([ScriptFile(file: url, sourceURL: url)]) { return finish(failure) }
+    case .scripts(let files):
+      if let failure = evaluateScripts(files) { return finish(failure) }
+    }
+    return finish(nil)
+  }
+
+  static func ms(since start: CFTimeInterval) -> Double {
+    (CACurrentMediaTime() - start) * 1000
+  }
+}
+
+private struct WeakSurface {
+  weak var surface: SurfaceCore?
+}
+
+/// Receives the engine's reports for the runtime. A separate object, so `BrownfieldRuntime` declares no conformance
+/// to the package-only `EngineReports`.
+@MainActor private final class RuntimeReports: EngineReports {
+  unowned let runtime: BrownfieldRuntime
+
+  init(runtime: BrownfieldRuntime) { self.runtime = runtime }
+
+  func engineReportedReady(surfaceId: String) {
+    runtime.reportReady(surfaceId)
+  }
+
+  func engineReportedFailure(surfaceId: String, cause: SurfaceFailureReason, message: String) {
+    runtime.reportFailed(surfaceId, cause: cause, message: message)
+  }
+}

@@ -1,0 +1,31 @@
+---
+// Page title with the eyebrow of the design canvas on the four boards ("Learn · board N").
+const PAGE_TITLE_ID = '_top'; // Starlight's PAGE_TITLE_ID, used by the skip link and the TOC.
+const { entry } = Astro.locals.starlightRoute;
+const boards = ['learn/surface-lifecycle', 'learn/boot-stages', 'learn/delivery', 'learn/calls'];
+const board = boards.indexOf(entry.id) + 1;
+---
+
+{board > 0 && <span class="nuib-eyebrow">Learn · board {board}</span>}
+<h1 id={PAGE_TITLE_ID}>{entry.data.title}</h1>
+
+<style>
+  .nuib-eyebrow {
+    display: block;
+    margin-top: 1rem;
+    font: 500 11.5px var(--sl-font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  .nuib-eyebrow + h1 { margin-top: 0.5rem; }
+  h1 {
+    margin-top: 1rem;
+    font-family: var(--nuib-display);
+    font-size: var(--sl-text-h1);
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--sl-color-white);
+  }
+</style>

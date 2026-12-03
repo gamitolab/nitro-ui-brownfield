@@ -1,0 +1,16 @@
+{
+  "description": "The names the Markdown files of this repository use, in one place. Files carry the real values; scripts/names/check.ts fails when a file still holds a {{TOKEN}} or an import that contradicts this file.",
+  "LIB_PACKAGE": "nitro-ui-brownfield",
+  "CLI_PACKAGE": "nitro-ui-brownfield-cli",
+  "CLI_BIN": "nuib",
+  "NATIVE_IMPORT": "NitroBrownfield",
+  "NATIVE_CORE": "NitroBrownfieldCore",
+  "NATIVE_KOTLIN_PACKAGE": "nitroui.brownfield",
+  "RENDERER_PACKAGE": "nitro-ui-renderer",
+  "MANIFEST_FORMAT": "nuib.manifest/6",
+  "REPO_URL": "https://github.com/gamitolab/nitro-ui-brownfield",
+  "DOCS_URL": "https://nuib.gamitolab.com",
+  "NITRO_UI_VERSION": "0.3.0",
+  "VERSION": "0.1.0",
+  "systemSwiftModules": ["Foundation", "UIKit", "SwiftUI", "Combine", "XCTest", "OSLog", "os", "Darwin", "CoreGraphics", "QuartzCore", "ObjectiveC", "PackageDescription"]
+}

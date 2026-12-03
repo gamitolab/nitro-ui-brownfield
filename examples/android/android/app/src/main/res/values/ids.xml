@@ -1,0 +1,4 @@
+<resources>
+  <item name="main_content" type="id" />
+  <item name="block_surface" type="id" />
+</resources>

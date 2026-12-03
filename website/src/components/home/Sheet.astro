@@ -1,0 +1,59 @@
+---
+// A sheet with a mono tab, from the design canvas. With `href` the whole sheet is a link.
+interface Props {
+  tab: string;
+  title: string;
+  href?: string;
+}
+const { tab, title, href } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['nuib-sheet-card', { 'nuib-sheet-link': href }]} href={href}>
+  <span class="nuib-tab">{tab}</span>
+  <b class="nuib-sheet-title">{title}</b>
+  <div class="nuib-sheet-body"><slot /></div>
+</Tag>
+
+<style>
+  .nuib-sheet-card {
+    position: relative;
+    border: 1px solid var(--nuib-ink);
+    border-radius: 4px;
+    background: var(--nuib-paper);
+    padding: 20px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    color: var(--nuib-ink);
+    text-decoration: none;
+    margin: 0;
+  }
+  .nuib-tab {
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    font: 500 11px var(--sl-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--nuib-paper);
+    border: 1px solid var(--nuib-ink);
+    color: var(--nuib-ink);
+    padding: 1px 8px;
+    border-radius: 3px;
+  }
+  .nuib-sheet-title { font: 600 17px var(--nuib-display); }
+  .nuib-sheet-body { font-size: 15px; line-height: 1.5; }
+  .nuib-sheet-body :global(p) { margin: 0; }
+  .nuib-sheet-body :global(code) { font-size: 13px; }
+  .nuib-sheet-link .nuib-sheet-body { color: var(--sl-color-gray-3); }
+  .nuib-sheet-link { transition: box-shadow 0.15s ease, transform 0.15s ease; }
+  .nuib-sheet-link:hover { box-shadow: 4px 4px 0 var(--nuib-ink); transform: translate(-2px, -2px); }
+  .nuib-sheet-link:hover .nuib-sheet-title { text-decoration: underline; text-underline-offset: 4px; }
+  .nuib-sheet-link:focus-visible { outline: 3px solid var(--nuib-focus); outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .nuib-sheet-link { transition: none; }
+    .nuib-sheet-link:hover { transform: none; }
+  }
+</style>

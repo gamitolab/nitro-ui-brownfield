@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["brownfield"],
+  "apple": {
+    "moduleName": "NitroBrownfieldCore"
+  },
+  "android": {
+    "namespace": ["brownfield"],
+    "cxxLibName": "NitroBrownfieldCore"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

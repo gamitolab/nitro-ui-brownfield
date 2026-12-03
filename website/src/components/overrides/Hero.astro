@@ -1,0 +1,106 @@
+---
+// Hero from the design canvas. The home page gets the eyebrow, the two door plates and the
+// isometric drawing; any other splash page (the 404) gets the eyebrow, title and tagline only.
+// Starlight's page title id (PAGE_TITLE_ID), used by the skip link and the table of contents.
+const PAGE_TITLE_ID = '_top';
+import IsoDrawing from '../home/IsoDrawing.astro';
+
+const { entry } = Astro.locals.starlightRoute;
+const { data } = entry;
+const { title = data.title, tagline } = data.hero || {};
+const isHome = entry.id === '';
+const eyebrow = isHome ? 'Nitro UI Brownfield' : 'Nitro UI Brownfield · error 404';
+---
+
+<div class:list={['nuib-hero', { 'nuib-hero-home': isHome }]}>
+  <div class="nuib-hero-copy">
+    <span class="nuib-eyebrow">{eyebrow}</span>
+    <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
+    {tagline && <p class="nuib-tagline" set:html={tagline} />}
+    {isHome && (
+      <>
+        <div class="nuib-doors">
+          <a class="nuib-plate nuib-door nuib-host" href="/native/quickstart/">
+            <span class="nuib-door-title">I ship the native app</span>
+            <span class="nuib-door-sub">Add one dependency. Xcode or Android Studio only.</span>
+          </a>
+          <a class="nuib-plate nuib-door nuib-react" href="/react/first-surface/">
+            <span class="nuib-door-title">I write React surfaces</span>
+            <span class="nuib-door-sub">Register surfaces, check the contract, publish.</span>
+          </a>
+        </div>
+        <p class="nuib-built-on">
+          Built on <a href="https://github.com/margelo/nitro-ui">Nitro UI</a>. Nitro UI Brownfield is an
+          independent third-party library, not affiliated with or endorsed by Margelo.
+        </p>
+      </>
+    )}
+  </div>
+  {isHome && <IsoDrawing />}
+</div>
+
+<style>
+  .nuib-hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    align-items: center;
+    padding-block: clamp(1.5rem, 1rem + 4vw, 4rem) clamp(1.5rem, 1rem + 3vw, 3.5rem);
+  }
+  .nuib-hero-copy {
+    flex: 999 1 460px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .nuib-eyebrow {
+    font: 500 11.5px var(--sl-font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--nuib-display);
+    font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.25rem);
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--sl-color-white);
+    max-width: 18ch;
+  }
+  .nuib-tagline {
+    margin: 0;
+    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.125rem);
+    color: var(--sl-color-gray-3);
+    max-width: 520px;
+  }
+  .nuib-doors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 8px 8px 8px 0;
+  }
+  .nuib-door {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px;
+    text-decoration: none;
+    color: var(--sl-color-white);
+    flex: 1 1 240px;
+    min-width: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .nuib-door:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--d); }
+  .nuib-door:focus-visible { outline: 3px solid var(--nuib-focus); outline-offset: 4px; }
+  .nuib-door-title { font: 600 19px var(--nuib-display); }
+  .nuib-door-sub { color: var(--d); font-size: 14px; }
+  .nuib-built-on { margin: 0; font-size: 14px; color: var(--sl-color-gray-3); max-width: 560px; }
+  .nuib-built-on a { color: var(--sl-color-white); }
+  @media (prefers-reduced-motion: reduce) {
+    .nuib-door { transition: none; }
+    .nuib-door:hover { transform: none; }
+  }
+</style>

@@ -1,0 +1,24 @@
+{
+  // Static-assets Worker for the documentation site: no script, no bindings, no variables, no secrets.
+  // The name must match the Worker name in the Cloudflare dashboard (Workers Builds fails otherwise).
+  "name": "nuib",
+  "compatibility_date": "2026-11-01",
+  // The public address is the Custom Domain below (zone gamitolab.com, same Cloudflare account).
+  // The first deploy creates the DNS record and the certificate for it. Custom Domains point every
+  // path of the host to this Worker, so there is no separate route to maintain.
+  "routes": [
+    { "pattern": "nuib.gamitolab.com", "custom_domain": true }
+  ],
+  // Off: the site has one public address, the Custom Domain. The workers.dev address would be a
+  // second, unlisted copy of the same content. Static-assets-only Workers do not need workers.dev;
+  // Wrangler defaults it to false once routes are set, and it is written out here so it stays explicit.
+  "workers_dev": false,
+  "assets": {
+    // Output of `bun run build` (astro build). Everything in it is uploaded.
+    "directory": "./dist",
+    // Starlight writes dist/404.html; serve it with status 404 for unknown paths.
+    "not_found_handling": "404-page"
+    // html_handling stays at its default, "auto-trailing-slash": Astro writes folder/index.html and
+    // the default serves it at /folder/ (the URL form the site links to).
+  }
+}

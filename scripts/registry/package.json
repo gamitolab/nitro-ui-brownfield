@@ -1,0 +1,17 @@
+{
+  "name": "local-registry-rig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local npm registry (Verdaccio), publish-local and pack audit for the clean-room install.",
+  "type": "module",
+  "scripts": {
+    "registry": "bun src/cli.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "verdaccio": "7.1.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4"
+  }
+}

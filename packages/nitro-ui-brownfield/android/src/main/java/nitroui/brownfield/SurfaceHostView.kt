@@ -1,0 +1,241 @@
+package nitroui.brownfield
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
+import android.os.Parcel
+import android.os.Parcelable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.findViewTreeViewModelStoreOwner
+import com.margelo.nitro.renderer.HybridViewController
+
+/**
+ * An embedded block inside a native screen. It needs a view id to survive
+ * process death, like any Android view with saved state.
+ *
+ * Its session lives in the `ViewModel` of the nearest `ViewModelStoreOwner` (usually the
+ * Activity), keyed by descriptor id, so it survives configuration change. It saves its descriptor
+ * and, when restored, takes the saved one (same id, latest props) before it opens. It opens one
+ * main-looper message after it is attached to a window; detaching alone does not close it.
+ *
+ * Lifecycle:
+ * - [close] is final: a view closed before its first attach never opens.
+ * - A view dropped without [close] is closed when its view-tree `LifecycleOwner` (the Activity, or
+ *   a Fragment's view) is destroyed, unless the Activity is changing configuration or the view was
+ *   attached again by the next main-looper turn.
+ * - A view with no `ViewModelStoreOwner` above it (for example inside a framework `Dialog`) has no
+ *   session store, so its session cannot outlive the view: it is closed when the view is detached
+ *   and not attached again by the next main-looper turn.
+ * - Keep the descriptor when you re-create the view (a field or saved state of the screen that
+ *   builds it) and the new view takes over the same session: same id, latest props, same React
+ *   tree on a configuration change. A view built with a new descriptor each time is a new surface.
+ * - One descriptor id is open in one host at a time: a second host fails with
+ *   [SurfaceFailureReason.DuplicateSurfaceId].
+ *
+ * All members are main-thread only.
+ */
+@SuppressLint("ViewConstructor") // A host view always starts with a descriptor; no XML inflation.
+class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLayout(context), SurfaceHost {
+  var listener: SurfaceHostListener? = null
+
+  private var current: SurfaceDescriptor = descriptor
+  private var session: SurfaceSession? = null
+  private var pendingFallbackFactory: ((Context, SurfaceFailure) -> View)? = null
+  private val container = ViewContainer()
+  /** [close] was called: this host never opens again. */
+  private var closed = false
+  private var observedLifecycle: Lifecycle? = null
+  private val lifecycleObserver = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) lifecycleOwnerDestroyed() }
+
+  override val descriptor: SurfaceDescriptor
+    get() = session?.descriptor ?: current
+
+  override val state: SurfaceState
+    get() = session?.state ?: if (closed) SurfaceState.Closed else SurfaceState.Described
+
+  override var fallbackViewFactory: ((Context, SurfaceFailure) -> View)?
+    get() = session?.fallbackViewFactory ?: pendingFallbackFactory
+    set(value) {
+      BrownfieldRuntime.checkMainThread()
+      pendingFallbackFactory = value
+      session?.fallbackViewFactory = value
+    }
+
+  // Opens one main-thread message after attaching. A relaunched Activity keeps its window, so this
+  // view can be attached inside onCreate, before onRestoreInstanceState hands it the saved
+  // descriptor; opening right away would mount the fresh descriptor instead.
+  private val openAfterRestore = Runnable {
+    Commands.run {
+      if (!isAttachedToWindow || closed) return@run
+      val session = session ?: obtainSession()
+      session.attachContainer(container)
+      session.openNow()
+    }
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    if (closed) return
+    observeLifecycleOwner()
+    post(openAfterRestore)
+  }
+
+  override fun onDetachedFromWindow() {
+    removeCallbacks(openAfterRestore)
+    session?.detachContainer()
+    // Without a session store nothing can take the session over: detached for good means closed.
+    if (session != null && session?.store == null) closeUnlessAttachedNextTurn()
+    super.onDetachedFromWindow()
+  }
+
+  override fun updateProps(props: Map<String, Any?>) {
+    BrownfieldRuntime.checkMainThread()
+    val session = session
+    if (session == null) current = current.withProps(props) else session.updateProps(props)
+  }
+
+  override fun retry() {
+    BrownfieldRuntime.checkMainThread()
+    session?.retry()
+  }
+
+  override fun close() {
+    BrownfieldRuntime.checkMainThread()
+    if (closed) return
+    closed = true
+    removeCallbacks(openAfterRestore)
+    stopObservingLifecycleOwner()
+    val session = session
+    if (session != null) {
+      session.close()
+      return
+    }
+    // Never opened: report described → closed and never open.
+    Commands.run { resolveListener()?.onSurfaceStateChanged(this, SurfaceState.Closed) }
+  }
+
+  /** Closes this host when its Activity or Fragment view goes away for good, unless it was attached again. */
+  private fun observeLifecycleOwner() {
+    val lifecycle = findViewTreeLifecycleOwner()?.lifecycle
+    if (lifecycle === observedLifecycle) return
+    stopObservingLifecycleOwner()
+    observedLifecycle = lifecycle
+    lifecycle?.addObserver(lifecycleObserver)
+  }
+
+  private fun stopObservingLifecycleOwner() {
+    observedLifecycle?.removeObserver(lifecycleObserver)
+    observedLifecycle = null
+  }
+
+  private fun lifecycleOwnerDestroyed() {
+    stopObservingLifecycleOwner()
+    // A configuration change re-creates the view, and the new one takes this session over.
+    if (findActivity(context)?.isChangingConfigurations == true) return
+    closeUnlessAttachedNextTurn()
+  }
+
+  private fun closeUnlessAttachedNextTurn() {
+    if (closed) return
+    mainHandler.post { if (!isAttachedToWindow && !closed) close() }
+  }
+
+  override fun onSaveInstanceState(): Parcelable = SavedState(super.onSaveInstanceState(), descriptor.toJson())
+
+  override fun onRestoreInstanceState(state: Parcelable?) {
+    if (state !is SavedState) {
+      super.onRestoreInstanceState(state)
+      return
+    }
+    super.onRestoreInstanceState(state.superState)
+    val saved = SurfaceDescriptor.fromJson(state.descriptorJson)
+    val session = session
+    if (session == null) current = saved else if (session.descriptor.id == saved.id) session.restore(saved)
+  }
+
+  private fun obtainSession(): SurfaceSession {
+    val store = store()
+    val session = store?.session(current, this) ?: SurfaceSession(current)
+    session.owner = this
+    session.listener = ::resolveListener
+    pendingFallbackFactory?.let { session.fallbackViewFactory = it }
+    this.session = session
+    session.announceStateToNewOwner()
+    return session
+  }
+
+  private fun store(): SurfaceSessionStore? {
+    val owner = findViewTreeViewModelStoreOwner() ?: return null
+    return ViewModelProvider(owner)[SurfaceSessionStore::class.java]
+  }
+
+  private fun resolveListener(): SurfaceHostListener? =
+    listener ?: findActivity(context) as? SurfaceHostListener ?: BrownfieldRuntime.defaultSurfaceListener
+
+  private inner class ViewContainer : SurfaceContainer {
+    override val view: ViewGroup
+      get() = this@SurfaceHostView
+
+    override val activity: FragmentActivity?
+      get() = findActivity(context)
+
+    override fun embed(controller: HybridViewController) {
+      val root = controller.rootState.view
+      if (root.parent === this@SurfaceHostView) return
+      (root.parent as? ViewGroup)?.removeView(root)
+      addView(root, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    override fun remove(controller: HybridViewController) {
+      val root = controller.rootState.view
+      if (root.parent === this@SurfaceHostView) removeView(root)
+    }
+  }
+
+  private class SavedState : BaseSavedState {
+    val descriptorJson: String
+
+    constructor(superState: Parcelable?, descriptorJson: String) : super(superState) {
+      this.descriptorJson = descriptorJson
+    }
+
+    private constructor(parcel: Parcel) : super(parcel) {
+      descriptorJson = checkNotNull(parcel.readString())
+    }
+
+    override fun writeToParcel(out: Parcel, flags: Int) {
+      super.writeToParcel(out, flags)
+      out.writeString(descriptorJson)
+    }
+
+    companion object {
+      @JvmField
+      val CREATOR =
+        object : Parcelable.Creator<SavedState> {
+          override fun createFromParcel(source: Parcel) = SavedState(source)
+
+          override fun newArray(size: Int) = arrayOfNulls<SavedState>(size)
+        }
+    }
+  }
+}
+
+private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+internal fun findActivity(context: Context): FragmentActivity? {
+  var next: Context? = context
+  while (next != null) {
+    if (next is FragmentActivity) return next
+    next = (next as? ContextWrapper)?.baseContext
+  }
+  return null
+}

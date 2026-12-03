@@ -1,0 +1,39 @@
+{
+  "name": "nitro-ui-brownfield-example-surfaces",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "nitro:prepare": "nitro-ui prepare --clean",
+    "package": "nuib package",
+    "dev": "nuib dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "nitro-ui-brownfield": "0.1.0",
+    "nitro-ui-cli": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2",
+    "nitro-ui-brownfield-cli": "0.1.0"
+  },
+  "brownfield": {
+    "name": "HostUI",
+    "version": "0.1.0",
+    "ios": {
+      "minimum": "16.0"
+    },
+    "android": {
+      "minSdk": 26,
+      "group": "com.gamitolab",
+      "artifact": "nitro-ui-brownfield-example"
+    },
+    "hosts": {
+      "ios": "../ios",
+      "android": "../android"
+    }
+  }
+}

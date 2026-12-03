@@ -1,0 +1,168 @@
+/* Nitro UI Brownfield identity, from the design canvas: pastel colours by owner, flat plates with a
+   hard edge, sheets with mono tabs. The canvas defines the light theme; the dark theme is derived
+   from the same roles (fill, mid tone, deep tone) with the lightness flipped, checked for AA contrast.
+
+   Roles per owner: --nuib-X is the mid tone (borders, fills under --nuib-on text), --nuib-X-f the
+   fill of a plate, --nuib-X-d the deep tone (edges, shadows, text on the fill).
+   Owners: host = the native app, lib = the library, rt = the runtime, react = React, risk = failure. */
+
+/* Dark (Starlight's default :root). */
+:root {
+  --nuib-ink: #e9edf5;
+  --nuib-paper: #1a1f29;
+  --nuib-page: #12161d;
+  --nuib-muted: #a3acbd;
+  --nuib-line: #6b7487;
+  --nuib-on: #10141b;
+  --nuib-host: #7aa7f2; --nuib-host-f: #17253f; --nuib-host-d: #a9c6f7;
+  --nuib-lib: #3fc6a3; --nuib-lib-f: #0f2f28; --nuib-lib-d: #7fdcc3;
+  --nuib-rt: #a98af0; --nuib-rt-f: #261d40; --nuib-rt-d: #c8b5f6;
+  --nuib-react: #e2a23e; --nuib-react-f: #33250e; --nuib-react-d: #f0c27a;
+  --nuib-risk: #f07a70; --nuib-risk-f: #3b1a17; --nuib-risk-d: #f5a9a2;
+  --nuib-focus: var(--nuib-host);
+
+  --sl-font: 'Inter', system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --nuib-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --sl-color-bg: var(--nuib-page);
+  --sl-color-bg-nav: var(--nuib-paper);
+  --sl-color-bg-sidebar: var(--nuib-page);
+  --sl-color-white: #f2f4f8;
+  --sl-color-gray-1: #dfe3ea;
+  --sl-color-gray-2: #c3c9d4;
+  --sl-color-gray-3: var(--nuib-muted);
+  --sl-color-gray-4: var(--nuib-line);
+  --sl-color-gray-5: #3a4252;
+  --sl-color-gray-6: #232936;
+  --sl-color-black: var(--nuib-page);
+  --sl-color-hairline: #2c3340;
+  --sl-color-hairline-light: #3a4252;
+  --sl-color-hairline-shade: #0c0f14;
+  --sl-color-accent-low: var(--nuib-host-f);
+  --sl-color-accent: var(--nuib-host);
+  --sl-color-accent-high: #c9dcfb;
+  --sl-color-text-accent: #a9c6f7;
+}
+
+/* Light: the values of the design canvas. */
+:root[data-theme='light'] {
+  --nuib-ink: #161a22;
+  --nuib-paper: #ffffff;
+  --nuib-page: #f6f7f9;
+  --nuib-muted: #5a6375;
+  --nuib-line: #8a93a6;
+  --nuib-on: #ffffff;
+  --nuib-host: #2563c9; --nuib-host-f: #e6eefb; --nuib-host-d: #1b4a96;
+  --nuib-lib: #0d8a6f; --nuib-lib-f: #dff4ee; --nuib-lib-d: #0a6b56;
+  --nuib-rt: #7a4fd0; --nuib-rt-f: #eee7fb; --nuib-rt-d: #5c3aa3;
+  --nuib-react: #b06a00; --nuib-react-f: #fbefd9; --nuib-react-d: #8a5300;
+  --nuib-risk: #c23b32; --nuib-risk-f: #fbe6e4; --nuib-risk-d: #962b24;
+
+  --sl-color-bg: var(--nuib-page);
+  --sl-color-bg-nav: var(--nuib-paper);
+  --sl-color-bg-sidebar: var(--nuib-page);
+  --sl-color-white: var(--nuib-ink);
+  --sl-color-gray-1: #232936;
+  --sl-color-gray-2: #3a4252;
+  --sl-color-gray-3: var(--nuib-muted);
+  --sl-color-gray-4: var(--nuib-line);
+  --sl-color-gray-5: #c6ccd8;
+  --sl-color-gray-6: #e8ebf1;
+  --sl-color-gray-7: #f1f3f7;
+  --sl-color-black: var(--nuib-paper);
+  --sl-color-hairline: #dfe3ea;
+  --sl-color-hairline-light: #e8ebf1;
+  --sl-color-hairline-shade: #c6ccd8;
+  --sl-color-accent-low: var(--nuib-host-f);
+  --sl-color-accent: var(--nuib-host);
+  --sl-color-accent-high: var(--nuib-host-d);
+  --sl-color-text-accent: var(--nuib-host-d);
+}
+
+/* Owner tones as local --c/--f/--d, used by plates, doors and tiles. */
+.nuib-host { --c: var(--nuib-host); --f: var(--nuib-host-f); --d: var(--nuib-host-d); }
+.nuib-lib { --c: var(--nuib-lib); --f: var(--nuib-lib-f); --d: var(--nuib-lib-d); }
+.nuib-rt { --c: var(--nuib-rt); --f: var(--nuib-rt-f); --d: var(--nuib-rt-d); }
+.nuib-react { --c: var(--nuib-react); --f: var(--nuib-react-f); --d: var(--nuib-react-d); }
+.nuib-risk { --c: var(--nuib-risk); --f: var(--nuib-risk-f); --d: var(--nuib-risk-d); }
+.nuib-ink { --c: var(--nuib-ink); --f: var(--nuib-paper); --d: var(--nuib-ink); }
+.nuib-plate {
+  border: 1.5px solid var(--d, var(--nuib-ink));
+  background: var(--f, var(--nuib-paper));
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--d, var(--nuib-ink));
+}
+
+/* Type. */
+h1, h2, h3, h4, .site-title, .sl-markdown-content :is(h1, h2, h3, h4) {
+  font-family: var(--nuib-display);
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content h2 { font-weight: 600; }
+.site-title { font-weight: 700; font-size: 1.5rem; letter-spacing: -0.04em; color: var(--sl-color-white); }
+
+/* Header: a white bar with an ink rule, as in the canvas. */
+header.header { border-bottom: 1px solid var(--nuib-ink); }
+
+/* Keyboard focus is always visible. */
+:where(a, button, select, input, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--nuib-focus);
+  outline-offset: 2px;
+}
+
+/* Sidebar: the current page is a small plate. */
+nav.sidebar a[aria-current='page'] {
+  background: var(--nuib-host-f);
+  color: var(--nuib-host-d);
+  border: 1.5px solid var(--nuib-host-d);
+  box-shadow: 3px 3px 0 var(--nuib-host-d);
+  font-weight: 600;
+}
+
+/* Callouts are plates. */
+.starlight-aside {
+  border: 1.5px solid var(--sl-color-asides-border);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--sl-color-asides-border);
+  margin-inline-end: 6px;
+}
+.starlight-aside--note { --sl-color-asides-border: var(--nuib-lib-d); background: var(--nuib-lib-f); }
+.starlight-aside--tip { --sl-color-asides-border: var(--nuib-host-d); background: var(--nuib-host-f); }
+.starlight-aside--caution { --sl-color-asides-border: var(--nuib-react-d); background: var(--nuib-react-f); }
+.starlight-aside--danger { --sl-color-asides-border: var(--nuib-risk-d); background: var(--nuib-risk-f); }
+.starlight-aside__title { font-family: var(--nuib-display); color: var(--sl-color-asides-border); }
+.starlight-aside, .starlight-aside a { color: var(--sl-color-white); }
+
+/* Cards are sheets; link cards are plates. */
+.card { border: 1px solid var(--nuib-ink); border-radius: 4px; background: var(--nuib-paper); }
+.sl-link-card {
+  border: 1.5px solid var(--nuib-ink);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--nuib-ink);
+  background: var(--nuib-paper);
+}
+.sl-link-card:hover { background: var(--nuib-host-f); border-color: var(--nuib-host-d); box-shadow: 5px 5px 0 var(--nuib-host-d); }
+
+/* Tables sit in a sheet. */
+.sl-markdown-content table { border: 1px solid var(--nuib-ink); border-radius: 4px; background: var(--nuib-paper); font-size: 0.92em; }
+.sl-markdown-content th { font-family: var(--nuib-display); }
+/* Starlight drops the outer padding of the first and last column, which only works for borderless tables. */
+.sl-markdown-content :is(th, td),
+.sl-markdown-content :is(th, td):first-child,
+.sl-markdown-content :is(th, td):last-child { padding: 0.6rem 1rem; }
+
+/* Tabs: mono labels, like the sheet tabs. */
+starlight-tabs [role='tab'] { font-family: var(--sl-font-mono); font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Buttons. */
+.sl-link-button { border-radius: 10px; font-family: var(--nuib-display); font-weight: 600; }
+.sl-link-button.primary { background: var(--nuib-host-f); color: var(--nuib-host-d); border: 1.5px solid var(--nuib-host-d); box-shadow: 4px 4px 0 var(--nuib-host-d); }
+.sl-link-button.secondary { background: var(--nuib-react-f); color: var(--nuib-react-d); border: 1.5px solid var(--nuib-react-d); box-shadow: 4px 4px 0 var(--nuib-react-d); }
+
+/* Splash pages (home, 404) use the canvas width of 1120px. */
+[data-has-hero] .content-panel .sl-container { max-width: 1120px; }
+[data-has-hero] .sl-markdown-content h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.75rem); margin-top: 3rem; }
+
+/* Wide content (code, tables, boards) scrolls inside its own box, never the page. */
+.sl-markdown-content table { display: block; overflow-x: auto; max-width: 100%; }

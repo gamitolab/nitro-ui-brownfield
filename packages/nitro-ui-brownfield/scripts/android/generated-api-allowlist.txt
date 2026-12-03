@@ -1,0 +1,2 @@
+# Allow-list of the leak barrier for the facade `nuib package` generates (one package per artifact).
+# Deliberately empty: generated code calls the hand-written API only, so no class may mention the engine.

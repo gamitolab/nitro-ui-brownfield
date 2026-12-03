@@ -1,0 +1,47 @@
+{
+  "description": "The only place CI reads paths, package names, commands and toolchain versions from. Workflows load `env` into $GITHUB_ENV with ci-config.py; strings may reference other env keys as ${KEY}. Rename and layout changes are made here, and only here.",
+  "env": {
+    "LIBRARY_DIR": "packages/nitro-ui-brownfield",
+    "LIBRARY_NAME": "nitro-ui-brownfield",
+    "CLI_DIR": "packages/nitro-ui-brownfield-cli",
+    "CLI_NAME": "nitro-ui-brownfield-cli",
+    "PATCHES_DIR": "${CLI_DIR}/src/patches/set",
+
+    "JS_INSTALL_DIR": ".",
+    "TEST_SCRIPT": "test",
+    "TYPECHECK_SCRIPT": "typecheck",
+
+    "REGISTRY_TOOL_DIR": "scripts/registry",
+
+    "SURFACES_DIR": "examples/surfaces",
+    "PATCH_COMMAND": "bun ${CLI_DIR}/scripts/patched-dependencies.ts verify",
+    "PREPARE_COMMAND": "nitro-ui prepare",
+    "CLI_BIN": "${CLI_DIR}/dist/cli.js",
+    "PACKAGE_COMMAND": "nuib package",
+    "PACKAGE_CACHE_DIR": "${SURFACES_DIR}/.nuib/cache",
+
+    "IOS_HOST_DIR": "examples/ios",
+    "IOS_PROJECT": "ios/HostIOSBinary.xcodeproj",
+    "IOS_SCHEME": "HostIOSBinary",
+
+    "ANDROID_PROJECT_DIR": "examples/android/android",
+    "ANDROID_BUILD_TASK": ":app:assembleDebug",
+
+    "BUN_VERSION": "1.4.4",
+    "NODE_VERSION": "24",
+    "XCODE_VERSION": "27.2",
+    "JDK_VERSION": "17",
+    "ANDROID_PLATFORM": "android-36",
+    "ANDROID_NDK": "29.0.14206865",
+    "ANDROID_CMAKE": "3.22.1"
+  },
+  "packages": [
+    { "id": "library", "dir": "${LIBRARY_DIR}", "publish": true },
+    { "id": "cli", "dir": "${CLI_DIR}", "publish": true }
+  ],
+  "changes": {
+    "shared": ["${LIBRARY_DIR}/", "${CLI_DIR}/", "${PATCHES_DIR}/", "${SURFACES_DIR}/", "package.json", "bun.lock", ".github/workflows/"],
+    "ios": ["${IOS_HOST_DIR}/"],
+    "android": ["${ANDROID_PROJECT_DIR}/"]
+  }
+}

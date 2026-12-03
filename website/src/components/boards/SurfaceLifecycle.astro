@@ -1,0 +1,341 @@
+---
+// Board: the life of a surface. Eight steps, one surface, one state at a time.
+// Without JavaScript the board shows its last step with every caption visible.
+const descriptor = [
+  'descriptor',
+  '{ "v": 1, "id": "…",',
+  '  "name": "PointsHistory",',
+  '  "props": { "userId": "42" } }',
+].join('\n');
+
+const captions = [
+  { title: 'described.', text: 'The app placed a host and gave it a descriptor. Nothing has been asked of the runtime.' },
+  { title: 'mounting.', text: 'Boot stages 1 to 3 run once per runtime, then stage 4 mounts this surface.' },
+  { title: 'live.', text: 'React rendered the surface for the first time. It sits in the native container.' },
+  { title: 'Still live.', text: 'Another screen covers it. That is not a transition: nothing unmounts, and scroll and inner navigation stay.' },
+  { title: 'failed(renderException).', text: 'Only this surface fails. Your fallback shows and the rest of the app carries on.' },
+  { title: 'retry().', text: 'Back to mounting. For a render exception the same runtime is reused, so only stage 4 runs.' },
+  { title: 'live', text: 'again.' },
+  { title: 'closed.', text: 'Terminal. The root is unmounted and the host is released.' },
+];
+const total = captions.length;
+---
+
+<div class="nuib-board not-content" data-nuib-board="surface">
+  <div class="nuib-sheet">
+    <div class="nuib-controls">
+      <button type="button" class="nuib-btn" data-nuib-back>Back</button>
+      <button type="button" class="nuib-btn" data-nuib-next>Next step</button>
+      <button type="button" class="nuib-btn" data-nuib-play>Play</button>
+      <span class="nuib-count">step <span data-nuib-count>{total}</span> / {total}</span>
+    </div>
+
+    <div class="nuib-body">
+      <div class="nuib-stage nuib-s8" data-nuib-stage>
+        <div class="nuib-row">
+          <span class="nuib-st nuib-described">described</span>
+          <span class="nuib-st nuib-mounting">mounting</span>
+          <span class="nuib-st nuib-live">live</span>
+          <span class="nuib-st nuib-failed">failed</span>
+          <span class="nuib-st nuib-closed">closed</span>
+        </div>
+        <div class="nuib-phone">
+          <div class="nuib-nrow">Native screen · Loyalty</div>
+          <div class="nuib-slot">
+            <div class="nuib-descriptor">{descriptor}</div>
+            <div class="nuib-guest">
+              <b>PointsHistory</b>
+              <span>React surface · userId 42</span>
+              <i></i><i style="width: 70%"></i><i style="width: 45%"></i>
+            </div>
+            <div class="nuib-fallback">
+              <b>MyErrorView</b>
+              <span>your native fallback</span>
+            </div>
+          </div>
+          <div class="nuib-nrow">Native row · Offers</div>
+          <div class="nuib-cover">Another native screen on top</div>
+        </div>
+        <div class="nuib-row">
+          <span class="nuib-pip nuib-boot">1 createHermes</span>
+          <span class="nuib-pip nuib-boot">2 prepareBytecode</span>
+          <span class="nuib-pip nuib-boot">3 evaluate</span>
+          <span class="nuib-pip">4 mount</span>
+        </div>
+      </div>
+
+      <ol class="nuib-caps">
+        {captions.map((c, i) => (
+          <li class:list={['nuib-cap', { 'nuib-now': i + 1 === total }]} data-nuib-cap>
+            <span class="nuib-n">{i + 1}</span>
+            <span><b>{c.title}</b> {c.text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</div>
+
+<style>
+  .nuib-board {
+    container-type: inline-size;
+    min-width: 0;
+    max-width: 100%;
+    margin-block: 1.5rem;
+    color: var(--nuib-ink);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .nuib-board *, .nuib-board *::before, .nuib-board *::after { box-sizing: border-box; }
+  .nuib-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+    border: 1px dashed var(--sl-color-gray-4);
+    border-radius: 4px;
+    background: var(--nuib-paper);
+    padding: 24px;
+  }
+  .nuib-controls { display: none; flex-wrap: wrap; gap: 12px 14px; align-items: center; padding: 0 6px 6px 0; }
+  .nuib-js .nuib-controls { display: flex; }
+  .nuib-btn {
+    font: 600 14px var(--nuib-display);
+    min-height: 44px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    border: 1.5px solid var(--nuib-ink);
+    background: var(--nuib-paper);
+    color: var(--nuib-ink);
+    box-shadow: 4px 4px 0 var(--nuib-ink);
+    cursor: pointer;
+  }
+  .nuib-btn:hover { background: var(--nuib-ink); color: var(--nuib-paper); }
+  .nuib-btn:focus-visible { outline: 3px solid var(--nuib-host); outline-offset: 3px; }
+  .nuib-count { font: 500 13px var(--sl-font-mono); color: var(--sl-color-gray-3); }
+
+  .nuib-body { display: flex; flex-wrap: wrap; gap: 28px 32px; align-items: flex-start; min-width: 0; }
+  .nuib-stage { flex: 1 1 290px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 0 10px 10px 0; }
+  .nuib-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .nuib-phone {
+    position: relative;
+    border: 2px solid var(--nuib-host-d);
+    background: var(--nuib-host-f);
+    border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--nuib-host-d);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    max-width: 380px;
+  }
+  .nuib-nrow {
+    border: 1.5px solid var(--nuib-host);
+    background: var(--nuib-paper);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: var(--nuib-host-d);
+  }
+  .nuib-slot {
+    position: relative;
+    min-height: 170px;
+    border: 1.5px dashed var(--sl-color-gray-4);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--nuib-paper);
+  }
+  .nuib-descriptor {
+    font: 400 12px/1.5 var(--sl-font-mono);
+    color: var(--sl-color-gray-3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .nuib-guest, .nuib-fallback {
+    position: absolute;
+    inset: -1.5px;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font: 400 13px var(--sl-font);
+    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nuib-guest {
+    border: 1.5px solid var(--nuib-react-d);
+    background: var(--nuib-react-f);
+    color: var(--nuib-react-d);
+    box-shadow: -4px 4px 0 var(--nuib-react-d);
+    opacity: 0;
+    transform: translate(8px, -48px);
+  }
+  .nuib-guest b { font: 600 16px var(--nuib-display); color: var(--nuib-ink); }
+  .nuib-guest i { display: block; height: 8px; border-radius: 4px; background: var(--nuib-react); opacity: 0.35; }
+  .nuib-fallback {
+    border: 1.5px solid var(--nuib-risk-d);
+    background: var(--nuib-risk-f);
+    color: var(--nuib-risk-d);
+    opacity: 0;
+    justify-content: center;
+  }
+  .nuib-fallback b { font: 600 16px var(--nuib-display); }
+  .nuib-cover {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: var(--nuib-host);
+    color: var(--nuib-on);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 17px var(--nuib-display);
+    text-align: center;
+    padding: 16px;
+    transform: translateX(105%);
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nuib-pip {
+    font: 500 11.5px var(--sl-font-mono);
+    border: 1.5px solid var(--nuib-rt);
+    color: var(--nuib-rt-d);
+    background: var(--nuib-paper);
+    border-radius: 8px;
+    padding: 4px 9px;
+    transition: background 0.35s, color 0.35s;
+  }
+  .nuib-st {
+    font: 600 13px var(--nuib-display);
+    border: 1.5px solid var(--sl-color-gray-4);
+    color: var(--sl-color-gray-3);
+    background: var(--nuib-paper);
+    border-radius: 999px;
+    padding: 4px 12px;
+    transition: all 0.3s;
+  }
+
+  /* One class per step on the stage drives every visual. */
+  .nuib-s3 .nuib-guest, .nuib-s4 .nuib-guest, .nuib-s7 .nuib-guest { opacity: 1; transform: none; }
+  .nuib-s5 .nuib-fallback { opacity: 1; }
+  .nuib-s4 .nuib-cover { transform: none; }
+  .nuib-s2 .nuib-pip, .nuib-s3 .nuib-boot, .nuib-s4 .nuib-boot, .nuib-s5 .nuib-boot, .nuib-s6 .nuib-pip, .nuib-s7 .nuib-boot {
+    background: var(--nuib-rt);
+    color: var(--nuib-on);
+  }
+  .nuib-s2 .nuib-pip:nth-child(2) { transition-delay: 0.25s; }
+  .nuib-s2 .nuib-pip:nth-child(3) { transition-delay: 0.5s; }
+  .nuib-s2 .nuib-pip:nth-child(4) { transition-delay: 0.75s; }
+  .nuib-s1 .nuib-described, .nuib-s2 .nuib-mounting, .nuib-s6 .nuib-mounting,
+  .nuib-s3 .nuib-live, .nuib-s4 .nuib-live, .nuib-s7 .nuib-live, .nuib-s8 .nuib-closed {
+    border-color: var(--nuib-ink);
+    background: var(--nuib-ink);
+    color: var(--nuib-paper);
+  }
+  .nuib-s5 .nuib-failed { border-color: var(--nuib-risk-d); background: var(--nuib-risk); color: var(--nuib-on); }
+
+  .nuib-caps { flex: 999 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .nuib-cap {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: opacity 0.4s ease;
+  }
+  .nuib-cap b { font-family: var(--nuib-display); }
+  .nuib-cap.nuib-now { border-color: var(--nuib-ink); background: var(--sl-color-bg); }
+  .nuib-n { font: 500 12px var(--sl-font-mono); color: var(--sl-color-gray-3); padding-top: 3px; }
+  .nuib-js .nuib-cap { opacity: 0; visibility: hidden; }
+  .nuib-js .nuib-cap.nuib-shown { opacity: 1; visibility: visible; }
+
+  .nuib-still * { transition: none !important; }
+  @container (max-width: 480px) {
+    .nuib-sheet { padding: 14px; }
+    .nuib-btn { padding: 8px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nuib-board * { transition: none !important; }
+  }
+</style>
+
+<script>
+  const TOTAL = 8;
+  const INTERVAL = 2400;
+
+  document.querySelectorAll('[data-nuib-board="surface"]').forEach((root) => {
+    const stage = root.querySelector('[data-nuib-stage]');
+    const caps = Array.from(root.querySelectorAll('[data-nuib-cap]'));
+    let timer = null;
+
+    const paint = (step) => {
+      for (let i = 1; i <= TOTAL; i++) stage.classList.toggle('nuib-s' + i, i === step);
+      caps.forEach((cap, i) => {
+        cap.classList.toggle('nuib-shown', i < step);
+        cap.classList.toggle('nuib-now', i + 1 === step);
+      });
+    };
+
+    try {
+      const back = root.querySelector('[data-nuib-back]');
+      const next = root.querySelector('[data-nuib-next]');
+      const play = root.querySelector('[data-nuib-play]');
+      const count = root.querySelector('[data-nuib-count]');
+      if (!stage || !back || !next || !play || !count || caps.length !== TOTAL) {
+        throw new Error('nuib board: unexpected markup');
+      }
+      const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      let step = 1;
+
+      const render = () => {
+        paint(step);
+        count.textContent = String(step);
+        play.textContent = timer ? 'Pause' : 'Play';
+      };
+      const stop = () => {
+        if (timer) { clearInterval(timer); timer = null; }
+      };
+      const start = () => {
+        if (still || timer) return;
+        if (step >= TOTAL) step = 1;
+        timer = setInterval(() => {
+          if (step < TOTAL) step += 1;
+          if (step >= TOTAL) stop();
+          render();
+        }, INTERVAL);
+      };
+
+      back.addEventListener('click', () => { stop(); step = Math.max(1, step - 1); render(); });
+      next.addEventListener('click', () => { stop(); step = step >= TOTAL ? 1 : step + 1; render(); });
+      play.addEventListener('click', () => { if (timer) { stop(); } else { start(); } render(); });
+      if (still) play.hidden = true;
+
+      root.classList.add('nuib-still', 'nuib-js');
+      render();
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('nuib-still')));
+
+      if (!still) {
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              io.disconnect();
+              start();
+              render();
+            }
+          }, { rootMargin: '0px 0px -25% 0px', threshold: 0 });
+          io.observe(root);
+        } else {
+          start();
+          render();
+        }
+      }
+    } catch (err) {
+      // Fall back to the complete, static board.
+      if (timer) clearInterval(timer);
+      root.classList.remove('nuib-js', 'nuib-still');
+      try { if (stage) paint(TOTAL); } catch (e) { /* leave the markup as rendered */ }
+    }
+  });
+</script>

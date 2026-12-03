@@ -1,0 +1,226 @@
+diff --git a/android/src/main/java/com/margelo/nitro/dev/DevActivity.kt b/android/src/main/java/com/margelo/nitro/dev/DevActivity.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..92131052d1c7080f1772084dc8d445135b1fb88a
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/dev/DevActivity.kt
+@@ -0,0 +1,14 @@
++package com.margelo.nitro.dev
++
++import androidx.fragment.app.FragmentActivity
++import com.margelo.nitro.renderer.NitroHost
++
++/** Development tools show over the Activity of the most recently attached NitroUI host. */
++internal fun devActivity(): FragmentActivity =
++  checkNotNull(devActivityOrNull()) { "No NitroUI host is attached to an Activity." }
++
++/**
++ * Null while no host is attached, which is normal in an app that embeds NitroUI screens in its own: the dev
++ * client stays connected while none of them is on screen.
++ */
++internal fun devActivityOrNull(): FragmentActivity? = NitroHost.current?.activityOrNull
+diff --git a/android/src/main/java/com/margelo/nitro/dev/DevMenu.kt b/android/src/main/java/com/margelo/nitro/dev/DevMenu.kt
+index e6f80f26ec189c86383968d2d6511a2d48e9e6f0..83bcb8919284a664685b12a68f400235544e867e 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/DevMenu.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/DevMenu.kt
+@@ -17,7 +17,7 @@ import android.widget.TextView
+ import androidx.fragment.app.FragmentActivity
+ import androidx.lifecycle.Lifecycle
+ import com.margelo.nitro.renderer.ActivityAttachment
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.NitroHost
+ 
+ /** The Debug menu that `m` in the terminal opens. */
+ internal object DevMenu : ActivityAttachment {
+@@ -36,7 +36,7 @@ internal object DevMenu : ActivityAttachment {
+   fun toggle() {
+     if (isVisible) return hide()
+     val serverURL = DevSession.serverURL
+-    val activity = AndroidHost.activity
++    val activity = devActivity()
+     if (onSwitchServer == null || Launcher.isVisible || ReloadAnimation.isReloading || serverURL == null ||
+       activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) == false
+     ) {
+@@ -44,7 +44,7 @@ internal object DevMenu : ActivityAttachment {
+     }
+     this.serverURL = serverURL
+     // The menu closes with the Activity.
+-    AndroidHost.register(this)
++    NitroHost.registerForAnyHost(this)
+     val style = DevStyle(activity)
+     val header = header(activity, style)
+     val connection = DevMenuRow(activity, style, serverURL, DevIcon.ONLINE, null)
+diff --git a/android/src/main/java/com/margelo/nitro/dev/DevSheet.kt b/android/src/main/java/com/margelo/nitro/dev/DevSheet.kt
+index 445777e6d7262b07efcedb0b963ad2c2d4b805a7..41cc13c9d6a4519a2a2687e0ee262cee83930e1f 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/DevSheet.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/DevSheet.kt
+@@ -2,6 +2,7 @@ package com.margelo.nitro.dev
+ 
+ import android.app.Activity
+ import android.content.res.ColorStateList
++import android.view.ContextThemeWrapper
+ import android.view.Gravity
+ import android.view.View
+ import android.view.ViewGroup
+@@ -15,7 +16,9 @@ import com.google.android.material.shape.MaterialShapeDrawable
+ 
+ /** A sheet in its own window that opens at half height, and the user drags it up to fill the screen. */
+ internal class DevSheet(activity: Activity, style: DevStyle, content: View, private val onDismiss: () -> Unit) {
+-  private val dialog = BottomSheetDialog(activity)
++  // Material only gives the sheet a shaped background under a Material theme, and the app's theme may be AppCompat.
++  private val dialog =
++    BottomSheetDialog(ContextThemeWrapper(activity, com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar))
+   private var isClosed = false
+ 
+   init {
+diff --git a/android/src/main/java/com/margelo/nitro/dev/ErrorSheet.kt b/android/src/main/java/com/margelo/nitro/dev/ErrorSheet.kt
+index 1e47ca411cfd1446038c796694aa9a076f0349a5..14ee72150e89e0cfb1012f74ebaa1454f253d53b 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/ErrorSheet.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/ErrorSheet.kt
+@@ -24,7 +24,7 @@ import androidx.core.view.WindowInsetsCompat
+ import androidx.core.view.doOnLayout
+ import androidx.fragment.app.FragmentActivity
+ import com.margelo.nitro.renderer.ActivityAttachment
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.NitroHost
+ import java.net.HttpURLConnection
+ import java.net.URL
+ import java.util.UUID
+@@ -133,13 +133,17 @@ internal object ErrorSheet : ErrorSheetView.Actions, ActivityAttachment {
+       ErrorNotification.hide()
+       return
+     }
+-    ErrorNotification.show(activity(), errors, warnings, ::open)
++    val activity = activity() ?: return
++    ErrorNotification.show(activity, errors, warnings, ::open)
+   }
+ 
+-  /** The pill and the sheet close with the Activity and open again in the recreated one. */
+-  private fun activity(): FragmentActivity {
+-    AndroidHost.register(this)
+-    return AndroidHost.activity
++  /**
++   * The pill and the sheet close with the Activity and open again in the recreated one. Null while no host is
++   * attached; they open when one attaches (onActivityAttached).
++   */
++  private fun activity(): FragmentActivity? {
++    NitroHost.registerForAnyHost(this)
++    return devActivityOrNull()
+   }
+ 
+   private fun symbolicate(id: UUID, message: String, done: () -> Unit = {}) {
+@@ -192,7 +196,7 @@ internal object ErrorSheet : ErrorSheetView.Actions, ActivityAttachment {
+   fun present() {
+     updateNotification()
+     if ((sheetRequested || buildError != null) == false || dialog != null || ReloadAnimation.isReloading) return
+-    val activity = activity()
++    val activity = activity() ?: return
+     val style = DevStyle(activity)
+     val view = ErrorSheetView(activity, style, this)
+     val root = FrameLayout(activity)
+@@ -336,7 +340,7 @@ internal object ErrorSheet : ErrorSheetView.Actions, ActivityAttachment {
+   }
+ 
+   override fun copyError() {
+-    val context = AndroidHost.activity
++    val context = devActivity()
+     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+     clipboard.setPrimaryClip(ClipData.newPlainText(shownReport.title, shownReport.displayMessage))
+   }
+diff --git a/android/src/main/java/com/margelo/nitro/dev/Launcher.kt b/android/src/main/java/com/margelo/nitro/dev/Launcher.kt
+index 1155b6d1f0e0ffda507cec12d92b679ed1e14bd6..ab02ce75144c1eba1f9d68c71f6421685c35d89d 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/Launcher.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/Launcher.kt
+@@ -22,7 +22,7 @@ import androidx.fragment.app.FragmentActivity
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleEventObserver
+ import com.margelo.nitro.renderer.ActivityAttachment
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.NitroHost
+ 
+ /** Shows nearby dev servers and saved bundles. */
+ internal object Launcher : ActivityAttachment {
+@@ -62,9 +62,9 @@ internal object Launcher : ActivityAttachment {
+       onOpen(pendingServer.first, pendingServer.second)
+       return
+     }
+-    val launchServer = if (restoreLastServer) AndroidHost.activity.intent.getStringExtra(LAUNCH_SERVER_URL) else null
++    val launchServer = if (restoreLastServer) devActivity().intent.getStringExtra(LAUNCH_SERVER_URL) else null
+     if (launchServer != null) {
+-      if (AndroidHost.activity.intent.getBooleanExtra(TEST_RUN, false)) testServerURL = launchServer
++      if (devActivity().intent.getBooleanExtra(TEST_RUN, false)) testServerURL = launchServer
+       else remember(launchServer, null)
+       attemptedURL = launchServer
+       onOpen(launchServer, false)
+@@ -113,13 +113,13 @@ internal object Launcher : ActivityAttachment {
+     }
+   }
+ 
+-  private fun preferences() = AndroidHost.activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
++  private fun preferences() = NitroHost.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+ 
+   private fun present() {
+     if (onOpen == null || dialog != null) return
+-    val activity = AndroidHost.activity
++    val activity = devActivity()
+     // The launcher closes with the Activity and opens again in the recreated one.
+-    AndroidHost.register(this)
++    NitroHost.registerForAnyHost(this)
+     activity.lifecycle.addObserver(dismissOnDestroy)
+     lifecycle = activity.lifecycle
+     Toast.hide()
+diff --git a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
+index dda37960acd454fbb3097c8195135aa0ddcf2c20..f0e59a0ff4cbfaf471b37ddcc3837cdceb9a0e38 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
+@@ -44,7 +44,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleEventObserver
+ import androidx.lifecycle.LifecycleOwner
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.NitroHost
+ import java.nio.ByteBuffer
+ import java.nio.ByteOrder
+ import java.util.concurrent.CountDownLatch
+@@ -86,8 +86,15 @@ internal object ReloadAnimation {
+     hideRequested = false
+     if (this.mode == mode && finishing == false) return
+     remove()
+-    val activity = AndroidHost.activity
+-    val container = AndroidHost.rootContainer
++    // Nothing to animate while no NitroUI screen is on screen; the update or reload still goes on.
++    val activity = devActivityOrNull()
++    if (activity == null) {
++      isReloading = false
++      return
++    }
++    // The window container of the host the tools show over. A host that places its controllers itself has none,
++    // so the Activity's content is animated instead.
++    val container = NitroHost.current?.rootContainerOrNull ?: activity.findViewById(android.R.id.content)
+     // There is no app to animate during the first launch.
+     if (container.childCount == 0 || activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) == false) {
+       isReloading = false
+diff --git a/android/src/main/java/com/margelo/nitro/dev/Toast.kt b/android/src/main/java/com/margelo/nitro/dev/Toast.kt
+index 27dfcec2afa3be9182daf10cc07dfd58ed58f129..8cbf5d8b9b0b262dffda6c34f8464ac49dbc14f8 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/Toast.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/Toast.kt
+@@ -20,7 +20,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
+ import androidx.dynamicanimation.animation.SpringForce
+ import androidx.fragment.app.FragmentActivity
+ import com.margelo.nitro.renderer.ActivityAttachment
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.NitroHost
+ 
+ /** A pink pill that slides in below the status bar. */
+ internal object Toast : ActivityAttachment {
+@@ -60,8 +60,9 @@ internal object Toast : ActivityAttachment {
+   private fun present() {
+     val content = checkNotNull(content)
+     // The pill closes with the Activity and opens again in the recreated one.
+-    AndroidHost.register(this)
+-    val activity = AndroidHost.activity
++    NitroHost.registerForAnyHost(this)
++    // With no host attached, the pill opens when one attaches (onActivityAttached).
++    val activity = devActivityOrNull() ?: return
+     val style = DevStyle(activity)
+     val decor = activity.window.decorView
+     val insets = ViewCompat.getRootWindowInsets(decor)?.getInsets(WindowInsetsCompat.Type.systemBars())

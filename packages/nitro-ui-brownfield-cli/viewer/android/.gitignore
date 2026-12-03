@@ -1,0 +1,5 @@
+# Never build inside the template: nuib dev renders it into its cache first (these would also change its hash).
+viewer.properties
+app/src/generated/
+app/src/main/assets/viewer.json
+.kotlin/

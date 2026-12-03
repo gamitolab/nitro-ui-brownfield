@@ -1,0 +1,248 @@
+name: Example app
+
+# Native smoke builds of the example hosts through the consumer path:
+# install (Bun applies the Nitro UI patches), check the patches, Nitro UI prepare, package the binary, build the host.
+# Every path, package name, command and version comes from ci-config.json (loaded by ci-config.py).
+
+# Started by hand only while the repository is private (macOS minutes are billed at a multiple).
+# When it is public, restore the pull_request and push triggers.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: example-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.select.outputs.android }}
+      ios: ${{ steps.select.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Manual runs, forced pushes and a push without a usable base build everything.
+      - id: select
+        name: Select builds
+        env:
+          FORCE_PUSH: ${{ github.event.forced }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          config=.github/workflows/ci-config.py
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$FORCE_PUSH" = "true" ] \
+            || [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            python3 -I "$config" changes --all ios android >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"; then
+            python3 -I "$config" changes ios android < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Changes::git diff failed; building everything."
+            python3 -I "$config" changes --all ios android >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  ios:
+    name: Build iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    # GitHub-hosted image with Xcode 27 (macOS 27, arm64). The exact Xcode is selected below.
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - name: Select Xcode
+        run: |
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$app" ]; then
+            echo "::error title=Xcode::$app is not on this runner image. Installed:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-
+
+      # Install scripts stay off so that the patches are checked before Nitro UI prepares the project.
+      # Bun applies the Nitro UI patches during this install: the root package.json declares them (patchedDependencies).
+      - name: Install the React project
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # >>> PATCH STEP: the only place the patch command goes. <<<
+      # PATCH_COMMAND (ci-config.json) checks that every patched package is installed at the supported version with
+      # the patched content: Bun leaves a package unpatched, and exits 0, when its version does not match.
+      - name: Check the Nitro UI patches
+        working-directory: ${{ env.JS_INSTALL_DIR }}
+        run: |
+          if [ -z "$PATCH_COMMAND" ]; then
+            echo "::warning title=Patches::PATCH_COMMAND is empty: building against unpatched Nitro UI."
+            exit 0
+          fi
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          read -ra command <<< "$PATCH_COMMAND"
+          "${command[@]}"
+
+      # Both packages ship compiled output: the CLI (CLI_BIN) runs the packaging, and the React project imports the
+      # library, whose exports point at its dist/. Build them before Prepare and Package.
+      - name: Build the publishable packages
+        run: |
+          mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
+          for dir in "${packages[@]}"; do (cd "$dir" && bun run build); done
+
+      - name: Prepare with Nitro UI
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          read -ra command <<< "$PREPARE_COMMAND"
+          "${command[@]}"
+
+      - name: Cache the packaging engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PACKAGE_CACHE_DIR }}
+          key: package-ios-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', '*/*/bun.lock') }}
+          restore-keys: package-ios-${{ env.XCODE_VERSION }}-
+
+      # `nuib` is the CLI's built file (CLI_BIN) run with Bun: `nuib package` needs Bun, and the linked bin runs Node.
+      - name: Package the binary (simulator slice)
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          nuib() { bun "$GITHUB_WORKSPACE/$CLI_BIN" "$@"; }
+          read -ra command <<< "$PACKAGE_COMMAND"
+          "${command[@]}" --platform ios --ios-slices simulator --cache-dir "$GITHUB_WORKSPACE/$PACKAGE_CACHE_DIR"
+
+      # The binary has no x86_64 simulator slice, hence ARCHS=arm64. No signing.
+      - name: Build the host for the simulator
+        working-directory: ${{ env.IOS_HOST_DIR }}
+        run: |
+          xcodebuild build \
+            -project "$IOS_PROJECT" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/derived-data" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+
+  android:
+    name: Build Android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CC: clang
+      CXX: clang++
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JDK_VERSION }}
+
+      - name: Install Android build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;$ANDROID_PLATFORM" "ndk;$ANDROID_NDK" "cmake;$ANDROID_CMAKE"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-${{ env.BUN_VERSION }}-
+
+      # Install scripts stay off so that the patches are checked before Nitro UI prepares the project.
+      # Bun applies the Nitro UI patches during this install: the root package.json declares them (patchedDependencies).
+      - name: Install the React project
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # >>> PATCH STEP: the only place the patch command goes. <<<
+      # PATCH_COMMAND (ci-config.json) checks that every patched package is installed at the supported version with
+      # the patched content: Bun leaves a package unpatched, and exits 0, when its version does not match.
+      - name: Check the Nitro UI patches
+        working-directory: ${{ env.JS_INSTALL_DIR }}
+        run: |
+          if [ -z "$PATCH_COMMAND" ]; then
+            echo "::warning title=Patches::PATCH_COMMAND is empty: building against unpatched Nitro UI."
+            exit 0
+          fi
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          read -ra command <<< "$PATCH_COMMAND"
+          "${command[@]}"
+
+      # Both packages ship compiled output: the CLI (CLI_BIN) runs the packaging, and the React project imports the
+      # library, whose exports point at its dist/. Build them before Prepare and Package.
+      - name: Build the publishable packages
+        run: |
+          mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
+          for dir in "${packages[@]}"; do (cd "$dir" && bun run build); done
+
+      - name: Prepare with Nitro UI
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          read -ra command <<< "$PREPARE_COMMAND"
+          "${command[@]}"
+
+      - name: Cache the packaging engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PACKAGE_CACHE_DIR }}
+          key: package-android-${{ env.ANDROID_NDK }}-${{ hashFiles('bun.lock', '*/*/bun.lock') }}
+          restore-keys: package-android-${{ env.ANDROID_NDK }}-
+
+      # `nuib` is the CLI's built file (CLI_BIN) run with Bun: `nuib package` needs Bun, and the linked bin runs Node.
+      - name: Package the binary (AAR)
+        working-directory: ${{ env.SURFACES_DIR }}
+        run: |
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          nuib() { bun "$GITHUB_WORKSPACE/$CLI_BIN" "$@"; }
+          read -ra command <<< "$PACKAGE_COMMAND"
+          "${command[@]}" --platform android --cache-dir "$GITHUB_WORKSPACE/$PACKAGE_CACHE_DIR"
+
+      # No keystore in the tree: the debug build uses the Android SDK's default debug key, which Gradle creates.
+      - name: Build the host
+        working-directory: ${{ env.ANDROID_PROJECT_DIR }}
+        run: ./gradlew --no-daemon "$ANDROID_BUILD_TASK"

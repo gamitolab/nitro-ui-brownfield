@@ -1,0 +1,120 @@
+Nitro UI Brownfield
+Copyright (c) 2026 Manuel López
+Source: https://github.com/gamitolab/nitro-ui-brownfield
+
+This file lists what in this repository derives from other people's work and
+reproduces the licenses that require it. The license of our own code is in
+LICENSE.
+
+Independence
+------------
+
+Nitro UI Brownfield is an independent, third-party library. It is built on the
+Nitro UI framework by Margelo (https://github.com/margelo/nitro-ui). It is not
+made, sponsored or endorsed by Margelo. "Nitro UI" and "Margelo" are used only
+to say what this library works with.
+
+What derives from Nitro UI
+--------------------------
+
+1. The patch files. They are changes against the npm tarballs of Nitro UI
+   0.3.0, the one Nitro UI version this release supports. A patch file contains
+   lines of Margelo's source code as context and as removed lines, so each patch
+   file is a derivative work of Nitro UI and is distributed under the Nitro UI
+   license reproduced below. Our CLI applies them to the user's installed Nitro
+   UI packages. They are these files, with the manifest that records their
+   checksums:
+
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-bundler@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-dev@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-navigation@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-renderer@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-runtime@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/manifest.json
+
+   In the npm package nitro-ui-brownfield-cli they are in dist/patches/set/.
+   When the CLI installs them in an app, it copies them to patches/nuib/ in
+   that app. The patch set also carries the change of margelo/nitro-ui pull
+   request 948, applied unchanged. This repository does not contain copies of
+   any Nitro UI package.
+
+2. Generated binding files. The library package contains generated native and
+   TypeScript binding files in this directory:
+
+     packages/nitro-ui-brownfield/nitrogen/generated
+
+   In the npm package nitro-ui-brownfield they are in nitrogen/generated/.
+   They are output of Nitrogen, the code generator of the Nitro modules project
+   (MIT, Copyright (c) 2024 Marc Rousavy), and many of them carry its
+   generated-file header ("Copyright © Marc Rousavy @ Margelo"). As a
+   precaution, the license of Nitrogen is reproduced below.
+
+Nothing else in this repository is known to be copied from Nitro UI.
+
+Nitro UI license
+----------------
+
+The following notice is reproduced from the Nitro UI repository, as its license
+requires for copies and substantial portions of the software.
+
+MIT License
+
+Copyright (c) 2026 Margelo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Nitrogen license
+----------------
+
+MIT License
+
+Copyright (c) 2024 Marc Rousavy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party licenses bundled in tarballs
+----------------------------------------
+
+Some Nitro UI tarballs contain third-party source trees with their own license
+files (for example Hermes, and URL, UTF and WebSocket libraries). This
+repository does not redistribute those trees. If a release of ours ever
+bundles third-party code inside a tarball, add one entry per component here
+and ship its license file next to the code:
+
+    Component:        <name and version>
+    Used in:          <package or tarball path>
+    License:          <SPDX identifier>
+    Copyright:        <holder line from its license file>
+    License text:     <path of the file shipped in the tarball>

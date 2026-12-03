@@ -1,0 +1,80 @@
+---
+title: React screens inside the native app you already have
+description: Nitro UI Brownfield lets React surfaces live inside an existing iOS or Android app, delivered as one binary dependency with a typed API. Built on Nitro UI.
+template: splash
+hero:
+  title: React screens inside the native app you already have.
+  tagline: React is a guest. The app decides where it appears, when it starts and what happens if it fails.
+---
+
+import Grid from '../../components/home/Grid.astro';
+import Sheet from '../../components/home/Sheet.astro';
+import Plate from '../../components/home/Plate.astro';
+
+## What you get
+
+<Grid>
+  <Sheet tab="surface" title="A surface, not a screen">
+    A piece of UI of any size: a full screen, a card or a list cell. The container is native; React attaches to it.
+  </Sheet>
+  <Sheet tab="boot" title="You choose when to pay">
+    Starting the runtime uses the main thread. Boot runs in stages and the app picks a boot policy, such as `lazy` or `eager`.
+  </Sheet>
+  <Sheet tab="failure" title="A failure stays in its surface">
+    A broken bundle or a render exception puts that surface in `failed` with a typed cause. The rest of the app carries on.
+  </Sheet>
+  <Sheet tab="types" title="The contract breaks at compile time">
+    Surface names and props generate a Swift and Kotlin API. A removed prop stops the native app from compiling at that line.
+  </Sheet>
+</Grid>
+
+## Learn it in boards
+
+<Grid subtitle="Read in order. Each board is one drawing built in steps.">
+  <Sheet tab="board 1" title="The life of a surface" href="/learn/surface-lifecycle/">
+    described, mounting, live, failed, closed.
+  </Sheet>
+  <Sheet tab="board 2" title="Boot in stages" href="/learn/boot-stages/">
+    Four stages, and the boot policy that decides when to pay.
+  </Sheet>
+  <Sheet tab="board 3" title="From React project to dependency" href="/learn/delivery/">
+    check, package, publish.
+  </Sheet>
+  <Sheet tab="board 4" title="A call in each direction" href="/learn/calls/">
+    React calls native, native calls React. A preview of an API that is not released yet.
+  </Sheet>
+</Grid>
+
+## Find what you need
+
+<Grid min="300px">
+  <Plate
+    title="Native app"
+    tone="host"
+    links={[
+      { label: 'Quickstart: add the artifact and open a surface', href: '/native/quickstart/' },
+      { label: 'Surfaces in your app: props, state, failures', href: '/native/surfaces/' },
+      { label: 'Restore, debug and crashes', href: '/native/operate/' },
+      { label: 'API reference for Swift and Kotlin', href: '/reference/native-api/' },
+    ]}
+  />
+  <Plate
+    title="React surfaces"
+    tone="react"
+    links={[
+      { label: 'Your first surface', href: '/react/first-surface/' },
+      { label: 'Run and develop', href: '/react/develop/' },
+      { label: 'Check the contract before you merge', href: '/react/check/' },
+      { label: 'Package and publish', href: '/react/publish/' },
+      { label: 'CLI reference', href: '/reference/cli-dev-check/' },
+    ]}
+  />
+  <Plate
+    title="Talking to each other"
+    links={[
+      { label: 'Contracts, provide and consume', href: '/communication/overview/' },
+      { label: 'A call in each direction, step by step', href: '/learn/calls/' },
+    ]}
+    note="Preview: this API is not released yet."
+  />
+</Grid>

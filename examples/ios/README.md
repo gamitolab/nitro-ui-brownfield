@@ -1,0 +1,74 @@
+# iOS example
+
+An existing UIKit app with a native list. One row pushes a React surface as a full screen (`Profile`) on the app's own
+navigation stack; the other opens a native screen that embeds a React block (`Counter`) and changes its props from a
+native stepper. Everything else is UIKit.
+
+The app consumes the React project in [`../surfaces`](../surfaces) as **one binary**: the Swift package
+`HostUI` that `nuib package` writes to `examples/surfaces/.nuib/out/ios/HostUI` (one `binaryTarget`,
+`HostUI.xcframework`). The app imports only `HostUI`, which holds the library's API and the types generated from the
+surfaces' props (`Profile.viewController(userName:)`, `Counter.view(count:)`, `HostUI.start(policy:)`). It has no
+JavaScript, no `package.json`, no C++ interop setting, no search path into the repository and no script build phase.
+
+## Prerequisites
+
+See [the requirements page](https://nuib.gamitolab.com/start/requirements/). In short: a Mac with Apple silicon, Xcode, and Bun.
+The binary has arm64 slices only (iOS simulator and device), so build for an arm64 simulator. It runs on Nitro UI 0.3.0, the only supported version; the `nuib patches install` step below applies the library's patches to it.
+
+## From a clean clone to the surface on screen
+
+These steps are for a clone of the repository, where the two packages are built from source. If you only have the `examples/` directory and install the packages from a registry, follow [INSTALL.md](../../INSTALL.md) instead: run `bun install` and `bunx nuib patches install` inside `examples/surfaces`, then continue here from the packaging step.
+
+From the repository root:
+
+```sh
+bun install
+bun run --cwd packages/nitro-ui-brownfield-cli build   # the nuib command is the CLI's compiled output
+bun install                                            # links nuib now that it exists
+cd examples/surfaces
+./node_modules/.bin/nuib patches install --app ../..   # applies the Nitro UI patches; Bun reads them only from the root package.json
+cd ../.. && bun run build && cd examples/surfaces      # builds the library against the patched Nitro UI
+bun run nitro:prepare                                  # nitro-ui prepare --clean
+bun run package --platform ios                         # nuib package; the first run takes several minutes
+```
+
+Then open `examples/ios/ios/HostIOSBinary.xcodeproj` in Xcode, pick the `HostIOSBinary` scheme and an iPhone
+simulator, and run. Or from the command line, with the name of a simulator you have:
+
+```sh
+cd examples/ios
+SIMULATOR="iPhone 17"                                  # any arm64 iOS simulator
+xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
+  -destination "platform=iOS Simulator,name=$SIMULATOR" -derivedDataPath build/dd ARCHS=arm64 build
+# To build without any simulator present, use -destination "generic/platform=iOS Simulator" above.
+xcrun simctl boot "$SIMULATOR" 2>/dev/null || true
+xcrun simctl install "$SIMULATOR" build/dd/Build/Products/Debug-iphonesimulator/HostIOSBinary.app
+xcrun simctl launch "$SIMULATOR" dev.nitroui.brownfield.example.ios
+```
+
+On screen: a list titled "Native app". "Full-screen React surface" shows "Profile of Ada"; "Embedded React block"
+shows a green block "Native count: 0" that follows the native stepper.
+
+After repackaging, build with a fresh `-derivedDataPath` so Xcode does not keep an older copy of the framework.
+
+## Develop the React side
+
+From `examples/surfaces`, `bun run dev ios` (`nuib dev ios`) packages the dev variant, points this app at it, builds,
+installs and launches it on the booted simulator with the dev server; save a file in `examples/surfaces/src` and the
+change appears. `q` ends it and points the app back at the release package. The app's source has nothing for
+development: only the linked artifact changes. The manual steps (`nuib link --dev ../ios`, `nuib unlink ../ios`) are in
+the CLI's `docs/advanced.md`.
+
+## Tests
+
+```sh
+cd examples/ios
+xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
+  -destination "platform=iOS Simulator,name=$SIMULATOR" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO test
+```
+
+`HostIOSUITests` opens both screens. `VariantUITests` checks that the release artifact ignores a dev server pairing;
+its dev cases run against the dev variant (after `nuib link --dev ../ios`, build with
+`-workspace ios/HostIOSBinary.xcodeproj/project.xcworkspace` and set `TEST_RUNNER_NUIB_VARIANT=dev`; add
+`TEST_RUNNER_HOST_DEV_SERVER=<url>` for the server-up case, and `TEST_RUNNER_NUIB_RECORDED_SERVER=<host:port>` when
+`dev.port` is not 8081).

@@ -1,0 +1,1189 @@
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
+index 16395f284b42a83ece56e7ef0fa5cf12cf1f485e..66744c82015a5bac53bcc9fe45cee600abbd64f8 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
+@@ -1,87 +1,27 @@
+ package com.margelo.nitro.renderer
+ 
+ import android.content.Context
+-import android.content.MutableContextWrapper
+-import android.view.ViewGroup
+-import androidx.fragment.app.FragmentActivity
+-import java.util.WeakHashMap
+-
+-interface ActivityAttachment {
+-  fun onActivityAttached(activity: FragmentActivity)
+-
+-  fun onActivityDetached()
+-}
+ 
++/**
++ * What remains of the process-wide Android host, for packages and modules built against stock
++ * NitroUI that read [context]: for example `nitro-ui-glass`, which the NitroUI starter adds to new
++ * apps, and native modules that follow the NitroUI module guide's `AndroidHost.context.applicationContext`.
++ * Hosts are [NitroHost] objects now; new code uses [NitroHost.viewContext], [NitroHost.context] or
++ * [NitroHost.applicationContext].
++ *
++ * [context] is the context of the most recently attached host, or the application context while
++ * none is attached, as in stock NitroUI after a detach.
++ *
++ * Known limit: with several hosts or Activities alive, [context] is the context of the host that
++ * was attached last, so a view created through it starts on that host's Activity, even when it is
++ * shown by another one.
++ */
++@Deprecated("Use NitroHost: NitroHost.viewContext() for a new view, or the context of its host.")
+ object AndroidHost {
+-  private var currentActivity: FragmentActivity? = null
+-  private var currentRootContainer: ViewGroup? = null
+-  private var viewContext: MutableContextWrapper? = null
+-  private val attachments = WeakHashMap<ActivityAttachment, Unit>()
+-  val activity: FragmentActivity
+-    get() = checkNotNull(currentActivity) { "The NitroUI Activity is detached." }
+-
+-  internal val rootContainer: ViewGroup
+-    get() = checkNotNull(currentRootContainer) { "The NitroUI Activity is detached." }
+-
+-  internal var keyboardDismissal: KeyboardDismissal? = null
+-    private set
+-
++  /**
++   * The context of the most recently attached host that is still attached ([NitroHost.current]), or
++   * [NitroHost.applicationContext] while none is attached.
++   */
+   val context: Context
+-    get() = checkNotNull(viewContext) { "Attach the Android host before creating views." }
+-
+-  var viewportSize = Size(0.0, 0.0)
+-    private set
+-
+-  var reload: (() -> Unit)? = null
+-
+-  fun clearSession() {
+-    HybridApplication.clearRoot()
+-    attachments.clear()
+-  }
+-
+-  fun register(attachment: ActivityAttachment) {
+-    attachments[attachment] = Unit
+-  }
+-
+-  fun attach(activity: FragmentActivity, reload: () -> Unit) {
+-    check(currentActivity == null || currentActivity === activity) {
+-      "NitroUI currently supports one Activity per process."
+-    }
+-    val content = activity.findViewById<ViewGroup>(android.R.id.content)
+-    if (currentActivity == null) {
+-      // Capture the fragment container before attaching window observers and presentations.
+-      val root = content.getChildAt(0)
+-      check(content.childCount == 1 && root is ViewGroup) {
+-        "The Activity must contain the NitroUI root container."
+-      }
+-      currentRootContainer = root
+-    }
+-    currentActivity = activity
+-    if (keyboardDismissal == null) keyboardDismissal = KeyboardDismissal(activity)
+-    val wrapper = viewContext
+-    if (wrapper == null) viewContext = MutableContextWrapper(activity)
+-    else wrapper.baseContext = activity
+-    this.reload = reload
+-    val density = content.resources.displayMetrics.density.toDouble()
+-    viewportSize = Size(content.width / density, content.height / density)
+-    val current = buildList { for (attachment in attachments.keys) add(attachment) }
+-    for (attachment in current) attachment.onActivityAttached(activity)
+-  }
+-
+-  fun detach(activity: FragmentActivity, preserve: Boolean) {
+-    if (currentActivity !== activity) return
+-    keyboardDismissal?.close()
+-    keyboardDismissal = null
+-    val current = buildList { for (attachment in attachments.keys) add(attachment) }
+-    for (attachment in current) attachment.onActivityDetached()
+-    viewContext?.baseContext = activity.applicationContext
+-    reload = null
+-    currentRootContainer = null
+-    currentActivity = null
+-    if (!preserve) {
+-      HybridApplication.clearRoot()
+-      attachments.clear()
+-      viewContext = null
+-    }
+-  }
++    get() = NitroHost.current?.context ?: NitroHost.applicationContext
+ }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt b/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
+index 00167f19bb9f2d09a8accdfd18e71645c56de1c7..f7bde312f723357faf65cda486d1d71cd94b38ef 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
+@@ -10,7 +10,7 @@ internal object AssetFonts {
+ 
+   fun registerFont(name: String, data: ByteBuffer) {
+     // Typeface reads fonts from files, not from memory.
+-    val directory = File(AndroidHost.context.cacheDir, "fonts")
++    val directory = File(NitroHost.applicationContext.cacheDir, "fonts")
+     directory.mkdirs()
+     val file = File(directory, name)
+     file.outputStream().channel.use { channel -> channel.write(data.duplicate()) }
+@@ -19,7 +19,7 @@ internal object AssetFonts {
+ 
+   fun load(name: String): Typeface {
+     registered[name]?.let { return it }
+-    val context = AndroidHost.context
++    val context = NitroHost.applicationContext
+     val resources = context.resources
+     val id = resources.getIdentifier(name, "font", context.packageName)
+     require(id != 0) { "Font asset $name is missing from the app's resources. Import the font file and rebuild the app." }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+index f202573775e11351f4dbcb9dcf677b29f40b2b22..2b4eb135c56ff45ad9411e5d427fce00ce334044 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt
+@@ -9,13 +9,14 @@ import com.margelo.nitro.core.callAndForget
+ 
+ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
+   private val listeners = mutableSetOf<Callback<(ColorSchemeName) -> Unit>>()
+-  private var lastColorScheme = colorScheme(AndroidHost.context)
++  private var lastColorScheme = colorScheme(currentContext())
+ 
+   init {
+-    AndroidHost.register(this)
++    // The color scheme is process-wide, so any host's Activity reports it.
++    NitroHost.registerForAnyHost(this)
+   }
+ 
+-  override fun getColorScheme() = colorScheme(AndroidHost.context)
++  override fun getColorScheme() = colorScheme(currentContext())
+ 
+   override fun addOnColorSchemeChangedListener(
+     listener: Callback<(ColorSchemeName) -> Unit>
+@@ -54,6 +55,8 @@ class HybridAppearance : HybridAppearanceSpec(), ActivityAttachment {
+   }
+ }
+ 
++private fun currentContext(): Context = NitroHost.current?.context ?: NitroHost.applicationContext
++
+ private fun colorScheme(context: Context): ColorSchemeName {
+   val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+   return if (nightMode == Configuration.UI_MODE_NIGHT_YES) ColorSchemeName.DARK else ColorSchemeName.LIGHT
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridApplication.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridApplication.kt
+index 83a31ee266f63bc8b37962b8673506c5721c77e3..d8ba223e92ea01974bb3bd2021c0e2d3dbee3eaa 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridApplication.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridApplication.kt
+@@ -13,12 +13,15 @@ class HybridApplication : HybridApplicationSpec() {
+     // Asynchronous messages skip the frame barrier, so a reload doesn't wait for the reload overlay's first frame.
+     private val reloads = HandlerCompat.createAsync(Looper.getMainLooper())
+ 
++    /** Restarts the JavaScript runtime. Set by whoever owns the runtime. */
++    var reloadHandler: (() -> Unit)? = null
++
+     @get:ChecksSdkIntAtLeast(api = 31)
+     override val supportsShadows: Boolean
+       get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+ 
+     override fun createView(): HybridContainerViewSpec {
+-      val view = NitroViewGroup(AndroidHost.context)
++      val view = NitroViewGroup(NitroHost.viewContext())
+       val state = ViewState(view)
+       return HybridView(state)
+     }
+@@ -33,15 +36,16 @@ class HybridApplication : HybridApplicationSpec() {
+     }
+ 
+     override fun reloadRuntime() {
+-      val reload = checkNotNull(AndroidHost.reload) { "The Android runtime is not attached." }
++      val reload = checkNotNull(reloadHandler) { "The Android runtime is not attached." }
+       // Reload after this JS entry returns so no active JSI handles outlive their VM.
+       reloads.post(reload)
+     }
+ 
+-    fun createWindow(): HybridWindow {
++    /** Asks JavaScript for the root of a new window shown in [host]. */
++    fun createWindow(host: NitroHost): HybridWindow {
+       val callback =
+         checkNotNull(root) { "Call Application.registerRoot before creating the Android window." }
+-      val scene = HybridWindowScene()
++      val scene = HybridWindowScene(host)
+       val window = callback.callSync(scene)
+       check(window is HybridWindow) { "Expected an Android window." }
+       return window
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImage.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImage.kt
+index 100cc79009dcceddd2e58bc911efa820bbfdceba..4f6cd9eb09d84221cf463d99913fa078bb475519 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridImage.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImage.kt
+@@ -104,7 +104,7 @@ class HybridImage private constructor(private val content: ImageContent) :
+     Promise.parallel { ImageBitmaps.save(bitmap, path, format, quality) }
+ 
+   override fun saveToTemporaryFileAsync(format: ImageFormat, quality: Double?): Promise<String> {
+-    val directory = AndroidHost.context.cacheDir
++    val directory = NitroHost.applicationContext.cacheDir
+     return Promise.parallel {
+       val suffix =
+         when (format) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImageFactory.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImageFactory.kt
+index fc25d8d898a7a2eed7dc67a4ed95a277029fce1d..db2a1b9e76b0b9e0e0265bc9d77a55288b9c4e80 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridImageFactory.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImageFactory.kt
+@@ -52,13 +52,13 @@ class HybridImageFactory : HybridImageFactorySpec() {
+       Promise.parallel { loadFromFile(filePath) }
+ 
+     override fun loadFromResources(name: String): HybridImageSpec {
+-      val context = AndroidHost.context.applicationContext
++      val context = NitroHost.applicationContext
+       val drawable = ImageDecoding.resource(context, name)
+       return HybridImage.fromResource(drawable, context.resources)
+     }
+ 
+     override fun loadFromResourcesAsync(name: String): Promise<HybridImageSpec> {
+-      val context = AndroidHost.context.applicationContext
++      val context = NitroHost.applicationContext
+       return Promise.parallel {
+         val drawable = ImageDecoding.resource(context, name)
+         HybridImage.fromResource(drawable, context.resources)
+@@ -66,7 +66,7 @@ class HybridImageFactory : HybridImageFactorySpec() {
+     }
+ 
+     override fun hasResource(name: String): Boolean {
+-      val context = AndroidHost.context.applicationContext
++      val context = NitroHost.applicationContext
+       return context.resources.getIdentifier(name, "drawable", context.packageName) != 0
+     }
+ 
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
+index 8c3d3672a02f8e2b8358146bd9e0ab2b9f5163da..4ee047131c4cafc81e3138bf6465a31f772c03ae 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
+@@ -66,7 +66,7 @@ private constructor(
+         decode
+       }
+       is ImageSource.Third -> {
+-        val context = AndroidHost.context.applicationContext
++        val context = NitroHost.applicationContext
+         val name = source.value.resourceName
+         { target: ImageDecodeTarget? -> ImageDecoding.resourceImage(context, name, target) }
+       }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImageView.kt
+index 0893ec187eb029a354988ef627f38031374ca5ef..5d8589804be68ad8c298ee90e296a626cf90b310 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridImageView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImageView.kt
+@@ -120,7 +120,7 @@ private constructor(private val imageView: VisibleImageView, override val native
+ 
+   companion object : HybridImageViewSpec.Companion {
+     override fun constructor(): HybridImageView {
+-      val view = VisibleImageView(AndroidHost.context)
++      val view = VisibleImageView(NitroHost.viewContext())
+       val state = ViewState(view)
+       return HybridImageView(view, state)
+     }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridKeyboard.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridKeyboard.kt
+index 34cff3a019200e3dde8b4a3a10693bd118fb9649..db4d0b89771df2aefe366f745a2654c5dc50695c 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridKeyboard.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridKeyboard.kt
+@@ -6,7 +6,7 @@ import com.margelo.nitro.core.resolved
+ class HybridKeyboard : HybridKeyboardSpec() {
+   companion object : HybridKeyboardSpec.Companion {
+     override fun dismiss(options: KeyboardDismissOptions?): Promise<Unit> =
+-      AndroidHost.keyboardDismissal?.dismiss(
++      NitroHost.focused?.dismissKeyboard(
+         animated = options?.animated ?: true,
+         keepFocus = options?.keepFocus ?: false,
+       ) ?: Promise.resolved()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+index 2181987c7366a0d9e158eaee701b8e7018860920..ed6d85ef35cb607c5248cfd9148761ce6349e39c 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+@@ -18,7 +18,6 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+   HybridLabelSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
+   init {
+     nativeState.bind(this)
+-    AndroidHost.register(this)
+   }
+ 
+   override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
+@@ -159,7 +158,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+ 
+   companion object : HybridLabelSpec.Companion {
+     override fun constructor(): HybridLabel {
+-      val label = ParagraphTextView(AndroidHost.context)
++      val label = ParagraphTextView(NitroHost.viewContext())
+       label.setTextColor(Color.BLACK)
+       label.textSize = 17f
+       label.includeFontPadding = false
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..9735a24284bc0fbe7907c757c926c6f4b7d77547 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+@@ -450,7 +450,7 @@ class HybridListView private constructor(
+ 
+   companion object : HybridListViewSpec.Companion {
+     override fun constructor(queueMicrotask: Callback<(Callback<() -> Unit>) -> Unit>): HybridListView {
+-      val shell = ListViewShell(AndroidHost.context)
++      val shell = ListViewShell(NitroHost.viewContext())
+       val state = ViewState(shell)
+       return HybridListView(shell, state)
+     }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridMaskedView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridMaskedView.kt
+index ca00e914e34a9f3b6fdeab88ce8a0a3eddd6a914..90e0fe4f9da3b1b49c595b49765f834a012ff42b 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridMaskedView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridMaskedView.kt
+@@ -8,7 +8,7 @@ class HybridMaskedView private constructor(override val nativeState: ViewState)
+ 
+   companion object : HybridMaskedViewSpec.Companion {
+     override fun constructor(): HybridMaskedView {
+-      val view = MaskedViewGroup(AndroidHost.context)
++      val view = MaskedViewGroup(NitroHost.viewContext())
+       val state = ViewState(view)
+       return HybridMaskedView(state)
+     }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScreen.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScreen.kt
+index 1c8d5474ee7f0a232f5989cfe6d3f422b8aacf14..f6fd22045a4ebb50fd0ab359981cc011eaedd3ae 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridScreen.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridScreen.kt
+@@ -2,20 +2,21 @@ package com.margelo.nitro.renderer
+ 
+ import android.provider.Settings
+ 
+-class HybridScreen : HybridScreenSpec() {
++/** The screen of the Activity [host] is shown in. */
++class HybridScreen(private val host: NitroHost) : HybridScreenSpec() {
+   override val size: Size
+     get() {
+-      val content = AndroidHost.activity.findViewById<android.view.View>(android.R.id.content)
++      val content = host.activity.findViewById<android.view.View>(android.R.id.content)
+       val density = content.resources.displayMetrics.density.toDouble()
+       return Size(content.width / density, content.height / density)
+     }
+ 
+   override val displayScale
+-    get() = AndroidHost.activity.resources.displayMetrics.density.toDouble()
++    get() = host.context.resources.displayMetrics.density.toDouble()
+ 
+   override val brightness: Double
+     get() {
+-      val activity = AndroidHost.activity
++      val activity = host.activity
+       val requested = activity.window.attributes.screenBrightness
+       if (requested >= 0) return requested.toDouble()
+       return Settings.System.getInt(activity.contentResolver, Settings.System.SCREEN_BRIGHTNESS) /
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..4f37daa699d6b82161e864b3966d639efd203999 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+@@ -35,7 +35,7 @@ class HybridScrollView private constructor(override val nativeState: ViewState)
+ 
+   companion object : HybridScrollViewSpec.Companion {
+     override fun constructor(): HybridScrollView {
+-      val view = NitroScrollView(AndroidHost.context)
++      val view = NitroScrollView(NitroHost.viewContext())
+       view.clipChildren = false
+       view.clipToPadding = false
+       val state = ViewState(view)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollViewContent.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollViewContent.kt
+index b4ae95940c90579b434f6b087bd345bd79305991..9290c52f9533523b85b4e96e30b3cfa73741ab10 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollViewContent.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollViewContent.kt
+@@ -8,7 +8,7 @@ class HybridScrollViewContent private constructor(override val nativeState: View
+ 
+   companion object : HybridScrollViewContentSpec.Companion {
+     override fun constructor(): HybridScrollViewContent {
+-      val view = NitroViewGroup(AndroidHost.context)
++      val view = NitroViewGroup(NitroHost.viewContext())
+       val state = ViewState(view)
+       return HybridScrollViewContent(state)
+     }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..02249c7697909d9e575302198a80e3021cd4a92c 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
+@@ -161,7 +161,7 @@ private constructor(
+ 
+   companion object : HybridTextInputSpec.Companion {
+     fun create(multiline: Boolean): HybridTextInput {
+-      val editor = NativeTextInputView(AndroidHost.context)
++      val editor = NativeTextInputView(NitroHost.viewContext())
+       editor.setTextColor(Color.BLACK)
+       editor.setHintTextColor(Color.GRAY)
+       editor.textSize = 17f
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
+index 0b230f0fe6b88ff2fae3830f334e3affc6bf7723..24eba47004c12506a55ed66ef31a7683e4bbc0ae 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt
+@@ -9,11 +9,17 @@ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.callAndForget
+ import com.margelo.nitro.core.callOnUI
+ 
+-class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
++class HybridViewController() : HybridViewControllerSpec(), ActivityAttachment {
++  /** Creates a controller shown in [host]; see [attach]. */
++  constructor(host: NitroHost) : this() {
++    attach(host)
++  }
++
+   var fragment = NitroFragment()
+     private set
+ 
+-  private val nativeView = NitroViewGroup(AndroidHost.context)
++  private val nativeView = NitroViewGroup(NitroHost.viewContext())
++  private var boundHost: NitroHost? = null
+   private val keyboard = KeyboardInsets(nativeView)
+   val rootState = ViewState(nativeView)
+   override val view: HybridViewSpec = HybridView(rootState)
+@@ -25,11 +31,39 @@ class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
+   private var modalContainer: FragmentContainerView? = null
+   private var modalBack: OnBackPressedCallback? = null
+ 
++  /**
++   * The host this controller is shown in: the one it was attached to, else the host of the view
++   * its root view is attached under. Null until either exists.
++   */
++  val host: NitroHost?
++    get() = boundHost ?: NitroHost.of(nativeView)
++
++  private fun requireHost(): NitroHost =
++    checkNotNull(host) { "Attach the view controller to a NitroHost before presenting." }
++
++  /**
++   * Shows this controller in [host]. Its root view takes its context, density and Activity from
++   * [host] from now on. When [container] is given, the root starts with the container's size;
++   * after that it follows its own layout. Calling it again moves the controller to another host
++   * or container, for example after a configuration change, and keeps its React tree.
++   */
++  fun attach(host: NitroHost, container: android.view.View? = null) {
++    val previous = boundHost
++    if (previous !== host) {
++      previous?.unregister(this)
++      host.register(this)
++      boundHost = host
++    }
++    (nativeView.context as ViewContext).bind(host, pin = true)
++    rootState.adoptHost()
++    if (container != null && container.width > 0 && container.height > 0) {
++      val density = container.resources.displayMetrics.density.toDouble()
++      val frame = Frame(0.0, 0.0, container.width / density, container.height / density)
++      rootState.setFrame(frame)
++    }
++  }
++
+   init {
+-    AndroidHost.register(this)
+-    val size = AndroidHost.viewportSize
+-    val frame = Frame(0.0, 0.0, size.width, size.height)
+-    rootState.setFrame(frame)
+     fragment.content = nativeView
+     nativeView.addOnLayoutChangeListener {
+       _,
+@@ -130,6 +164,7 @@ class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
+     }
+     other.presenter = this
+     presentation = other
++    other.attach(requireHost())
+     attachPresentation(other, animated) { completion.callOnUI() }
+   }
+ 
+@@ -138,7 +173,7 @@ class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
+     animated: Boolean,
+     completion: () -> Unit,
+   ) {
+-    val activity = AndroidHost.activity
++    val activity = requireHost().activity
+     val host = activity.findViewById<ViewGroup>(android.R.id.content)
+     val container = FragmentContainerView(activity)
+     container.id = android.view.View.generateViewId()
+@@ -193,7 +228,7 @@ class HybridViewController : HybridViewControllerSpec(), ActivityAttachment {
+       presenter = null
+       completion.callOnUI()
+     }
+-    val transaction = AndroidHost.activity.supportFragmentManager.beginTransaction()
++    val transaction = parent.requireHost().activity.supportFragmentManager.beginTransaction()
+     transaction.setReorderingAllowed(true)
+     if (animated) {
+       fragment.onTransitionFinished = complete
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+index af9c2606c0fcecf35d4631ece96585a928b5faf7..9b37efa0851510a9fe561c7519ff4dc0378db263 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -15,7 +15,17 @@ private constructor(
+     if (event == Lifecycle.Event.ON_START) makeKeyAndVisible()
+   }
+ 
+-  override val screen: HybridScreenSpec = HybridScreen()
++  private val host = scene.host
++  override val screen: HybridScreenSpec = HybridScreen(host)
++
++  init {
++    val content = host.activityOrNull?.findViewById<View>(android.R.id.content)
++    controller.attach(host, content)
++  }
++
++  /** The controller whose view fills this window. */
++  val rootViewController: HybridViewController
++    get() = controller
+ 
+   override fun showSplashScreen(resourceName: String) {
+     // Android's launch theme supplies the artwork; the storyboard name is iOS-only.
+@@ -48,14 +58,14 @@ private constructor(
+ 
+   override fun makeKeyAndVisible() {
+     if (controller.fragment.isAdded) return
+-    val activity = AndroidHost.activity
++    val activity = host.activity
+     // Fragments can't change once the Activity has saved its state, so this waits for its next start.
+     if (activity.supportFragmentManager.isStateSaved) {
+       activity.lifecycle.addObserver(showOnStart)
+       return
+     }
+     activity.lifecycle.removeObserver(showOnStart)
+-    val root = AndroidHost.rootContainer
++    val root = host.rootContainer
+     val transaction = activity.supportFragmentManager.beginTransaction()
+     transaction.replace(root.id, controller.fragment)
+     transaction.commitNow()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindowScene.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindowScene.kt
+index 128f6c894b9272ef4e834f60049042bf492b12f0..adea301ce5874513b98d60e7108bb979491e3091 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindowScene.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindowScene.kt
+@@ -1,6 +1,7 @@
+ package com.margelo.nitro.renderer
+ 
+-class HybridWindowScene : HybridWindowSceneSpec() {
++/** The scene of one window, created for the [host] the window is shown in. */
++class HybridWindowScene(val host: NitroHost) : HybridWindowSceneSpec() {
+   val registeredWindows = mutableListOf<HybridWindowSpec>()
+   override val windows
+     get() = registeredWindows.toTypedArray()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroHost.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroHost.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..71c7b0209694d4998524812a90d7f1bc19e64220
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroHost.kt
+@@ -0,0 +1,240 @@
++package com.margelo.nitro.renderer
++
++import android.annotation.SuppressLint
++import android.content.Context
++import android.content.MutableContextWrapper
++import android.os.Handler
++import android.os.Looper
++import android.view.View
++import android.view.ViewGroup
++import androidx.fragment.app.FragmentActivity
++import com.margelo.nitro.core.Promise
++import java.lang.ref.WeakReference
++import java.util.WeakHashMap
++
++interface ActivityAttachment {
++  fun onActivityAttached(activity: FragmentActivity)
++
++  fun onActivityDetached()
++}
++
++/**
++ * A native container that shows NitroUI view controllers: an Activity, a Fragment or a View.
++ *
++ * Several hosts can live in one process and share one Activity. A host outlives Activity
++ * recreation: attach it to each new Activity instance and detach it when that instance is
++ * destroyed. Views and view controllers that belong to a host resolve their Activity, context and
++ * size through it, so they follow it to the new Activity without holding the destroyed one.
++ */
++class NitroHost(context: Context) {
++  private val hostContext: HostContext
++  private var currentActivity: FragmentActivity? = null
++  private var currentRootContainer: ViewGroup? = null
++  private val attachments = WeakHashMap<ActivityAttachment, Unit>()
++
++  /** Incremented on every [attach]; views compare it to catch up on Activity changes they missed. */
++  internal var generation = 0
++    private set
++
++  init {
++    initialize(context)
++    hostContext = HostContext(this, applicationContext)
++  }
++
++  /** The context of this host. Its base is the attached Activity, or the application while detached. */
++  val context: Context
++    get() = hostContext
++
++  /** The attached Activity. */
++  val activity: FragmentActivity
++    get() = checkNotNull(currentActivity) { "The NitroUI host is detached from its Activity." }
++
++  val activityOrNull: FragmentActivity?
++    get() = currentActivity
++
++  val isAttached: Boolean
++    get() = currentActivity != null
++
++  /** The container that shows this host's window in the attached Activity; see [attach]. */
++  internal val rootContainer: ViewGroup
++    get() = checkNotNull(currentRootContainer) { "The NitroUI host has no root container in its Activity." }
++
++  internal val rootContainerOrNull: ViewGroup?
++    get() = currentRootContainer
++
++  /**
++   * Dismisses the keyboard of the attached Activity. Created on the first [dismissKeyboard] and
++   * released once no dismissal is in flight, because its observer view goes into the Activity's
++   * content, which belongs to the app when the host lives in the app's own Activity.
++   */
++  private var keyboardDismissal: KeyboardDismissal? = null
++  private var dismissalsInFlight = 0
++
++  /** Dismisses the keyboard of the attached Activity. Null while detached. */
++  internal fun dismissKeyboard(animated: Boolean, keepFocus: Boolean): Promise<Unit>? {
++    val activity = currentActivity ?: return null
++    val dismissal = keyboardDismissal ?: KeyboardDismissal(activity).also { keyboardDismissal = it }
++    dismissalsInFlight += 1
++    val promise = dismissal.dismiss(animated, keepFocus)
++    // Settles inside the observer's insets callbacks, so its view is removed on a later main-looper turn.
++    val release = { mainHandler.post { releaseKeyboardDismissal(dismissal, settled = true) } }
++    promise.then { release() }.catch { release() }
++    return promise
++  }
++
++  private fun releaseKeyboardDismissal(dismissal: KeyboardDismissal, settled: Boolean) {
++    if (keyboardDismissal !== dismissal) return
++    if (settled) {
++      dismissalsInFlight -= 1
++      if (dismissalsInFlight > 0) return
++    }
++    keyboardDismissal = null
++    dismissalsInFlight = 0
++    dismissal.close()
++  }
++
++  /**
++   * Shows this host in [activity], for example after the previous instance was recreated.
++   * [rootContainer] is the container a window of this host is shown in; pass it when the host
++   * shows a window (see HybridApplication.createWindow), and leave it null when the host places
++   * its view controllers itself.
++   */
++  fun attach(activity: FragmentActivity, rootContainer: ViewGroup? = null) {
++    if (currentActivity === activity) {
++      if (rootContainer != null) currentRootContainer = rootContainer
++      return
++    }
++    keyboardDismissal?.let { releaseKeyboardDismissal(it, settled = false) }
++    currentActivity = activity
++    currentRootContainer = rootContainer
++    hostContext.baseContext = activity
++    generation += 1
++    attachedHosts.removeAll { it.get() == null || it.get() === this }
++    attachedHosts.add(WeakReference(this))
++    val current = copyAttachments()
++    for (attachment in current) attachment.onActivityAttached(activity)
++  }
++
++  /** Releases [activity]. Views keep working on the application context until the next [attach]. */
++  fun detach(activity: FragmentActivity) {
++    if (currentActivity !== activity) return
++    keyboardDismissal?.let { releaseKeyboardDismissal(it, settled = false) }
++    val current = copyAttachments()
++    for (attachment in current) attachment.onActivityDetached()
++    hostContext.baseContext = applicationContext
++    currentRootContainer = null
++    currentActivity = null
++    attachedHosts.removeAll { it.get() == null || it.get() === this }
++  }
++
++  // A for loop skips keys the GC has cleared; toList() can throw NoSuchElementException on them.
++  private fun copyAttachments(): List<ActivityAttachment> =
++    buildList {
++      for (attachment in attachments.keys) add(attachment)
++      for (attachment in anyHostAttachments.keys) add(attachment)
++    }
++
++  /** Notifies [attachment] when this host attaches to or detaches from an Activity. */
++  fun register(attachment: ActivityAttachment) {
++    attachments[attachment] = Unit
++  }
++
++  fun unregister(attachment: ActivityAttachment) {
++    attachments.remove(attachment)
++  }
++
++  /** Forgets every registered attachment, for example when the JavaScript session ends. */
++  fun clearAttachments() {
++    attachments.clear()
++  }
++
++  companion object {
++    @SuppressLint("StaticFieldLeak") // Always the application context.
++    private var application: Context? = null
++    private val attachedHosts = mutableListOf<WeakReference<NitroHost>>()
++    private val anyHostAttachments = WeakHashMap<ActivityAttachment, Unit>()
++    private val mainHandler = Handler(Looper.getMainLooper())
++
++    /** Remembers the application context. Hosts and the runtime call this; repeated calls are no-ops. */
++    fun initialize(context: Context) {
++      if (application == null) application = context.applicationContext
++    }
++
++    /** The application context, for work that does not belong to one host (caches, decoding, fonts). */
++    val applicationContext: Context
++      get() = checkNotNull(application) { "Create a NitroHost or a JSRuntime before using NitroUI views." }
++
++    /**
++     * The most recently attached host that is still attached. Only used as a starting point for
++     * views created before they are attached, and by development tools.
++     */
++    val current: NitroHost?
++      get() {
++        attachedHosts.removeAll { it.get() == null }
++        return attachedHosts.lastOrNull()?.get()
++      }
++
++    /**
++     * The host whose keyboard JavaScript dismisses: the most recently attached host whose Activity
++     * has window focus, else [current].
++     */
++    internal val focused: NitroHost?
++      get() {
++        attachedHosts.removeAll { it.get() == null }
++        val hosts = attachedHosts.mapNotNull { it.get() }
++        return hosts.lastOrNull { it.currentActivity?.hasWindowFocus() == true } ?: hosts.lastOrNull()
++      }
++
++    /**
++     * Returns a new context for one view. It starts on the context of [current] and moves to the
++     * host the view is attached to; see [ViewState].
++     */
++    fun viewContext(): Context = ViewContext(current?.context ?: applicationContext)
++
++    /** The host [view] belongs to: the nearest bound view context in [view] and its parents. */
++    fun of(view: View): NitroHost? {
++      var next: View? = view
++      while (next != null) {
++        val host = hostOf(next.context)
++        if (host != null) return host
++        next = next.parent as? View
++      }
++      return null
++    }
++
++    /** Notifies [attachment] whenever any host attaches or detaches. For process-level tools. */
++    fun registerForAnyHost(attachment: ActivityAttachment) {
++      anyHostAttachments[attachment] = Unit
++    }
++
++    fun clearAnyHostAttachments() {
++      anyHostAttachments.clear()
++    }
++
++    private fun hostOf(context: Context): NitroHost? =
++      when (context) {
++        is HostContext -> context.host
++        is ViewContext -> context.host
++        else -> null
++      }
++  }
++}
++
++private class HostContext(val host: NitroHost, base: Context) : MutableContextWrapper(base)
++
++/** The context of one renderer view. It is bound to a host once the view is attached under it. */
++internal class ViewContext(base: Context) : MutableContextWrapper(base) {
++  var host: NitroHost? = null
++    private set
++
++  /** True for a controller root bound to its host explicitly; it never follows its parent. */
++  var isPinned = false
++    private set
++
++  fun bind(host: NitroHost, pin: Boolean = false) {
++    if (pin) isPinned = true
++    if (this.host === host) return
++    this.host = host
++    baseContext = host.context
++  }
++}
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+index ba7162b0091699dfc424f778fcc7e47239a2dd69..0261eb632ecbae612b5d25e56a9329bd65e61693 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+@@ -36,14 +36,53 @@ class ViewState(
+   var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+   private var gestures: GestureDispatcher? = null
+ 
++  private var host: NitroHost? = null
++  // The host generation this view last saw; the creation host's, until it is attached.
++  private var hostGeneration = NitroHost.current?.generation ?: -1
++
++  init {
++    view.addOnAttachStateChangeListener(
++      object : View.OnAttachStateChangeListener {
++        override fun onViewAttachedToWindow(attached: View) = adoptHost()
++
++        override fun onViewDetachedFromWindow(detached: View) = Unit
++      }
++    )
++  }
++
+   fun bind(owner: HybridViewSpec) {
+-    AndroidHost.register(this)
+     this.owner = owner
+     view.tag = this
+     view.background = background
+   }
+ 
++  /**
++   * Moves this view to the host of its nearest bound ancestor, so its context, density and
++   * Activity notifications follow that host. Runs when the view is attached to a window.
++   */
++  internal fun adoptHost() {
++    val parentView = view.parent as? View
++    val context = view.context as? ViewContext
++    // A controller root is pinned to its host; every other view follows its parent.
++    val pinned = context?.isPinned == true
++    val next =
++      (if (pinned) context?.host else parentView?.let(NitroHost::of) ?: context?.host) ?: return
++    context?.bind(next)
++    val previous = host
++    if (previous !== next) {
++      previous?.unregister(this)
++      next.register(this)
++      host = next
++    }
++    val missed = hostGeneration != next.generation
++    hostGeneration = next.generation
++    val activity = next.activityOrNull
++    if (missed && activity != null) onActivityAttached(activity)
++  }
++
+   override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
++    host?.let { hostGeneration = it.generation }
++    if (::owner.isInitialized) (owner as? ActivityAttachment)?.onActivityAttached(activity)
+     val nextDensity = view.resources.displayMetrics.density
+     if (nextDensity == density) return
+     val ratio = nextDensity / density
+@@ -57,7 +96,9 @@ class ViewState(
+     setFrame(layoutFrame)
+   }
+ 
+-  override fun onActivityDetached() {}
++  override fun onActivityDetached() {
++    if (::owner.isInitialized) (owner as? ActivityAttachment)?.onActivityDetached()
++  }
+ 
+   override val parent
+     get() = parentReference
+diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
+index 3fa6ee82d9054463cb03980cc7e74a47b6dfcc37..e0cfbb09f2ffe394a8b51ea97f5dbaab23ce09ad 100644
+--- a/src/NitroRendererHostConfig.ts
++++ b/src/NitroRendererHostConfig.ts
+@@ -1,3 +1,4 @@
++import * as React from "react";
+ import createReconciler from "react-reconciler";
+ import type {
+   NLNodeRef,
+@@ -33,6 +34,105 @@ const reconcilerViewRegistry = viewRegistry as {
+   >;
+ };
+ 
++type TransitionFinishHandler = (transition: unknown, returnValue: unknown) => void;
++
++// The `react` module's shared internals. `S` runs after each `startTransition`
++// callback; `H` is the hooks dispatcher.
++const reactSharedInternals = (
++  React as unknown as Record<
++    "__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE",
++    { S?: TransitionFinishHandler | null; H?: object | null } | undefined
++  >
++).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
++
++function throwInvalidHookCall(): never {
++  throw new Error(
++    "Invalid hook call. Hooks can only be called inside of the body of a function component.",
++  );
++}
++
++// Every React hook throws outside a render with this dispatcher.
++const outsideRenderDispatcher = Object.freeze(
++  Object.fromEntries(
++    [
++      "readContext", "use", "useCallback", "useContext", "useEffect",
++      "useImperativeHandle", "useLayoutEffect", "useInsertionEffect", "useMemo",
++      "useReducer", "useRef", "useState", "useDebugValue", "useDeferredValue",
++      "useTransition", "useSyncExternalStore", "useId", "useHostTransitionStatus",
++      "useFormState", "useActionState", "useOptimistic", "useMemoCache",
++      "useCacheRefresh", "useEffectEvent",
++    ].map((name) => [name, throwInvalidHookCall]),
++  ),
++);
++
++/**
++ * A reconciler that renders while React has no hooks dispatcher restores its
++ * own outside-render dispatcher when the render ends, so the first root that
++ * renders would stay reachable from the `react` module forever. Give React a
++ * dispatcher that belongs to no root first.
++ */
++function installOutsideRenderDispatcher(): void {
++  if (reactSharedInternals != null && reactSharedInternals.H == null) {
++    reactSharedInternals.H = outsideRenderDispatcher;
++  }
++}
++
++const transitionFinishHandlers = new Set<TransitionFinishHandler>();
++let isTransitionFinishDispatcherInstalled = false;
++
++function installTransitionFinishDispatcher(): void {
++  if (isTransitionFinishDispatcherInstalled || reactSharedInternals == null) {
++    return;
++  }
++  isTransitionFinishDispatcherInstalled = true;
++  const previousHandler = reactSharedInternals.S;
++  reactSharedInternals.S = function onStartTransitionFinish(transition, returnValue) {
++    for (const handler of transitionFinishHandlers) {
++      handler(transition, returnValue);
++    }
++    if (previousHandler != null) {
++      previousHandler(transition, returnValue);
++    }
++  };
++}
++
++/**
++ * Creates a reconciler whose transition handler can be released.
++ *
++ * Each `createReconciler` call sets React's shared transition handler to a new
++ * function that calls the previous one, so every reconciler ever created stays
++ * reachable from the `react` module, with its host config and root views.
++ * One reconciler per root would keep every unmounted root alive. Instead, each
++ * reconciler's handler is taken out of that chain and called from one shared
++ * dispatcher until `release` runs.
++ */
++function createReleasableReconciler(hostConfig: NitroUIReconcilerHostConfig) {
++  installTransitionFinishDispatcher();
++  installOutsideRenderDispatcher();
++  if (reactSharedInternals == null) {
++    return { reconciler: createReconciler(hostConfig), release() {} };
++  }
++  const dispatcher = reactSharedInternals.S;
++  reactSharedInternals.S = null;
++  try {
++    const reconciler = createReconciler(hostConfig);
++    const handler = reactSharedInternals.S;
++    if (handler != null) {
++      transitionFinishHandlers.add(handler);
++    }
++    return {
++      reconciler,
++      release() {
++        if (handler != null) {
++          transitionFinishHandlers.delete(handler);
++        }
++      },
++    };
++  } finally {
++    reactSharedInternals.S = dispatcher;
++  }
++}
++
+ export function createNitroRenderer(rootView: View) {
+   let currentUpdatePriority = DefaultEventPriority;
+ 
+@@ -314,7 +414,7 @@ export function createNitroRenderer(rootView: View) {
+     nitroLayout.NLApplyLayout(node);
+   }
+ 
+-  const reconciler = createReconciler(HostConfig);
++  const { reconciler, release } = createReleasableReconciler(HostConfig);
+   if (__DEV__ === true) {
+     reconciler.injectIntoDevTools();
+   }
+@@ -344,6 +444,11 @@ export function createNitroRenderer(rootView: View) {
+     createPortal: createPortal,
+     flushSync: flushSync,
+     requestPortalLayout: requestPortalLayout,
++    /**
++     * Lets this renderer be garbage collected once its root is unmounted.
++     * Call it once, after unmounting the root. Roots that are never unmounted need not call it.
++     */
++    release: release,
+   };
+ }
+ 
+diff --git a/src/renderRoot.ts b/src/renderRoot.ts
+index 5eed38a13697bde37cb9deafe7f867d62a517e97..42ac032cda2a6379b0251a0635a0a4291a65c836 100644
+--- a/src/renderRoot.ts
++++ b/src/renderRoot.ts
+@@ -6,25 +6,98 @@ import { RootContext } from "./contexts/RootContext";
+ import { RootLayoutContext } from "./contexts/RootLayoutContext";
+ import { RendererContext } from "./contexts/RendererContext";
+ 
++/** Options for {@linkcode renderRoot}. */
++export interface RenderRootOptions {
++  /**
++   * Prefix of the identifiers `useId` generates in this root.
++   * Give each root its own prefix when one runtime renders several roots.
++   * Defaults to `"surface-"`.
++   */
++  identifierPrefix?: string;
++  /**
++   * Called with an error that no error boundary in this root caught.
++   * React has already removed this root's content; other roots keep running.
++   * Defaults to logging the error with `console.error`.
++   */
++  onUncaughtError?: (
++    error: unknown,
++    info: { componentStack?: string },
++  ) => void;
++  /**
++   * Commits the first render before {@linkcode renderRoot} returns: the native
++   * views exist, layout is applied to them, and layout effects have run.
++   * Use it when the host must show the content in the same frame.
++   * Size the controller's view before calling {@linkcode renderRoot}, because
++   * layout uses its frame at that moment.
++   * Defaults to `false`: the first render is committed in a later task.
++   */
++  syncFirstRender?: boolean;
++}
++
++/** Options for {@linkcode RootHandle.render}. */
++export interface RootRenderOptions {
++  /**
++   * Commits this render before {@linkcode RootHandle.render} returns.
++   * Called while this root is already rendering, React commits right afterwards.
++   * Defaults to `false`.
++   */
++  sync?: boolean;
++}
++
++/** Controls a root created by {@linkcode renderRoot}. */
++export interface RootHandle {
++  /**
++   * Renders a new element in this root, keeping component state where React can.
++   * Does nothing after {@linkcode RootHandle.unmount}.
++   */
++  render(reactElement: React.ReactElement, options?: RootRenderOptions): void;
++  /**
++   * Removes this root's content and its native views, and stops observing the
++   * controller's size. The content is gone when it returns, unless it is called
++   * while React renders or commits; then React removes it right afterwards.
++   * Calling it again does nothing.
++   */
++  unmount(): void;
++}
++
++/**
++ * Renders a React element into a view controller's view.
++ * Each call creates an independent root, so one runtime can render several.
++ * @returns A handle that re-renders or unmounts this root.
++ * @example
++ * const root = renderRoot(<App />, controller)
++ * root.render(<App user={user} />)
++ * root.unmount()
++ */
+ export function renderRoot(
+   reactElement: React.ReactElement,
+   rootViewController: ViewController,
+-) {
++  options?: RenderRootOptions,
++): RootHandle {
+   const reactRootView: ReactRoot = {
+     rootView: rootViewController.view,
+   };
+   const renderer = createNitroRenderer(reactRootView.rootView);
+   const NitroUIRenderer = renderer.reconciler;
+-  rootViewController.addOnSizeChangedListener(renderer.requestLayout);
++  const sizeSubscription = rootViewController.addOnSizeChangedListener(
++    renderer.requestLayout,
++  );
++  const handleUncaughtError = options?.onUncaughtError;
+   const reactContainer = NitroUIRenderer.createContainer(
+     reactRootView,
+     1, // tag
+     null, //hydrationCallbacks
+     false, //isStrictMode
+     false, // concurrentUpdatesByDefaultOverride
+-    "surface-", // identifierPrefix,
++    options?.identifierPrefix ?? "surface-", // identifierPrefix,
+     function onUncaughtError(error, info) {
+-      console.error("NitroUI Renderer Error:", error, info);
++      if (handleUncaughtError === undefined) {
++        console.error("NitroUI Renderer Error:", error, info);
++        return;
++      }
++      handleUncaughtError(error, {
++        componentStack: info.componentStack ?? undefined,
++      });
+     },
+     function onCaughtError(error, info) {
+       console.error("NitroUI Renderer Caught Error:", error, info);
+@@ -40,20 +113,63 @@ export function renderRoot(
+     null, // transitionCallbacks
+   );
+ 
+-  const layoutElement = createElement(
+-    RootLayoutContext.Provider,
+-    { value: renderer.requestLayout },
+-    reactElement,
+-  );
+-  const contextElement = createElement(
+-    RootContext.Provider,
+-    { value: rootViewController },
+-    layoutElement,
+-  );
+-  const rootElement = createElement(
+-    RendererContext.Provider,
+-    { value: renderer },
+-    contextElement,
+-  );
+-  NitroUIRenderer.updateContainer(rootElement, reactContainer);
++  function createRootElement(element: React.ReactElement) {
++    const layoutElement = createElement(
++      RootLayoutContext.Provider,
++      { value: renderer.requestLayout },
++      element,
++    );
++    const contextElement = createElement(
++      RootContext.Provider,
++      { value: rootViewController },
++      layoutElement,
++    );
++    return createElement(
++      RendererContext.Provider,
++      { value: renderer },
++      contextElement,
++    );
++  }
++
++  function update(element: React.ReactElement, sync: boolean | undefined) {
++    if (sync === true) {
++      // Like react-dom's flushSync(() => root.render(element)). When React is
++      // already rendering or committing, flushSyncWork does nothing and React
++      // commits right afterwards.
++      NitroUIRenderer.updateContainerSync(
++        createRootElement(element),
++        reactContainer,
++      );
++      NitroUIRenderer.flushSyncWork();
++      return;
++    }
++    NitroUIRenderer.updateContainer(
++      createRootElement(element),
++      reactContainer,
++    );
++  }
++
++  update(reactElement, options?.syncFirstRender);
++
++  let isUnmounted = false;
++  return {
++    render(element, renderOptions) {
++      if (isUnmounted) {
++        return;
++      }
++      update(element, renderOptions?.sync);
++    },
++    unmount() {
++      if (isUnmounted) {
++        return;
++      }
++      isUnmounted = true;
++      sizeSubscription.remove();
++      // Like react-dom's root.unmount(). When React is already rendering or
++      // committing, flushSyncWork does nothing and React unmounts right after.
++      NitroUIRenderer.updateContainerSync(null, reactContainer);
++      NitroUIRenderer.flushSyncWork();
++      renderer.release();
++    },
++  };
+ }

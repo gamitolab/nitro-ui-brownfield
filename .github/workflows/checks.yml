@@ -1,0 +1,137 @@
+name: Checks
+
+# JS tests and typecheck per package, plus the local registry tests and the pack audit.
+# Every path, package name and version comes from ci-config.json (loaded by ci-config.py).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config:
+    name: Read CI config
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      packages: ${{ steps.read.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: read
+        name: Read package list
+        run: echo "packages=$(python3 -I .github/workflows/ci-config.py packages)" >> "$GITHUB_OUTPUT"
+
+  js:
+    name: JS (${{ matrix.id }})
+    needs: config
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.config.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ env.BUN_VERSION }}-
+
+      # Install scripts stay off: the JS job needs no native preparation. Bun applies the Nitro UI patches here: the
+      # root package.json declares them (patchedDependencies).
+      - name: Install
+        working-directory: ${{ env.JS_INSTALL_DIR }}
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Check the Nitro UI patches
+        working-directory: ${{ env.JS_INSTALL_DIR }}
+        run: |
+          read -ra command <<< "$PATCH_COMMAND"
+          "${command[@]}"
+
+      - name: Test
+        working-directory: ${{ matrix.dir }}
+        run: bun run "$TEST_SCRIPT"
+
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        working-directory: ${{ matrix.dir }}
+        run: bun run "$TYPECHECK_SCRIPT"
+
+  packaging:
+    name: Registry tests and pack audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # The local registry runs Verdaccio on Node and publishes with npm.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-packaging-${{ runner.os }}-${{ env.BUN_VERSION }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: bun-packaging-${{ runner.os }}-${{ env.BUN_VERSION }}-
+
+      - name: Local registry tests
+        working-directory: ${{ env.REGISTRY_TOOL_DIR }}
+        run: |
+          bun install --frozen-lockfile
+          bun test
+
+      # The pack audit requires compiled output (--require-compiled), so each publishable package is built first,
+      # after the workspace install (the library builds against the patched Nitro UI packages Bun installs here).
+      - name: Install
+        working-directory: ${{ env.JS_INSTALL_DIR }}
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build the publishable packages
+        run: |
+          mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
+          for dir in "${packages[@]}"; do (cd "$dir" && bun run build); done
+
+      - name: Pack audit of the publishable packages
+        if: ${{ !cancelled() }}
+        working-directory: ${{ env.REGISTRY_TOOL_DIR }}
+        run: |
+          mapfile -t packages < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" publishable)
+          dirs=()
+          for dir in "${packages[@]}"; do dirs+=("$GITHUB_WORKSPACE/$dir"); done
+          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin

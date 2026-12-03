@@ -1,0 +1,9 @@
+# actionlint configuration. actionlint reads this file from .github/ by default.
+#
+# app.yml's iOS job runs on `xcode-27`, a GitHub-hosted macOS image label (actions/runner-images). actionlint's
+# built-in list of GitHub-hosted labels does not know it yet, and `self-hosted-runner.labels` is the only setting that
+# declares an extra label, so the label is listed there. This repository uses no self-hosted runner: every job runs on
+# a GitHub-hosted image, which is why app.yml can run on pull requests from forks.
+self-hosted-runner:
+  labels:
+    - xcode-27

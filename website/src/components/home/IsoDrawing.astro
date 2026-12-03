@@ -1,0 +1,68 @@
+---
+// The isometric drawing of the home hero: the existing app is the plot, and the three parts of one
+// artifact (engine, content, facade) are stacked on it. Decorative tiles, one accessible label.
+---
+
+<div
+  class="nuib-iso-box"
+  role="img"
+  aria-label="Isometric drawing: an engine tile, a content tile and a facade tile stacked on the plot of an existing app, labelled one artifact per platform"
+>
+  <div class="nuib-iso" aria-hidden="true">
+    <div class="nuib-tile nuib-host nuib-plot">your app</div>
+    <div class="nuib-tile nuib-rt" style="--o: 38px">engine</div>
+    <div class="nuib-tile nuib-react" style="--o: 76px">content</div>
+    <div class="nuib-tile nuib-lib" style="--o: 114px">facade</div>
+  </div>
+  <span class="nuib-iso-note" aria-hidden="true">one artifact per platform</span>
+</div>
+
+<style>
+  .nuib-iso-box {
+    flex: 1 1 380px;
+    min-width: 0;
+    height: 360px;
+    position: relative;
+    overflow: hidden;
+    border: 1px dashed var(--nuib-line);
+    border-radius: 4px;
+    background: var(--nuib-paper);
+  }
+  .nuib-iso {
+    position: absolute;
+    left: 50%;
+    top: 196px;
+    width: 0;
+    height: 0;
+    transform: rotateX(55deg) rotateZ(-45deg);
+  }
+  .nuib-tile {
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    left: -75px;
+    top: -75px;
+    border-radius: 10px;
+    border: 1px solid var(--c);
+    background: var(--f);
+    box-shadow: -12px 12px 0 var(--d);
+    display: flex;
+    align-items: flex-end;
+    padding: 8px 10px;
+    font: 600 15px var(--nuib-display);
+    color: var(--d);
+    transform: translate(var(--o, 0px), calc(-1 * var(--o, 0px)));
+  }
+  .nuib-plot { width: 216px; height: 216px; left: -108px; top: -108px; }
+  .nuib-iso-note {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    font: 400 12px var(--sl-font-mono);
+    color: var(--sl-color-gray-3);
+  }
+  @media (max-width: 30rem) {
+    .nuib-iso-box { height: 300px; }
+    .nuib-iso { top: 168px; transform: rotateX(55deg) rotateZ(-45deg) scale(0.8); }
+  }
+</style>

@@ -1,0 +1,4 @@
+# Kotlin compiler cache the packaging Gradle build leaves after nuib package.
+android/packaging/.kotlin/
+# The repository's NOTICE, copied in by scripts/build.ts for the tarball.
+/NOTICE

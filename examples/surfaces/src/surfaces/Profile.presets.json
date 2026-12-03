@@ -1,0 +1,7 @@
+{
+  "presets": [
+    { "name": "Ada", "props": { "userName": "Ada" } },
+    { "name": "Long name", "props": { "userName": "Maximiliana Wolfeschlegelsteinhausen" } },
+    { "name": "Empty name", "props": { "userName": "" } }
+  ]
+}

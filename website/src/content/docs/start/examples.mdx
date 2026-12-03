@@ -1,0 +1,79 @@
+---
+title: Examples
+description: The example projects in the repository, what each one shows, which platform it runs on and how to run it.
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import { EXAMPLE_APPS as APPS } from '../../../data/versions';
+
+The repository has three example projects under <code>examples/</code>: two existing native apps, one for each platform, and the React project they both use. They are the best way to see a complete project before you write your own.
+
+| Project | Platform | What it is |
+| --- | --- | --- |
+| <code>{APPS.surfaces}</code> | React | The React project. It declares two surfaces and is packaged into one binary for each platform. |
+| <code>{APPS.ios}</code> | iOS | An existing UIKit app with a native list. It consumes the packaged Swift package `HostUI`. |
+| <code>{APPS.android}</code> | Android | An existing app built with Views and Fragments. It consumes the packaged AAR as one Maven dependency. |
+
+The native apps contain no JavaScript, no `package.json` and no Bun step. They only depend on the packaged artifact, which is what a native team would have.
+
+## The surfaces
+
+<code>{APPS.surfaces}</code> declares two surfaces in `src/surfaces.tsx`. The type of each surface's props is its contract with native code, and the packaging step generates the native factories from it.
+
+| Surface | Props | What it shows |
+| --- | --- | --- |
+| `Profile` | `userName: string` | A full-screen surface pushed on the app's own navigation stack. |
+| `Counter` | `count: number` | A block embedded in a native screen. A native stepper or buttons change its props while it is on screen. |
+
+On screen, "Full-screen React surface" shows "Profile of Ada", and "Embedded React block" shows a green block "Native count: 0" that follows the native control.
+
+## Run an example
+
+Both apps need the React project packaged first. The steps below are for a clone of the repository, where the two Nitro UI Brownfield packages are built from source. Start at the repository root.
+
+<Code lang="sh" code={`bun install
+bun run --cwd packages/nitro-ui-brownfield-cli build   # builds the nuib command
+bun install                                            # links nuib now that it exists
+cd ${APPS.surfaces}
+./node_modules/.bin/nuib patches install --app ../..   # applies the Nitro UI patches
+cd ../.. && bun run build && cd ${APPS.surfaces}       # builds the library against the patched Nitro UI
+bun run nitro:prepare
+bun run package --platform ios                         # or --platform android`} />
+
+The first packaging run compiles the engine and takes several minutes. It writes the iOS package to <code>{APPS.surfaces}/.nuib/out/ios/HostUI</code> and the Android Maven repository to <code>{APPS.surfaces}/.nuib/out/android/maven</code>. Then build the native app.
+
+### iOS
+
+You need a Mac with Apple silicon, Xcode and Bun. Open <code>{APPS.ios}/ios/HostIOSBinary.xcodeproj</code> in Xcode, pick the `HostIOSBinary` scheme and an arm64 iPhone simulator, and run. From the command line, with the name of a simulator you have:
+
+<Code lang="sh" code={`cd ${APPS.ios}
+SIMULATOR="iPhone 17"
+xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \\
+  -destination "platform=iOS Simulator,name=$SIMULATOR" -derivedDataPath build/dd ARCHS=arm64 build
+xcrun simctl boot "$SIMULATOR" 2>/dev/null || true
+xcrun simctl install "$SIMULATOR" build/dd/Build/Products/Debug-iphonesimulator/HostIOSBinary.app
+xcrun simctl launch "$SIMULATOR" dev.nitroui.brownfield.example.ios`} />
+
+### Android
+
+You need Bun, JDK 17, the Android SDK and an arm64-v8a emulator or device. [Requirements](/start/requirements/) lists every version. Build and install the app with its Gradle wrapper, then launch it.
+
+<Code lang="sh" code={`cd ${APPS.android}/android
+./gradlew :app:installDebug
+adb shell am start -n dev.nitroui.brownfield.example.android/com.example.hostandroid.MainActivity`} />
+
+You can also open <code>{APPS.android}/android</code> in Android Studio and run the `app` configuration.
+
+## Develop the React side
+
+From <code>{APPS.surfaces}</code>, the development loop packages the development variant, points the native app at it, builds and launches the app, and starts the dev server. Save a file in `src` and the change appears.
+
+<Code lang="sh" code={`cd ${APPS.surfaces}
+bun run dev ios        # on the booted simulator
+bun run dev android    # on the running emulator`} />
+
+Press `q` to end it. The app then points back at the release package. See [Run and develop](/react/develop/) for the options.
+
+<Aside type="note" title="Packaging is the only link">
+The native apps never change for development: only the linked artifact does. The `brownfield` key in the `package.json` of <code>{APPS.surfaces}</code> names the packaged module `HostUI` and the two native apps for the development loop.
+</Aside>

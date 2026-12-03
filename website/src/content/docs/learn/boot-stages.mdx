@@ -1,0 +1,25 @@
+---
+title: Boot in stages
+description: Starting the JavaScript runtime takes four stages, and the boot policy decides when your app pays for the first three.
+---
+
+import BootStages from '../../../components/boards/BootStages.astro';
+
+Starting the JavaScript runtime is work on the main thread. It happens in four stages, and your app chooses when to pay for the first three. Watch the same launch under each boot policy.
+
+<BootStages />
+
+## The four stages
+
+1. **`createHermes`** creates the JavaScript runtime.
+2. **`prepareBytecode`** checks the bundle exists and prepares it. On Android this stage is merged into the next one.
+3. **`evaluate`** runs the framework and your React project. Surfaces register here.
+4. **`mount`** renders one surface into its native container, until React has rendered it for the first time.
+
+The board compares `.lazy` and `.eager`. A third policy, `.idle`, exists and today behaves exactly as `.lazy` (see [`BootPolicy`](/reference/native-api/#bootpolicy)).
+
+## Next
+
+- Previous board: [the life of a surface](/learn/surface-lifecycle/)
+- Do it: [start the runtime in the quickstart](/native/quickstart/)
+- Next board: [from a React project to one native dependency](/learn/delivery/)

@@ -1,0 +1,9 @@
+{
+  "name": "ExampleSurfaces",
+  "ios": {
+    "project": "../ios/ios/HostIOSBinary.xcodeproj"
+  },
+  "android": {
+    "project": "../android/android"
+  }
+}

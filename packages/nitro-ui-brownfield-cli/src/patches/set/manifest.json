@@ -1,0 +1,255 @@
+{
+  "schema": "nuib.nitro-ui-patches/1",
+  "label": "Nitro UI 0.3.0",
+  "patches": [
+    {
+      "name": "nitro-ui-bundler",
+      "version": "0.3.0",
+      "file": "nitro-ui-bundler@0.3.0.patch",
+      "sha256": "a4a3901d262f9efcd8ce7202069c9b463ca30c8f06f3cfcc589af510712f5490",
+      "tarball": {
+        "sha256": "a4a9b00b2e3266f9d568578fcf61952412a3430765407ab7c0681c91fe1de59e",
+        "sha1": "373ddca44ccb437d7b37247aefdce846f77b7ccd",
+        "integrity": "sha512-8gi7sUu2tE4OlgR5IkCETgT30840wEKJ1qnNQV6w+POc3TDrKtGQQADhUNShnObu4gqtxOsISceTQoKVdBCo5w=="
+      },
+      "files": {
+        "src/client/globals.d.ts": {
+          "before": "792b9a153433b9e895887f45f21bceca45c127d9b097357c900b7450f9826002",
+          "after": "d4f236a12bf080013f49fa82d8b44ff6a2e9a21fef488381b2f18338204943ea"
+        },
+        "src/client/index.ts": {
+          "before": "5ec26353f02c85fa778ce75f7e3f00410a0e3b6327acf41b2f9e7a48e8445ae4",
+          "after": "21d1685517813fecf8594f43fc764ca4c7a00a19a74ee875cbf4e4959acbb3d3"
+        },
+        "src/client/socketURL.ts": {
+          "before": null,
+          "after": "00a8e46e40954b4184f00faaff24086535078038625c5a30873f987da22c113e"
+        },
+        "src/clients.ts": {
+          "before": null,
+          "after": "363d3cb834db483be53e36b478a2080568f607a5373a187c7aabf9588800559c"
+        },
+        "src/dev.ts": {
+          "before": "9db98a24b8f5740813bafab5f90331417ea7298c2eb795ae9c8e639edd4396d5",
+          "after": "73a39b570af1b0d776261e48a35d58ade071281e54f1a4da6e0ec3d6da36ab97"
+        },
+        "src/terminal.ts": {
+          "before": "29268b6f2fca075e132cf4dc0c4f57f4cb8d60ece5692045d9e7ed2027d7a675",
+          "after": "04045a5224f17e493c278765d8569388227ebd5dc75d1a8fdd7d50f13b364ec7"
+        }
+      }
+    },
+    {
+      "name": "nitro-ui-dev",
+      "version": "0.3.0",
+      "file": "nitro-ui-dev@0.3.0.patch",
+      "sha256": "18f758bae763875b628fc1925a29e6939e51d2c095883e4cb2949516823ca7d4",
+      "tarball": {
+        "sha256": "6319186241ae492c593861c826baa38eac2185edcb60f3ebe486ea13af2af118",
+        "sha1": "502aff134fafce5e12c22123a06140124e6a559d",
+        "integrity": "sha512-3v9IN/LWSaH8tEHW6t8ZCEQ0s60fK4UJ8AAOral8qlKy5QQGOtgKg8ttpiCwZgCokkJe8HHoZij8mYvTzmYfVw=="
+      },
+      "files": {
+        "android/src/main/java/com/margelo/nitro/dev/DevActivity.kt": {
+          "before": null,
+          "after": "21f3692ba46d6c3e11c16a33e346e24cb72be8cac16bb0765680faad83e7a16b"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/DevMenu.kt": {
+          "before": "80a388f191cb320aaf3655ea10afb700ad3221888a8cb497895c7a1be2c786dd",
+          "after": "e3406d8017f764e7859ff874e0875de2b4349a5e89e8ec1b7a093ac29866accf"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/DevSheet.kt": {
+          "before": "0ba9367c8860da5f1df779f91a70bb0d68259f569b05a0deae638e313306cc76",
+          "after": "9a41d2c1cc74dcbd6b2f60bffc503f4817c0aa7b9fb018c4938696b4c2f7dfca"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/ErrorSheet.kt": {
+          "before": "d949ce444b2981cff7426f1999527c46c9213ed9a2400c3725fb16c2963659b7",
+          "after": "fa56b1339450d0e58fbc870614bb86673e316dcce29c67035256fc2ebb8426b4"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/Launcher.kt": {
+          "before": "8d5dd97eeb18e1750175391cccd008684236b2fc8e150a1decd2dd63962eb290",
+          "after": "35eade02d5b91381973e75cfee76ab58821fc9d086fc88551788cfac08e3f442"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt": {
+          "before": "a290c960863b22dea65e524f63bf8b33dfb5a7a7a599f69dfd6363db5e6b779c",
+          "after": "7f055b599c6a1d91755d5265c57e45f3512ef24ff34c4d6159d656732afbafb2"
+        },
+        "android/src/main/java/com/margelo/nitro/dev/Toast.kt": {
+          "before": "507f6f112083df991be563b5a081d937fbcc033371175665d3c2db0f59372697",
+          "after": "ef89edec129f56b4269ede590f51464a0cc3f718c9b0b98c501c9e15102d6b3e"
+        }
+      }
+    },
+    {
+      "name": "nitro-ui-navigation",
+      "version": "0.3.0",
+      "file": "nitro-ui-navigation@0.3.0.patch",
+      "sha256": "9dc031153ee97b1398d7b346cfbf7797c8beda34b0713953020bba81b10dc1be",
+      "tarball": {
+        "sha256": "2b70bd52f1c0f7710ba941f960d7dbc922131ea0a701f91de65e35157c2f930c",
+        "sha1": "fae1f4e2590ff5e7b057c1ae1a98108b4e4a9d7c",
+        "integrity": "sha512-wjkcXmkAecBx1LOyeLH82gJZmYc0T5W7mdLNk+veW+cHmPaTtlX9xBCAF32vvopdc+Wb+spiWR3s3gfibe+HYg=="
+      },
+      "files": {
+        "android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt": {
+          "before": "d1e7d7f2915e94d652cab471e971a78b59f576b6680e3b6b1cc5c56455102cac",
+          "after": "3a7aaabffb2a5b69f60febe0b3b301d727b3144b715f3a9b3bc07d006db226e4"
+        },
+        "android/src/main/java/com/margelo/nitro/navigation/HybridNavigationSharedElement.kt": {
+          "before": "6729e6da75fe92d899bac66a7979cb7a0d042f1417e16ee706f3bcf6364dc82b",
+          "after": "cd8baa0ed62e16d549b76efedcd37904038023d978f78a7d7c179081816d7c63"
+        },
+        "android/src/main/java/com/margelo/nitro/navigation/HybridNavigationSplit.kt": {
+          "before": "c474e02729a07997b25972d0f4a62194dfcf8622277c14655ce43c9fc21f42b5",
+          "after": "45f8990912d50ef5c9de1601cbc65562702364a8869837bf358d34e73e294382"
+        },
+        "android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt": {
+          "before": "db9bd402347b17188a974a7b7bc0012d1f2654952a263f5cad711dca7f3d6f49",
+          "after": "92f736b91dec50c1064844c67e490f6bc5ae889945426c3da863f21360ea922f"
+        },
+        "android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt": {
+          "before": "ffbce48f42ee2167786862c4b66faa57b08edd0c2fa69a34eb430233aa2977b7",
+          "after": "891d7c40f8f7fccf334bbf030d7e01709fed84aad9e1e2292250d26ee6bab743"
+        }
+      }
+    },
+    {
+      "name": "nitro-ui-renderer",
+      "version": "0.3.0",
+      "file": "nitro-ui-renderer@0.3.0.patch",
+      "sha256": "787bc1e53b113bd08a1e0a20fdabd2091b25bf6eb7309817222cf72115d77957",
+      "tarball": {
+        "sha256": "9ba07ffecbf9cba5334f084d1a87fe866d8929a87c0a3c08d55c0428a865c206",
+        "sha1": "0d992c2f25a7588f91b9c721d0846c580c891808",
+        "integrity": "sha512-12FmDUAehxJqRpDS/GedThOEi7bPbEHWjJ6Lt/BpFXnBPid69xrjPyf04W1c1FohUvnYdCoKHaNsvdF3Comvjg=="
+      },
+      "files": {
+        "android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt": {
+          "before": "6e3c972b3a808f0cccd1677caddd92d4173ce95d6757af5bc6d082bcf8a9e858",
+          "after": "f13bf3bfa24dfd72698b959e55d7e30f8ed7a54488b61ce9ff80b9e62b617c55"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt": {
+          "before": "6c233b8e74e9236835cea3e06ec74db0c66344cf522e26ab859878f8874dacd9",
+          "after": "73f0aac39e1ebd1e3f1c3ffb3a23373ac9588df8baa6b3428884bdf322ea419c"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridAppearance.kt": {
+          "before": "b354334b00fc8125e56daa9947d31466bb12184dadab1ad5f5b72af0a1f5d3d1",
+          "after": "ca02cb4f17aeecc3657953116cf6207d6a4ee6d67c6ac7e80f9fb9b2412580a3"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridApplication.kt": {
+          "before": "846bcab9296e844f6679096c7c1da8741bef8f67f33c8ec2cfa933327ce41770",
+          "after": "2af4c39e019ea05c312253c7762c7371d07f3ec4d778de4c1fd393498f00eee1"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridImage.kt": {
+          "before": "2c61edcd74df4c07a08b7373502bec1a9eb1d99138ad8b6a38f11998d1f5791b",
+          "after": "e65428a156ba6a354e0b565639574e59e5053a1d35d0a0aed8bfaca4483c06de"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridImageFactory.kt": {
+          "before": "2b5560c01175ea6ba3e1a62cfa4c04137263b7f2c8706149a54f2fc8d86da70c",
+          "after": "91f3141e3b6c553c284a1263091dc0bc05d5d4943fcee163c08b64bcbcdaa100"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt": {
+          "before": "455870aa5f786931302b60170b09f0c8366e61d92c1c3d685e572b01cc3e04d3",
+          "after": "fb73a1e57cc7034f554911865085a37b7af6d6e272f8912d51b23155ffc823e3"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridImageView.kt": {
+          "before": "dbd0ef95eeec79e44d65fcb90b69802290b39e6ec5d7ad0e7f389643d7f3469e",
+          "after": "fae36f4458dba8f1546a37237f3f7305c6667418c8a84b545cb69ecb4e5e303b"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridKeyboard.kt": {
+          "before": "4f1e89ba547bab23adecfb18ec4e268b5c5e62cc4f11da0aea10744cfef3ccb3",
+          "after": "427ea33e0f7bbd9749fd8a899fa760b6108f146e358116d7722a6a7405ec0b58"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt": {
+          "before": "13517d30f5a1299736972525a838157cd6b14876493b3b10e57dddf53d333cdb",
+          "after": "15abafde2301e6a30be442f16df4a38d9e7cf574699bf0e5e7e8924bd5cea39c"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt": {
+          "before": "c11c5d7d1b8328066b797d90a97e2175441cb6e2918994afc543d745a9d6196a",
+          "after": "f44a4a85c6d4984d7e5ed90aea0e95c938bc376960c1df8f669a10527f4c8cbb"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridMaskedView.kt": {
+          "before": "482eeae34fd13c5f5d83623f4fbb3eb193b5004be94e99315494285486d9f2ba",
+          "after": "385bb428fc1a6f70df45f8d609d056fead622d147ef04828149773e9c1709530"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridScreen.kt": {
+          "before": "535ec8e9ab1bce0c0d8d6ea183dc74675c3ae1b4208a868d9ecfc54013c2c969",
+          "after": "d50af85d303b059ed98f8d6e6fcabd3ae4a677516561d2ffc674e2822589057b"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt": {
+          "before": "69a8c6769473538da28702e843e77628c495309cc825250131013d9f8ca43501",
+          "after": "6f42898625cfbd12b512d2d606759eb20276f37c66194aee8dd364f329eabc74"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridScrollViewContent.kt": {
+          "before": "4835b83c7ab73993c691d4c68c6d693016e2897ba82bfab275d3ea003b39f55c",
+          "after": "d298301597bd08cf1db1c4238ff9a62291ca98b52e3852b2330fd7629b9bf796"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt": {
+          "before": "0f3e71c319a1a27299f4bce7b3f52cf9fe455051048cce46dcbd018f80098109",
+          "after": "50ea5e900d176b76e057afd4d23b4f9023848e2d40647f6cd579ac3374260e11"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridViewController.kt": {
+          "before": "d5247666c0dd2ce97f2f139dcef7c05ccf5592f5a670e19c4ad08cf43c42ea61",
+          "after": "67a2b6279852ca302b0ae9df798184dcf09c3ccf3c0cc0a00f289c3d5bf08238"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt": {
+          "before": "a7e7caa4769435f720ea9e3d0b82f73ffe06713e13043261362c2831a0cca4a9",
+          "after": "4b2ce6545b1eafc8197dfbc8e155658289f30974ca5cd12d46d987cd2d4634cf"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/HybridWindowScene.kt": {
+          "before": "85e6a341356b14b84e9e9d96849cae16f45367ad8d5b83df11dbcd6c5f1cb5e5",
+          "after": "f82014ec1c6af49b967ebed9680bd72b943b232a4c388860d96c72fa427441d3"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/NitroHost.kt": {
+          "before": null,
+          "after": "1e490fac4af5194d05e905246d5b0a5d25a5a50649304752de66b15455074aec"
+        },
+        "android/src/main/java/com/margelo/nitro/renderer/ViewState.kt": {
+          "before": "b5444142f5afb211bb9f7252f4a17996e331064a37a8eba3f8ab59e751c68f04",
+          "after": "1483bebe8a91b663a9e7616e0c41f3aff1db0b695a240e3a89fd12314482d5ef"
+        },
+        "src/NitroRendererHostConfig.ts": {
+          "before": "3a001ceb902f18e3740b96bbabc9881227cb4fd31c0ad29726b37c0bdcacfbf8",
+          "after": "c9ad4936111c0c5fd993c0f33f715b71cda70a2c73553fac1d10526cf3aa4be3"
+        },
+        "src/renderRoot.ts": {
+          "before": "605878c396c893f2f5171ac06379154e4dc0f12f2488b62756baad66518e0dfb",
+          "after": "ef7047ac39338ed40d0d49c9ba47492d168c965f74a16990010e69bb29505362"
+        }
+      }
+    },
+    {
+      "name": "nitro-ui-runtime",
+      "version": "0.3.0",
+      "file": "nitro-ui-runtime@0.3.0.patch",
+      "sha256": "64aae67fcd785cf9aeb1be76baebd34cd7d74c89c254f8870f275f7a8a55f4d3",
+      "tarball": {
+        "sha256": "7361000d58457bdeeacf752ad1d96901d620877db9bb976b446fd068baf313e4",
+        "sha1": "1173c4197be52d072ef55f3c70f6d310ff55ba79",
+        "integrity": "sha512-+Sz0dsM21m+blTlVXQ9ccrFWt8S67CLLhcgXs6DXPlsLR+I+eFSukKx4UpmCXRKUctrfMdDXbRsOhwkaFROPvA=="
+      },
+      "files": {
+        "android/src/debug/java/com/margelo/nitroui/runtime/DevServerStart.kt": {
+          "before": "fbf3f58dee39790bc091752f8a18be912ec00f269184da0007c2bde494839410",
+          "after": "11287d2ef308e14cd38c6c4e7cb8bd69ce11534061aad6de9911f19521200e14"
+        },
+        "android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt": {
+          "before": "e5e8ce9fb9c97d0d3e9fed727d73d8fcae90ce0804f28cab83d733e02ce60ae5",
+          "after": "bb47ce87679d50b32bd584f4611a11a522cbf70f0b0850ee013eb08de16a4c72"
+        },
+        "android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt": {
+          "before": "dff35de501ef0d8001e8e7a9f9565d4eb94a175f90cb3cb631a404d644fdc891",
+          "after": "ec3cfadac50ee86560c8b72895a58cd41753b89aff7bf54a1f333a7b9228ae24"
+        },
+        "android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt": {
+          "before": "eeba8b02d2bb3954e1406491c91fa5de9ff61b9308cbbd3f60154fa0223b9abd",
+          "after": "d88651d69a894d5b9ad3cc1bc89fc5fea20c8eb00e54f00b80086e5c29bb0fe1"
+        },
+        "android/src/test/java/com/margelo/nitro/navigation/PredictiveBackTest.kt": {
+          "before": "025abcf2d6ac7286816995ac4c4aec4656542559997c6283e1bebd4f4066e089",
+          "after": "eff94cc7f1e90de75701a180c19757cb54fe3033969abc13ca8cfb7bee3c82fd"
+        }
+      }
+    }
+  ]
+}

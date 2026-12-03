@@ -1,0 +1,21 @@
+# Classes of the library that may mention engine types in their JVM-visible signatures, one per line:
+# <fully qualified class> <reason>. An entry covers the class and its nested classes.
+# Everything here is hidden from Kotlin callers (`internal`) or from lint-checked Java and Kotlin
+# callers (`@RestrictTo(LIBRARY)`), but stays public in bytecode.
+
+# Nitrogen output for the SurfaceRegistry spec (nitrogen/generated/android/kotlin). Generated as
+# public and not editable; the engine binds them by class name through JNI (registerNatives,
+# HybridClassRegistry). Package-level @RestrictTo(LIBRARY) in package-info.java.
+com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec generated spec base class, JNI-bound
+com.margelo.nitro.brownfield.SurfaceMountRequest generated struct, built by the engine through JNI
+com.margelo.nitro.brownfield.SurfaceFailureReport generated struct, built by the engine through JNI
+com.margelo.nitro.brownfield.SurfaceFailureCause generated enum, read by the engine through JNI
+com.margelo.nitro.brownfield.Callback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ generated callback, JNI-bound
+com.margelo.nitro.brownfield.Callback_void_std__string generated callback, JNI-bound
+com.margelo.nitro.brownfield.Callback_void_std__string_std__string generated callback, JNI-bound
+com.margelo.nitro.brownfield.NitroBrownfieldCoreOnLoad generated, Kotlin internal (public in bytecode)
+
+# Hand-written, Kotlin `internal` (public in bytecode), @RestrictTo(LIBRARY).
+com.margelo.nitro.brownfield.HybridSurfaceRegistry implementation of the generated spec; the spec and JNI name it
+nitroui.brownfield.SurfaceHandlers holds the Nitro callbacks the JS side installs; crosses from the binding package to the API package
+nitroui.brownfield.SurfaceContainer embeds the renderer controller; shared by the files of the package, and Kotlin has no package-private

@@ -1,0 +1,3 @@
+<resources>
+  <style name="HostTheme" parent="Theme.AppCompat.Light.NoActionBar" />
+</resources>

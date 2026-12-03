@@ -1,0 +1,72 @@
+# Android example
+
+An existing Android app built with Views and Fragments. Its native menu pushes a React surface as a full screen
+(`Profile`) on the app's own Fragment back stack, and opens a native Activity that embeds a React block (`Counter`) and
+changes its props from native `−` and `+` buttons. Everything else is plain Android.
+
+The app consumes the React project in [`../surfaces`](../surfaces) as **one Maven dependency**:
+`com.gamitolab:nitro-ui-brownfield-example:0.1.0`, an AAR that `nuib package` writes to the local Maven
+repository `examples/surfaces/.nuib/out/android/maven`. The generated Kotlin API is in package
+`com.gamitolab.hostui` (`HostUI.start`, `Profile.fragment(userName)`, `Counter.view(context, count)`); the
+library's API is in `nitroui.brownfield`. The app has no JavaScript, no Node or Bun step and no CMake of its own.
+
+## Prerequisites
+
+See [the requirements page](https://nuib.gamitolab.com/start/requirements/). In short: Bun, JDK 17, the Android SDK with platform 36,
+the NDK and CMake versions the requirements page lists (packaging compiles the native engine), and an arm64-v8a
+emulator or device: the AAR's native libraries are arm64-v8a only. It runs on Nitro UI 0.3.0, the only supported version; the `nuib patches install` step below applies the library's patches to it.
+
+## From a clean clone to the surface on screen
+
+These steps are for a clone of the repository, where the two packages are built from source. If you only have the `examples/` directory and install the packages from a registry, follow [INSTALL.md](../../INSTALL.md) instead: run `bun install` and `bunx nuib patches install` inside `examples/surfaces`, then continue here from the packaging step.
+
+From the repository root:
+
+```sh
+bun install
+bun run --cwd packages/nitro-ui-brownfield-cli build   # the nuib command is the CLI's compiled output
+bun install                                            # links nuib now that it exists
+cd examples/surfaces
+./node_modules/.bin/nuib patches install --app ../..   # applies the Nitro UI patches; Bun reads them only from the root package.json
+cd ../.. && bun run build && cd examples/surfaces      # builds the library against the patched Nitro UI
+bun run nitro:prepare                                  # nitro-ui prepare --clean
+bun run package --platform android                     # nuib package; the first run takes several minutes
+```
+
+Then build and install the app with its Gradle wrapper, on the emulator or device `adb devices` lists (set
+`ANDROID_SERIAL=<serial>` when more than one is connected), and launch it:
+
+```sh
+cd ../android/android
+./gradlew :app:installDebug
+# No local device? ./gradlew :app:assembleDebug writes app/build/outputs/apk/debug/app-debug.apk to install elsewhere.
+adb shell am start -n dev.nitroui.brownfield.example.android/com.example.hostandroid.MainActivity
+```
+
+Or open `examples/android/android` in Android Studio and run the `app` configuration.
+
+On screen: "Native menu". "Full-screen React surface" shows "Profile of Ada"; "Embedded React block" shows a green
+block "Native count: 0" that follows the native buttons.
+
+Signing: debug builds use the Android SDK's default debug key, which Gradle creates on first use; no keystore is
+committed. The release build is signed with that same key only so it installs next to its tests.
+
+## Develop the React side
+
+From `examples/surfaces`, `bun run dev android` (`nuib dev android`) packages the dev variant, points this app at it,
+builds and installs it with this project's Gradle wrapper on the running emulator, starts the dev server and launches
+the app; save a file in `examples/surfaces/src` and the change appears. `q` ends it and points the app back at the
+release artifact. The app's source has nothing for development: only the resolved AAR changes.
+
+## Tests
+
+```sh
+cd examples/android/android
+./gradlew :app:connectedDebugAndroidTest
+```
+
+`HostCasesTest` opens both screens and checks what survives an Activity re-creation. `VariantTest` checks that the
+release AAR ignores a dev server pairing; its dev cases run against the dev variant (after `nuib link --dev ../android`
+in `examples/surfaces`), and the server-up case needs `-Pandroid.testInstrumentationRunnerArguments.devServer=<url>`
+and a running `nuib dev` reachable from the device (`adb reverse tcp:<port> tcp:<port>`).
+`-PhostTestBuildType=release` runs the tests against the release build.

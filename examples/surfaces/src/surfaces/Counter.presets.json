@@ -1,0 +1,7 @@
+{
+  "presets": [
+    { "name": "Zero", "props": { "count": 0 } },
+    { "name": "Large", "props": { "count": 1234567 } },
+    { "name": "Negative", "props": { "count": -3 } }
+  ]
+}

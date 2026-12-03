@@ -1,0 +1,77 @@
+{
+  "name": "nitro-ui-brownfield",
+  "version": "0.1.0",
+  "description": "Renders Nitro UI surfaces inside an existing native iOS or Android app.",
+  "keywords": [
+    "nitro-ui",
+    "brownfield",
+    "react",
+    "ios",
+    "android",
+    "swift",
+    "kotlin"
+  ],
+  "homepage": "https://nuib.gamitolab.com",
+  "bugs": {
+    "url": "https://github.com/gamitolab/nitro-ui-brownfield/issues"
+  },
+  "dependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-runtime": "0.3.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "6.0.3"
+  },
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "prepack": "bun scripts/build.ts",
+    "test": "bun scripts/build.ts && bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamitolab/nitro-ui-brownfield.git",
+    "directory": "packages/nitro-ui-brownfield"
+  },
+  "files": [
+    "dist",
+    "src/specs/*.nitro.ts",
+    "nitrogen/generated",
+    "nitro.json",
+    "Package.swift",
+    "ios",
+    "facade",
+    "android",
+    "!android/src/test",
+    "scripts/package-android.sh",
+    "scripts/check-facade-interface.sh",
+    "scripts/ios/binary-package.swift",
+    "scripts/android/api-dump.sh",
+    "scripts/android/check-api-leaks.sh",
+    "scripts/android/api-leak-allowlist.txt",
+    "scripts/android/generated-api-allowlist.txt",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ]
+}
