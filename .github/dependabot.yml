@@ -1,0 +1,15 @@
+# Keep GitHub Actions and the docs-site lockfile current. Library/CLI versions
+# stay exact and are bumped deliberately in releases.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
