@@ -25,7 +25,7 @@
     },
     "packages/nitro-ui-brownfield": {
       "name": "nitro-ui-brownfield",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.3.0",
@@ -39,7 +39,7 @@
     },
     "packages/nitro-ui-brownfield-cli": {
       "name": "nitro-ui-brownfield-cli",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "nuib": "dist/cli.js",
       },
@@ -453,6 +453,10 @@
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
     "cliui/string-width": ["string-width@7.2.0", "", { "dependencies": { "emoji-regex": "^10.3.0", "get-east-asian-width": "^1.0.0", "strip-ansi": "^7.1.0" } }, "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="],
+
+    "nitro-ui-brownfield-example-surfaces/nitro-ui-brownfield": ["nitro-ui-brownfield@0.1.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "nitro-ui-renderer": "0.3.0", "nitro-ui-runtime": "0.3.0", "react": "19.3.0" } }, "sha512-iC2kEcYp+Mg/0dPckUkm+oAnO5Ds2S9f0J+BaZ+h8LUYz7J9XZ4xOUxdxqHEYc1hG0wsKF0r0zlpnx92w+2ecw=="],
+
+    "nitro-ui-brownfield-example-surfaces/nitro-ui-brownfield-cli": ["nitro-ui-brownfield-cli@0.1.0", "", { "dependencies": { "@ts-morph/common": "0.29.1" }, "bin": { "nuib": "dist/cli.js" } }, "sha512-jG/JSTW7LI+U6Y0xlCbQRJi3hKBAjw5VtpBD/EUexOwIc85I+5NRSa5Q8ng0tMCImKkYzPHh99q1iNwp5UWgJg=="],
 
     "nitro-ui-brownfield-example-surfaces/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 

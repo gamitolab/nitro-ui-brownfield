@@ -4,7 +4,7 @@ This is the complete procedure to get a React surface of Nitro UI Brownfield on 
 
 Nitro UI Brownfield is an independent, third-party preview library built on Nitro UI by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo. It supports Nitro UI 0.3.0, exactly, and its install step patches five Nitro UI packages inside your project: read [the patching section of the README](README.md#what-this-library-patches-in-nitro-ui-and-why) first.
 
-Versions in this guide: Nitro UI Brownfield packages `0.1.0`, Nitro UI `0.3.0`.
+Versions in this guide: Nitro UI Brownfield packages `0.1.1`, Nitro UI `0.3.0`.
 
 ## 0. Check your machine
 
@@ -45,18 +45,18 @@ If you use an existing Nitro UI project instead, move every `nitro-ui-*` package
 ## 2. Add the two packages from the npm registry
 
 ```sh
-bun add --exact nitro-ui-brownfield@0.1.0
-bun add --exact --dev nitro-ui-brownfield-cli@0.1.0
+bun add --exact nitro-ui-brownfield@0.1.1
+bun add --exact --dev nitro-ui-brownfield-cli@0.1.1
 ```
 
 This installs the project's dependencies for the first time, so the starter's `postinstall` runs `nitro-ui prepare` once.
 
 To install from a local registry instead (how the pre-release test runs), do [Appendix A](#appendix-a-install-from-a-local-registry) first and then come back to step 3.
 
-**You should see** `nitro-ui-brownfield` in `dependencies` and `nitro-ui-brownfield-cli` in `devDependencies`, both `0.1.0`, and the file `node_modules/.bin/nuib`. This prints a version:
+**You should see** `nitro-ui-brownfield` in `dependencies` and `nitro-ui-brownfield-cli` in `devDependencies`, both `0.1.1`, and the file `node_modules/.bin/nuib`. This prints a version:
 
 ```sh
-bunx --bun nuib --version      # 0.1.0
+bunx --bun nuib --version      # 0.1.1
 ```
 
 ## 3. Apply the Nitro UI patches
