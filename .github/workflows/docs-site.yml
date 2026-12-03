@@ -110,5 +110,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: website
-          packageManager: bun
+          # npm installs wrangler for this job; the site was already built with Bun above.
+          packageManager: npm
           command: deploy
