@@ -99,6 +99,10 @@ const eyebrow = isHome ? 'Nitro UI Brownfield' : 'Nitro UI Brownfield · error 4
   .nuib-door-sub { color: var(--d); font-size: 14px; }
   .nuib-built-on { margin: 0; font-size: 14px; color: var(--sl-color-gray-3); max-width: 560px; }
   .nuib-built-on a { color: var(--sl-color-white); }
+  /* Narrow: keep the interactive drawing centred under the copy. */
+  @media (max-width: 37rem) {
+    .nuib-hero-home { justify-content: center; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .nuib-door { transition: none; }
     .nuib-door:hover { transform: none; }

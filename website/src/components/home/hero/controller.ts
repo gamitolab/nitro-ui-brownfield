@@ -309,8 +309,9 @@ export function mountHero(box: HTMLElement) {
   const moveDrag = (d: Drag, x: number, y: number) => {
     const el = plates[d.p];
     const { s, ox, sw, sh } = vars();
-    const w = 240 * d.k;
-    const h = 76 * d.k;
+    // Use the laid-out size (tray chips are square on narrow screens) rather than the desktop plate.
+    const w = el.offsetWidth * d.k;
+    const h = el.offsetHeight * d.k;
     const px = Math.min(Math.max(d.x0 + (x - d.sx) / s, ox), ox + sw - w);
     const py = Math.min(Math.max(d.y0 + (y - d.sy) / s, 0), sh - h);
     el.style.transform = `translate(${px}px, ${py}px) scale(${d.k})`;
