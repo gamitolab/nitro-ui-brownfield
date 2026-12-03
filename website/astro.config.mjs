@@ -20,7 +20,11 @@ export default defineConfig({
         Banner: './src/components/overrides/Banner.astro',
         Header: './src/components/overrides/Header.astro',
         Hero: './src/components/overrides/Hero.astro',
+        MobileMenuFooter: './src/components/overrides/MobileMenuFooter.astro',
+        MobileMenuToggle: './src/components/overrides/MobileMenuToggle.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
+        Search: './src/components/overrides/Search.astro',
+        Sidebar: './src/components/overrides/Sidebar.astro',
       },
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: socialCard } },

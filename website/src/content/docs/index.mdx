@@ -31,16 +31,16 @@ import Plate from '../../components/home/Plate.astro';
 ## Learn it in boards
 
 <Grid subtitle="Read in order. Each board is one drawing built in steps.">
-  <Sheet tab="board 1" title="The life of a surface" href="/learn/surface-lifecycle/">
+  <Sheet tab="board 1" loop="life" title="The life of a surface" href="/learn/surface-lifecycle/">
     described, mounting, live, failed, closed.
   </Sheet>
-  <Sheet tab="board 2" title="Boot in stages" href="/learn/boot-stages/">
+  <Sheet tab="board 2" loop="boot" title="Boot in stages" href="/learn/boot-stages/">
     Four stages, and the boot policy that decides when to pay.
   </Sheet>
-  <Sheet tab="board 3" title="From React project to dependency" href="/learn/delivery/">
+  <Sheet tab="board 3" loop="ship" title="From React project to dependency" href="/learn/delivery/">
     check, package, publish.
   </Sheet>
-  <Sheet tab="board 4" title="A call in each direction" href="/learn/calls/">
+  <Sheet tab="board 4" loop="call" title="A call in each direction" href="/learn/calls/">
     React calls native, native calls React. A preview of an API that is not released yet.
   </Sheet>
 </Grid>

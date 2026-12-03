@@ -1,16 +1,20 @@
 ---
-// A sheet with a mono tab, from the design canvas. With `href` the whole sheet is a link.
+// A sheet with a mono tab, from the design canvas. With `href` the whole sheet is a link; with `loop`
+// it shows the small 4 s loop of its board above the title.
+import MiniLoop from './MiniLoop.astro';
 interface Props {
   tab: string;
   title: string;
   href?: string;
+  loop?: 'life' | 'boot' | 'ship' | 'call';
 }
-const { tab, title, href } = Astro.props;
+const { tab, title, href, loop } = Astro.props;
 const Tag = href ? 'a' : 'div';
 ---
 
 <Tag class:list={['nuib-sheet-card', { 'nuib-sheet-link': href }]} href={href}>
   <span class="nuib-tab">{tab}</span>
+  {loop && <MiniLoop kind={loop} />}
   <b class="nuib-sheet-title">{title}</b>
   <div class="nuib-sheet-body"><slot /></div>
 </Tag>

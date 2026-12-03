@@ -1,68 +1,264 @@
 ---
-// The isometric drawing of the home hero: the existing app is the plot, and the three parts of one
-// artifact (engine, content, facade) are stacked on it. Decorative tiles, one accessible label.
+// The home hero drawing, from the design canvas (DS-16 Home), made interactive: a native screen with three
+// dotted slots and three React surfaces waiting as amber plates in a tray (right of the phone, under it on
+// narrow screens). Drag them in (mouse, touch, pen) or use the keyboard; reorder them inside the phone;
+// "X-ray" paints native parts blue and React surfaces amber; "Auto play" plays the original sequence.
+// Nothing moves by itself. Only transform, opacity and clip-path animate. Logic: ./hero/controller.ts.
+// Scene 560 x 520 (wide) or a 300 x 680 window of it (narrow). Phone at (60, 20); screen at (72, 32).
+import { BLOCKS, SCREEN, SURFACES } from './hero/scene';
+
+const description =
+  'A drawing of a phone showing a native screen: a Loyalty header, a Balance block, an Offers block and a ' +
+  'tab bar, with three dotted slots for React surfaces. Three React surfaces, Profile, Rewards and Activity, ' +
+  'wait in a tray next to the phone. Move them into the slots by dragging them or with the keyboard, and ' +
+  'reorder them inside the phone. The X-ray button paints native parts blue and React surfaces amber. ' +
+  'Auto play shows the whole sequence once.';
+const hint =
+  'Enter or Space puts it in the next free slot. In the phone: Enter or Space picks it up, the up and down ' +
+  'arrows move it, Escape cancels, Delete returns it to the tray.';
 ---
 
-<div
-  class="nuib-iso-box"
-  role="img"
-  aria-label="Isometric drawing: an engine tile, a content tile and a facade tile stacked on the plot of an existing app, labelled one artifact per platform"
->
-  <div class="nuib-iso" aria-hidden="true">
-    <div class="nuib-tile nuib-host nuib-plot">your app</div>
-    <div class="nuib-tile nuib-rt" style="--o: 38px">engine</div>
-    <div class="nuib-tile nuib-react" style="--o: 76px">content</div>
-    <div class="nuib-tile nuib-lib" style="--o: 114px">facade</div>
+<div class="nh-box" data-nh-box>
+  <div class="nh-scene" role="group" aria-label="Screen builder" aria-describedby="nh-desc">
+    <p id="nh-desc" class="nh-sr">{description}</p>
+    <p id="nh-hint" class="nh-sr">{hint}</p>
+    <div aria-hidden="true">
+      <span class="nh-src">React project</span>
+      <div class="nh-phone"></div>
+      <div class="nh-screen" data-nh-screen>
+        {BLOCKS.map((b) =>
+          b.kind === 'slot' ? (
+            <div class="nh-slot" data-nh-slot style={`top: ${b.top}px; height: ${b.h}px;`}>
+              <i class="nh-slot-hi" />
+            </div>
+          ) : (
+            <div class:list={['nh-blk', 'nh-nat', { 'nh-nav': b.kind !== 'native' }]} style={`top: ${b.top}px; height: ${b.h}px;`}>
+              {b.kind === 'tabs' ? (
+                <span class="nh-tabs"><i /><i /><i /><i /></span>
+              ) : b.kind === 'native' && b.h > 40 ? (
+                <>
+                  <b>{b.label}</b>
+                  <i class="nh-bar" style="width: 100%" />
+                </>
+              ) : (
+                <b>{b.label}</b>
+              )}
+            </div>
+          )
+        )}
+      </div>
+      <div class="nh-screen nh-xray" data-nh-xray>
+        {BLOCKS.filter((b) => b.kind !== 'slot').map((b) => (
+          <div class="nh-blk nh-xnat" style={`top: ${b.top}px; height: ${b.h}px;`}>
+            <span>native</span>
+          </div>
+        ))}
+      </div>
+      {SURFACES.map((_, i) => <div class={`nh-ghost nh-s${i}`} />)}
+      <div class="nh-legend">
+        <span class="nh-chip nh-c-nat">native</span><span class="nh-chip nh-c-sur">React surface</span>
+      </div>
+    </div>
+    {SURFACES.map((surface, i) => (
+      <button type="button" class={`nh-plate nh-s${i}`} data-nh-plate data-at="tray" aria-describedby="nh-hint">
+        <span class={`nh-in nh-v${i}`} data-nh-in>
+          <i class="nh-amber" aria-hidden="true" />
+          <span class="nh-tag" aria-hidden="true">React</span>
+          {i === 0 && <i class="nh-av" aria-hidden="true" />}
+          <span class="nh-col">
+            <span class="nh-name" aria-hidden="true">{surface}</span>
+            <span class="nh-sr" data-nh-where>{surface} surface, in the tray</span>
+            {i === 0 && <i class="nh-bar" style="width: 70%" aria-hidden="true" />}
+            {i === 1 && (
+              <i class="nh-track" aria-hidden="true">
+                <i class="nh-fill" />
+              </i>
+            )}
+            {i === 2 && (
+              <span class="nh-rows" aria-hidden="true">
+                <span><i class="nh-dot" /><i class="nh-bar" style="width: 80%" /></span>
+                <span><i class="nh-dot" /><i class="nh-bar" style="width: 55%" /></span>
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    ))}
+    <div class="nh-scan" data-nh-scan aria-hidden="true" style={`left: ${SCREEN.x - 20}px; top: ${SCREEN.y}px;`}>
+      <span>x-ray</span>
+    </div>
+    <p class="nh-caption" data-nh-caption>Drag a React surface into the phone.</p>
   </div>
-  <span class="nuib-iso-note" aria-hidden="true">one artifact per platform</span>
+  <div class="nh-controls">
+    <button type="button" class="nh-btn nh-btn-xray" aria-pressed="false" data-nh-xray-btn>X-ray</button>
+    <button type="button" class="nh-btn nh-btn-play" data-nh-play>
+      <svg class="nh-ic-play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 1.8 10 6 3 10.2z" fill="currentColor" /></svg>
+      <svg class="nh-ic-stop" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="currentColor" /></svg>
+      <span data-nh-play-text>Auto play</span>
+    </button>
+    <button type="button" class="nh-btn nh-btn-reset" aria-disabled="true" data-nh-reset>Reset</button>
+  </div>
+  <p class="nh-sr" aria-live="polite" data-nh-live></p>
 </div>
 
-<style>
-  .nuib-iso-box {
-    flex: 1 1 380px;
-    min-width: 0;
-    height: 360px;
+<script>
+  import { mountHero } from './hero/controller';
+  document.querySelectorAll<HTMLElement>('[data-nh-box]').forEach(mountHero);
+</script>
+
+<style is:global>
+  /* Box: fixed size per layout, so the page never reflows. --s scales the scene; --ox shifts it on narrow
+     screens (the narrow layout shows the x range 50..350 of the scene). The JS reads these four variables. */
+  .nh-box {
+    --s: 1;
+    --ox: 0px;
+    --sw: 560px;
+    --sh: 520px;
+    --tk: 0.68;
     position: relative;
-    overflow: hidden;
-    border: 1px dashed var(--nuib-line);
-    border-radius: 4px;
-    background: var(--nuib-paper);
+    flex: none;
+    width: calc(var(--sw) * var(--s));
+    height: calc(var(--sh) * var(--s));
   }
-  .nuib-iso {
+  .nh-scene {
     position: absolute;
-    left: 50%;
-    top: 196px;
-    width: 0;
-    height: 0;
-    transform: rotateX(55deg) rotateZ(-45deg);
+    left: 0;
+    top: 0;
+    width: calc(var(--sw) + var(--ox));
+    height: var(--sh);
+    transform: scale(var(--s)) translateX(calc(-1 * var(--ox)));
+    transform-origin: 0 0;
+    -webkit-user-select: none;
+    user-select: none;
   }
-  .nuib-tile {
-    position: absolute;
-    width: 150px;
-    height: 150px;
-    left: -75px;
-    top: -75px;
-    border-radius: 10px;
-    border: 1px solid var(--c);
-    background: var(--f);
-    box-shadow: -12px 12px 0 var(--d);
-    display: flex;
-    align-items: flex-end;
-    padding: 8px 10px;
-    font: 600 15px var(--nuib-display);
-    color: var(--d);
-    transform: translate(var(--o, 0px), calc(-1 * var(--o, 0px)));
+  .nh-scene i { font-style: normal; }
+  .nh-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  /* Phone and native screen. */
+  .nh-phone { position: absolute; left: 60px; top: 20px; width: 280px; height: 480px; box-sizing: border-box; background: var(--nuib-page);
+    border: 2px solid var(--nuib-host-d); border-radius: 30px; box-shadow: 6px 6px 0 var(--nuib-host-d); }
+  .nh-screen { position: absolute; left: 72px; top: 32px; width: 256px; height: 456px; }
+  .nh-blk, .nh-slot { position: absolute; left: 8px; right: 8px; box-sizing: border-box; border-radius: 10px; }
+  .nh-nat { padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 5px; background: var(--nuib-paper);
+    border: 1.5px solid var(--sl-color-hairline); font: 600 13px/18px var(--sl-font); color: var(--nuib-ink); }
+  .nh-nat b { font-weight: 600; }
+  .nh-nav { left: 0; right: 0; border-radius: 0; border-width: 0 0 1.5px; align-items: center; }
+  .nh-screen .nh-blk:first-child { left: 0; right: 0; border-radius: 26px 26px 0 0; }
+  .nh-screen .nh-blk:last-child { left: 0; right: 0; border-radius: 0 0 26px 26px; border-width: 1.5px 0 0; }
+  .nh-tabs { display: flex; gap: 26px; }
+  .nh-tabs i { display: block; width: 22px; height: 22px; border-radius: 7px; background: var(--sl-color-hairline); }
+  .nh-bar { display: block; height: 7px; border-radius: 4px; background: var(--sl-color-hairline); }
+  .nh-slot { border: 1.5px dashed var(--nuib-line); }
+  .nh-slot-hi { position: absolute; inset: -1.5px; box-sizing: border-box; border-radius: 10px; border: 2px dashed var(--nuib-react-d);
+    background: var(--nuib-react-f); opacity: 0; transition: opacity 0.15s ease-out; }
+  .nh-box.is-dragging .nh-slot:not(.is-full) .nh-slot-hi { opacity: 0.4; }
+  .nh-box.is-dragging .nh-slot.is-target .nh-slot-hi { opacity: 1; }
+
+  /* X-ray layer: native parts in blue. Hidden by clip-path; the controller sweeps it in and out. */
+  .nh-xray { clip-path: inset(0 0 100% 0); pointer-events: none; z-index: 1; }
+  .nh-box.is-xray .nh-xray { clip-path: inset(0 0 0% 0); }
+  .nh-xnat { display: flex; align-items: flex-end; padding: 6px 8px; background: var(--nuib-host-f); border: 1.5px solid var(--nuib-host-d);
+    color: var(--nuib-host-d); }
+  .nh-xnat span { font: 600 10px/14px var(--sl-font-mono); }
+  .nh-scan { position: absolute; z-index: 5; width: 296px; height: 3px; background: var(--nuib-ink); opacity: 0; pointer-events: none; }
+  .nh-scan span { position: absolute; left: 100%; top: -9px; margin-left: 8px; padding: 2px 8px; font: 600 11px/16px var(--sl-font-mono);
+    color: var(--nuib-paper); background: var(--nuib-ink); border-radius: 999px; white-space: nowrap; }
+
+  /* Tray: where each surface waits. --tx/--ty per surface, --tk the tray scale. */
+  .nh-s0 { --tx: 382px; --ty: 80px; }
+  .nh-s1 { --tx: 382px; --ty: 144px; }
+  .nh-s2 { --tx: 382px; --ty: 208px; }
+  .nh-src { position: absolute; left: 382px; top: 54px; font: 500 11px/16px var(--sl-font-mono); letter-spacing: 1px; text-transform: uppercase;
+    color: var(--nuib-react-d); }
+  .nh-ghost { position: absolute; left: 0; top: 0; width: 240px; height: 76px; box-sizing: border-box; border: 2px dashed var(--nuib-react-d);
+    border-radius: 10px; opacity: 0.45; transform-origin: 0 0; transform: translate(var(--tx), var(--ty)) scale(var(--tk)); }
+
+  /* Plates: real buttons, placed by transform only. Slot i of the screen is at scene (80, 32 + top). */
+  .nh-plate { --x: var(--tx); --y: var(--ty); --k: var(--tk); position: absolute; left: 0; top: 0; z-index: 2; width: 240px; height: 76px;
+    margin: 0; padding: 0; border: 0; background: none; color: var(--nuib-ink); font: inherit; text-align: left; cursor: grab;
+    touch-action: none; -webkit-tap-highlight-color: transparent; transform-origin: 0 0;
+    transform: translate(var(--x), var(--y)) scale(var(--k)); transition: transform 0.6s cubic-bezier(0.34, 1.25, 0.64, 1); }
+  .nh-plate[data-at='0'] { --x: 80px; --y: 140px; --k: 1; }
+  .nh-plate[data-at='1'] { --x: 80px; --y: 268px; --k: 1; }
+  .nh-plate[data-at='2'] { --x: 80px; --y: 352px; --k: 1; }
+  .nh-plate[data-motion='shift'] { transition-duration: 0.32s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .nh-plate[data-motion='spring'] { transition-duration: 0.5s; }
+  .nh-plate[data-motion='instant'] { transition: none; }
+  .nh-plate.is-drag { z-index: 4; cursor: grabbing; transition: none; }
+  .nh-plate:focus { outline: none; }
+  .nh-plate:focus-visible .nh-in { outline: 3px solid var(--nuib-focus); outline-offset: 3px; }
+
+  .nh-in { position: absolute; inset: 0; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+    border: 1.5px solid var(--sl-color-hairline); border-radius: 10px; background: var(--nuib-paper); isolation: isolate;
+    transition: transform 0.15s ease-out; }
+  .nh-plate.is-drag .nh-in, .nh-plate.is-grab .nh-in { transform: scale(1.04) rotate(-1.5deg); }
+  .nh-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .nh-name { font: 700 16px/20px var(--nuib-display); }
+  .nh-av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--sl-color-hairline); }
+  .nh-track { display: block; height: 10px; border-radius: 5px; background: var(--sl-color-hairline); overflow: hidden; }
+  .nh-fill { display: block; width: 62%; height: 100%; background: var(--nuib-line); }
+  .nh-rows { display: flex; flex-direction: column; gap: 6px; }
+  .nh-rows span { display: flex; align-items: center; gap: 6px; }
+  .nh-rows .nh-bar { height: 6px; }
+  .nh-dot { display: block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--nuib-line); }
+
+  /* The amber look sits on its own layer so only its opacity changes. Amber in the tray, while held and in
+     x-ray; neutral once placed (after the landing). */
+  .nh-amber { position: absolute; inset: -1.5px; z-index: -1; box-sizing: border-box; border-radius: 10px; opacity: 1;
+    background: var(--nuib-react-f); border: 1.5px solid var(--nuib-react-d); box-shadow: -4px 4px 0 var(--nuib-react-d);
+    transition: opacity 0.3s ease 0.35s; }
+  .nh-plate:not([data-at='tray']) .nh-amber { opacity: 0; }
+  .nh-plate.is-drag .nh-amber, .nh-plate.is-grab .nh-amber { opacity: 1; transition-delay: 0s; }
+  .nh-box.is-xray .nh-plate .nh-amber { opacity: 1; }
+  .nh-tag { position: absolute; top: 6px; right: 8px; padding: 0 6px; font: 600 10px/14px var(--sl-font-mono); color: var(--nuib-react-d);
+    border: 1px dashed var(--nuib-react-d); border-radius: 999px; opacity: 0; transition: opacity 0.3s ease 0.35s; }
+  .nh-box.is-xray .nh-plate:not([data-at='tray']) .nh-tag { opacity: 1; }
+  .nh-box.is-sweeping .nh-plate .nh-amber, .nh-box.is-sweeping .nh-plate .nh-tag { transition-duration: 0.2s; transition-delay: var(--xd, 0ms); }
+
+  .nh-legend { position: absolute; left: 382px; top: 290px; display: flex; flex-direction: column; gap: 8px; opacity: 0;
+    transition: opacity 0.3s ease-out; }
+  .nh-box.is-xray .nh-legend { opacity: 1; }
+  .nh-chip { align-self: flex-start; padding: 3px 12px; font: 600 12px/18px var(--sl-font-mono); border-radius: 999px; border: 1.5px solid; }
+  .nh-c-nat { color: var(--nuib-host-d); background: var(--nuib-host-f); border-color: var(--nuib-host-d); }
+  .nh-c-sur { color: var(--nuib-react-d); background: var(--nuib-react-f); border-color: var(--nuib-react-d); border-style: dashed; }
+  .nh-caption { position: absolute; left: 382px; top: 358px; width: 170px; margin: 0; font: 500 14px/20px var(--sl-font); color: var(--nuib-ink); }
+
+  /* Controls: outside the scaled scene, so they keep a 36 px target. Only transform animates. */
+  .nh-controls { position: absolute; left: 380px; top: 438px; width: 180px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .nh-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 12px; margin: 0;
+    font: 600 13px/18px var(--nuib-display); color: var(--nuib-ink); background: var(--nuib-paper); border: 1.5px solid var(--nuib-ink);
+    border-radius: 10px; box-shadow: 3px 3px 0 var(--nuib-ink); cursor: pointer; transition: transform 0.12s ease-out; }
+  .nh-btn:hover { transform: translate(-1px, -1px); }
+  .nh-btn:active { transform: translate(2px, 2px); }
+  .nh-btn:focus-visible { outline: 3px solid var(--nuib-focus); outline-offset: 3px; }
+  .nh-btn-xray[aria-pressed='true'] { background: var(--nuib-host-f); color: var(--nuib-host-d); border-color: var(--nuib-host-d);
+    box-shadow: 3px 3px 0 var(--nuib-host-d); }
+  /* Fixed width so "Auto play" / "Stop" never moves the Reset button. */
+  .nh-btn-play { width: 108px; white-space: nowrap; }
+  .nh-btn-play .nh-ic-stop, .nh-btn-play.is-on .nh-ic-play { display: none; }
+  .nh-btn-play.is-on .nh-ic-stop { display: block; }
+  .nh-btn-play.is-on { background: var(--nuib-react-f); color: var(--nuib-react-d); border-color: var(--nuib-react-d);
+    box-shadow: 3px 3px 0 var(--nuib-react-d); }
+  .nh-btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+  .nh-btn[aria-disabled='true']:hover, .nh-btn[aria-disabled='true']:active { transform: none; }
+
+  /* Narrow screens: the tray goes under the phone, the controls under the drawing. */
+  @media (max-width: 37rem) {
+    .nh-box { --s: 1; --ox: 50px; --sw: 300px; --sh: 680px; --tk: 0.6; height: calc(var(--sh) * var(--s) + 48px); }
+    .nh-s0 { --tx: 52px; --ty: 534px; }
+    .nh-s1 { --tx: 204px; --ty: 534px; }
+    .nh-s2 { --tx: 128px; --ty: 590px; }
+    .nh-src { left: 52px; top: 510px; }
+    .nh-legend { left: 52px; top: 648px; flex-direction: row; }
+    .nh-caption { display: none; }
+    .nh-controls { left: 0; top: calc(var(--sh) * var(--s) + 12px); width: 100%; }
   }
-  .nuib-plot { width: 216px; height: 216px; left: -108px; top: -108px; }
-  .nuib-iso-note {
-    position: absolute;
-    left: 12px;
-    bottom: 10px;
-    font: 400 12px var(--sl-font-mono);
-    color: var(--sl-color-gray-3);
+  @media (max-width: 22rem) {
+    .nh-box { --s: 0.86; }
   }
-  @media (max-width: 30rem) {
-    .nuib-iso-box { height: 300px; }
-    .nuib-iso { top: 168px; transform: rotateX(55deg) rotateZ(-45deg) scale(0.8); }
+
+  /* Reduced motion: placing, reordering and x-ray switch instantly (the controller skips the sweep). */
+  @media (prefers-reduced-motion: reduce) {
+    .nh-plate, .nh-in, .nh-amber, .nh-tag, .nh-slot-hi, .nh-legend, .nh-btn { transition: none !important; }
   }
 </style>
