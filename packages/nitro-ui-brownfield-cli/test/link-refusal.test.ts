@@ -29,7 +29,16 @@ async function linkedProject(): Promise<string> {
 }
 
 function nuib(project: string, ...args: string[]) {
-  const result = Bun.spawnSync([process.execPath, cli, ...args], { cwd: project, stdout: 'pipe', stderr: 'pipe' })
+  return spawn([process.execPath, cli, ...args], project)
+}
+
+/** nuib run as on a Linux machine (process.platform is linux): a recorded link is refused there with the same message. */
+function nuibOnLinux(project: string, ...args: string[]) {
+  return spawn([process.execPath, '--preload', join(import.meta.dir, 'as-linux.ts'), cli, ...args], project)
+}
+
+function spawn(command: string[], project: string) {
+  const result = Bun.spawnSync(command, { cwd: project, stdout: 'pipe', stderr: 'pipe' })
   return { code: result.exitCode, stderr: result.stderr.toString(), stdout: result.stdout.toString() }
 }
 
@@ -53,6 +62,17 @@ describe('a recorded link refuses a release package and a publication', () => {
     const result = nuib(project, 'package')
     expect(result.code).toBe(1)
     expect(result.stderr.trim()).toBe(refusal('nuib package --variant release'))
+  })
+
+  test('on Linux, where this project could not be packaged for iOS, the link is still what is named first', async () => {
+    const project = await linkedProject()
+    for (const args of [['package'], ['package', '--variant', 'release']]) {
+      const result = nuibOnLinux(project, ...args)
+      expect(result.code).toBe(1)
+      expect(result.stderr.trim()).toBe(refusal('nuib package --variant release'))
+      expect(existsSync(join(project, '.nuib/out/manifest.json'))).toBe(true)
+    }
+    expect(nuibOnLinux(project, 'publish').stderr.trim()).toBe(refusal('nuib publish'))
   })
 
   test('nuib publish exits 1 with the same message', async () => {

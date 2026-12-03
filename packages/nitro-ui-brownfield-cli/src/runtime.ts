@@ -20,14 +20,14 @@ export function bunRequired(command: string, isBun = process.versions.bun !== un
 }
 
 /**
- * Prints one line and returns true when the command builds for iOS (`platforms` includes ios) and this system is
- * not macOS: building for iOS runs xcodebuild, Swift and the Apple SDKs, which exist on macOS with Xcode only.
- * Checked before the command does any work. `instead` names what does run here, when there is something.
+ * The refusal of a command that would build for iOS (`platforms` includes ios) on a system that is not macOS, or
+ * undefined: building for iOS runs xcodebuild, Swift and the Apple SDKs, which exist on macOS with Xcode only. Each
+ * command checks it after its refusals about the project (arguments, configuration, recorded links, hosts), which
+ * are the same on every system, and before its first iOS work. `instead` names what does run here, when anything does.
  */
-export function macOSRequired(label: string, platforms: readonly string[], instead?: string, host: string = process.platform, print: (line: string) => void = console.error): boolean {
-  if (host === 'darwin' || !platforms.includes('ios')) return false
-  print(`${label}: building for iOS needs macOS with Xcode, and this system is ${host}${instead === undefined ? '' : `. On this system: ${instead}`}`)
-  return true
+export function macOSRefusal(label: string, platforms: readonly string[], instead?: string, host: string = process.platform): string | undefined {
+  if (host === 'darwin' || !platforms.includes('ios')) return undefined
+  return `${label} builds for iOS, which needs macOS with Xcode; this system is ${host}${instead === undefined ? '' : `. On this system: ${instead}`}`
 }
 
 /** The version in this package's package.json (one directory up from both src/ and dist/). */

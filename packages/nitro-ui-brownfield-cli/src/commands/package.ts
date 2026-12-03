@@ -14,7 +14,7 @@ import { checkPackagedArtifacts, leakForbidList } from '../platform/leaks'
 import { hashArtifacts, promoteStaged, STAGING_DIRECTORY } from '../packaged'
 import { BUILTIN_MODULES, type Context, installedNitroUIVersion, packageDirectory, packageVersion, prepare } from '../project'
 import { bunExecutable } from '../spawn'
-import { cliVersion } from '../runtime'
+import { cliVersion, macOSRefusal } from '../runtime'
 import { run } from '../process'
 import { checkVariantPlatforms, defaultOutDirectory, devServerUrl, parseVariant, type Variant } from '../variant'
 
@@ -72,6 +72,8 @@ export interface PackageOptions {
   allowLinks?: boolean
   /** Internal (nuib dev): the dev server URL the dev variant records, instead of http://localhost:<dev.port>. */
   devServerUrl?: string
+  /** Internal (nuib link): the command named when this system cannot build for iOS (default: nuib package). */
+  command?: string
   /** --plan: print what the run would use, build nothing. */
   plan?: boolean
 }
@@ -80,7 +82,14 @@ export interface PackageOptions {
 export interface PackageSteps {
   ios: typeof packageIOS
   android: typeof packageAndroid
+  /**
+   * The system the real steps run on, checked against the iOS step's need for macOS. Absent when a test's
+   * stand-in steps replace them: stand-ins run anywhere.
+   */
+  system?: string
 }
+
+const REAL_STEPS: PackageSteps = { ios: packageIOS, android: packageAndroid, system: process.platform }
 
 export function parsePackageArguments(args: string[], cwd: string): PackageOptions | 'help' {
   const options: PackageOptions = { project: cwd, iosSlices: ['simulator', 'device'], androidAbis: ['arm64-v8a'], iosExportList: true, variant: 'release' }
@@ -172,7 +181,7 @@ export async function packagePlatforms(options: Pick<PackageOptions, 'project' |
   return { config, platforms }
 }
 
-async function resolveRun(options: PackageOptions, log: (line: string) => void) {
+async function resolveRun(options: PackageOptions, log: (line: string) => void, system: string | undefined) {
   const project = options.project
   const { config, platforms } = await packagePlatforms(options)
   const variant = options.variant ?? 'release'
@@ -185,6 +194,12 @@ async function resolveRun(options: PackageOptions, log: (line: string) => void) 
   const out = options.out ?? defaultOutDirectory(project, variant)
   const cache = options.cacheDir ?? join(nuib, 'cache')
   if (resolve(cache).startsWith(`${resolve(out)}/`) || resolve(cache) === resolve(out)) throw new Error('--cache-dir must be outside --out')
+  // The machine last: every refusal above is about the project and reads the same on every system.
+  if (system !== undefined) {
+    const command = options.command ?? 'nuib package'
+    const refusal = macOSRefusal(command, platforms, config.android === undefined ? undefined : `${command} --platform android`, system)
+    if (refusal !== undefined) throw new Error(refusal)
+  }
   // Nitro UI packages come from the project, by Node's lookup of a bare name: never by a path between packages.
   const cliDirectory = packageDirectory('nitro-ui-cli', project)
   const context: Context = {
@@ -206,8 +221,8 @@ async function resolveRun(options: PackageOptions, log: (line: string) => void) 
  * `nuib package --plan`: the resolved tools, sources, commands and outputs of a run, as one JSON document, without
  * building. Runs nitro-ui prepare (the platform steps read what it writes) and package-android.sh with PLAN=1.
  */
-export async function packagePlan(options: PackageOptions, log: (line: string) => void = console.error) {
-  const { project, config, platforms, variant, nuib, out, cache, cliDirectory, context } = await resolveRun(options, log)
+export async function packagePlan(options: PackageOptions, log: (line: string) => void = console.error, system: string | undefined = process.platform) {
+  const { project, config, platforms, variant, nuib, out, cache, cliDirectory, context } = await resolveRun(options, log, system)
   const staging = join(out, STAGING_DIRECTORY)
   const staged = (platform: Platform): Context => ({ ...context, out: join(staging, platform) })
   // The prepare log goes to the cache, which keeps git out of .nuib as a real run does.
@@ -238,9 +253,9 @@ export async function packagePlan(options: PackageOptions, log: (line: string) =
   return plan
 }
 
-export async function packageCommand(options: PackageOptions, log: (line: string) => void = console.log, steps: PackageSteps = { ios: packageIOS, android: packageAndroid }) {
+export async function packageCommand(options: PackageOptions, log: (line: string) => void = console.log, steps: PackageSteps = REAL_STEPS) {
   const started = performance.now()
-  const { project, config, platforms, variant, nuib, out, cache, cliDirectory, context } = await resolveRun(options, log)
+  const { project, config, platforms, variant, nuib, out, cache, cliDirectory, context } = await resolveRun(options, log, steps.system)
   if (options.out === undefined || options.cacheDir === undefined) await ignoreItself(nuib)
   await claimOutDirectory(out, project)
   await mkdir(cache, { recursive: true })

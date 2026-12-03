@@ -8,6 +8,7 @@ import { devServerUrl } from '../variant'
 import { openViewer, viewerPlatform } from '../viewer'
 import { type LinkOptions, linkCommand } from './link'
 import { spawn, spawnSync } from 'node:child_process'
+import { macOSRefusal } from '../runtime'
 import { bunExecutable, exited, sleep } from '../spawn'
 
 export const usage = `nuib dev [ios|android] [options]
@@ -139,6 +140,11 @@ export interface DevDependencies {
   /** Registers `handler` for SIGINT, SIGTERM and SIGHUP; returns the function that removes it. */
   onStop: (handler: (signal: NodeJS.Signals) => Promise<void>) => () => void
   exit: (code: number) => void
+  /**
+   * The system the real host and viewer tools run on, checked against iOS's need for macOS. Absent when a test's
+   * stand-in tools replace them (host or openViewer given without it): stand-ins run anywhere.
+   */
+  system?: string
 }
 
 /** True when a dev server answers at `url` (it serves the dev client). */
@@ -174,6 +180,7 @@ function defaultDependencies(log: (line: string) => void): DevDependencies {
       }
     },
     exit: (code) => process.exit(code),
+    system: process.platform,
   }
 }
 
@@ -181,6 +188,14 @@ const EXIT_CODES: Partial<Record<NodeJS.Signals, number>> = { SIGINT: 130, SIGTE
 
 export async function devCommand(options: DevOptions, dependencies: Partial<DevDependencies> = {}): Promise<number> {
   const deps: DevDependencies = { ...defaultDependencies(dependencies.log ?? console.log), ...dependencies }
+  if (!('system' in dependencies) && (dependencies.host !== undefined || dependencies.openViewer !== undefined)) delete deps.system
+  /** The machine refusal, checked after the refusals about the project and before the first iOS work. */
+  const requireMacOS = (platform: Platform, viewer: boolean) => {
+    if (deps.system === undefined) return
+    const suffix = viewer ? ' --viewer' : ''
+    const refusal = macOSRefusal(`nuib dev ${platform}${suffix}`, [platform], `nuib dev (the dev server) and nuib dev android${suffix}`, deps.system)
+    if (refusal !== undefined) throw new Error(refusal)
+  }
   const { log } = deps
   const config = await readBrownfieldConfig(options.project, [])
   await repairLeftLinks(options.project, deps)
@@ -226,6 +241,7 @@ export async function devCommand(options: DevOptions, dependencies: Partial<DevD
           `nuib dev ${platform} needs the native app: add "hosts": {"${platform}": "<path of the app's project, relative to this project>"} to the brownfield key in ${file} (or open the viewer: nuib dev ${platform} --viewer)`,
         )
       }
+      requireMacOS(platform, false)
       const tools = deps.host(platform)
       const device = await tools.pickDevice(options.device)
       // Everything that can stop the command is checked before the dev package is built (minutes on a cold cache).
@@ -255,6 +271,7 @@ export async function devCommand(options: DevOptions, dependencies: Partial<DevD
       return await serverEnd(server)
     }
 
+    if (options.platform !== undefined) requireMacOS(options.platform, true)
     server = await ensureServer(options.project, port, url, deps, options.platform)
     if (options.platform !== undefined) {
       try {

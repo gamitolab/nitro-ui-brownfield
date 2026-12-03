@@ -120,6 +120,7 @@ export async function linkCommand(options: LinkOptions, log: (line: string) => v
       iosExportList: true,
       // Linking again (or another app) while a link is recorded is what link is for; only a release build is refused.
       allowLinks: true,
+      command: 'nuib link',
       ...(options.devServerUrl === undefined ? {} : { devServerUrl: options.devServerUrl }),
     },
     log,
