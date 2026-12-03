@@ -9,4 +9,4 @@ export const DEFAULT_SITE_URL = 'https://nuib.gamitolab.com';
  * While false, every page shows the "Preview" notice (src/components/overrides/Banner.astro).
  * When true, no notice is rendered at all.
  */
-export const PACKAGES_PUBLISHED = false;
+export const PACKAGES_PUBLISHED = true;

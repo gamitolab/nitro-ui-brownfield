@@ -10,7 +10,7 @@ export const NPM_PACKAGES = {
 } as const;
 
 /** The first version: a git tag with written notes, no binary assets. */
-export const firstVersion = '0.1.0';
+export const firstVersion = '0.1.1';
 
 /** Link to the NOTICE file of the repository. Works once the repository is public. */
 export const NOTICE_URL = `${REPOSITORY_URL}/blob/main/NOTICE`;
