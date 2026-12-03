@@ -391,7 +391,7 @@ These are known and left as they are in this preview. Found by reading means nob
 
 **What the patch step does and does not check.** `nuib patches verify` hashes the files the patches touch, not the rest of a package. It does not build native code. Run `nitro-ui prepare --clean` after `install` and `undo`. Two `nuib patches` commands at the same time on the same app are not guarded. The stale-copy check sees only the files `nitro-ui prepare` copied.
 
-**Platforms.** Bun is the only supported package manager. In a workspace, run the patch step from the root. The patch step was exercised with Bun 1.4.5 on macOS arm64. Not covered: other Bun versions, Linux, Windows, npm, pnpm, Yarn, and physical devices.
+**Platforms.** Bun is the only supported package manager. In a workspace, run the patch step from the root. The patch step was exercised with Bun 1.4.5 on macOS arm64. The JavaScript test suites also run on Linux in CI. Not covered: other Bun versions, Windows, packaging a project on Linux, npm, pnpm, Yarn, and physical devices.
 
 **Artifacts.** Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and iOS packaging needs an Apple silicon Mac. Android packaging on Linux was not verified. iOS packaging stops when the project has bundled images.
 

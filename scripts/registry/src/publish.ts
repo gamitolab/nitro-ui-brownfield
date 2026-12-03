@@ -20,7 +20,7 @@ export type PublishOptions = {
 };
 
 /** Environment for npm with every inherited npm setting removed. */
-function cleanNpmEnv(userconfig: string): Record<string, string> {
+export function cleanNpmEnv(userconfig: string): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
     if (v === undefined) continue;

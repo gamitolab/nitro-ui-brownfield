@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { npmFixFindings } from "./npmfix.ts";
 import { fileSize, integrityOf } from "./pack.ts";
 import { readTarball, type TarEntry } from "./tar.ts";
 
@@ -209,6 +210,9 @@ export function auditTarball(tarballPath: string, options: AuditOptions): AuditR
   if (![...paths].some((p) => LICENSE_FILE.test(p))) {
     findings.push({ rule: "license-file-missing", severity: "error", message: "no LICENSE file at the package root of the tarball" });
   }
+
+  // npm rewrites some fields at publish and only warns; a published version cannot be replaced, so fail here.
+  if (manifestEntry) findings.push(...npmFixFindings(manifest));
 
   checkDependencies(manifest, "", findings);
   if (options.sourceManifest) {

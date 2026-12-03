@@ -47,7 +47,8 @@ Commands:
                    --staging <dir>     where tarballs are packed; default a new temp dir
                    --tag <tag>         dist-tag, default latest
                    --force-unpublish-local  replace a version whose tarball differs
-  audit          Pack each package and audit the tarball
+  audit          Pack each package and audit the tarball (runs npm pkg fix offline on a copy of
+                 the manifest; npm must be on the PATH)
                    --list <file>, --staging <dir>, --tarball <file>
                    --json, --require-compiled, --require-node-bin
                    --max-size <n[kb|mb]>   default 10mb

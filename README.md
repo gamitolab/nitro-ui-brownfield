@@ -200,7 +200,7 @@ All of these are known and left as they are in this preview. The full entries (w
 - The patch step hashes only the files the patches touch, and it does not build native code: run `nitro-ui prepare --clean` after `install` and `undo`.
 - Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and iOS packaging needs an Apple silicon Mac. Android packaging on Linux was not verified.
 - On iOS, `nuib package` stops with an error when the project has bundled images; Android packages them.
-- The patch step was exercised with Bun 1.4.5 on macOS arm64 only. Nothing was verified on a physical device, on Linux or Windows, or with npm, pnpm or Yarn.
+- The patch step was exercised with Bun 1.4.5 on macOS arm64 only. The JavaScript test suites also run on Linux in CI. Nothing was verified on a physical device or on Windows, no project was packaged on Linux, and nothing was verified with npm, pnpm or Yarn.
 
 ## Not in this preview
 

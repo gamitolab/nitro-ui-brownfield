@@ -116,6 +116,31 @@ describe("audit: rules", () => {
     expect(audit(good, "--require-node-bin").rules).not.toContain("bin-not-node");
   });
 
+  test("manifest-npm-fix: a bin path with a leading ./ fails with the form npm would publish", () => {
+    const dir = cleanPackage({ bin: { tool: "./dist/cli.js" } }, { "dist/cli.js": "#!/usr/bin/env node\n" });
+    const result = audit(dir);
+    expect(result.code).toBe(1);
+    const finding = result.report.findings.find((f) => f.rule === "manifest-npm-fix");
+    expect(finding?.message).toContain('bin.tool is "./dist/cli.js"');
+    expect(finding?.message).toContain('rewrites it at publish to "dist/cli.js"');
+  });
+
+  test("manifest-npm-fix: the bin path in npm's form passes", () => {
+    const dir = cleanPackage({ bin: { tool: "dist/cli.js" } }, { "dist/cli.js": "#!/usr/bin/env node\n" });
+    const result = audit(dir, "--require-node-bin");
+    expect(result.rules).toEqual([]);
+    expect(result.code).toBe(0);
+  });
+
+  test("manifest-npm-fix: a repository URL in a form npm rewrites fails", () => {
+    const dir = cleanPackage({ repository: { type: "git", url: "https://github.com/example/repo" } });
+    const result = audit(dir);
+    expect(result.code).toBe(1);
+    const finding = result.report.findings.find((f) => f.rule === "manifest-npm-fix");
+    expect(finding?.message).toContain('repository.url is "https://github.com/example/repo"');
+    expect(finding?.message).toContain('"git+https://github.com/example/repo.git"');
+  });
+
   test("license-missing and repository-missing", () => {
     const { code, rules } = audit(cleanPackage({ license: undefined, repository: undefined }));
     expect(rules).toContain("license-missing");

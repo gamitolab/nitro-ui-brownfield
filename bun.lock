@@ -41,7 +41,7 @@
       "name": "nitro-ui-brownfield-cli",
       "version": "0.1.0",
       "bin": {
-        "nuib": "./dist/cli.js",
+        "nuib": "dist/cli.js",
       },
       "dependencies": {
         "@ts-morph/common": "0.29.1",

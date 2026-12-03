@@ -24,7 +24,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "nuib": "./dist/cli.js"
+    "nuib": "dist/cli.js"
   },
   "files": [
     "dist",
