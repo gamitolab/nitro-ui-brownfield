@@ -18,6 +18,7 @@ android/src/main/java/nitroui/brownfield/BrownfieldLog.kt
 android/src/main/java/nitroui/brownfield/BrownfieldRuntime.kt
 android/src/main/java/nitroui/brownfield/Commands.kt
 android/src/main/java/nitroui/brownfield/Development.kt
+android/src/main/java/nitroui/brownfield/MemoryPressureCallbacks.kt
 android/src/main/java/nitroui/brownfield/SurfaceDescriptor.kt
 android/src/main/java/nitroui/brownfield/SurfaceFragment.kt
 android/src/main/java/nitroui/brownfield/SurfaceHostView.kt
@@ -55,6 +56,7 @@ ios/HybridSurfaceRegistry.swift
 ios/Tests/DevelopmentNoticeTests.swift
 ios/Tests/DevelopmentProbeTests.swift
 ios/Tests/DevelopmentServerSourceTests.swift
+ios/Tests/MemoryWarningTests.swift
 ios/Tests/README.md
 LICENSE
 nitro.json

@@ -8,6 +8,8 @@ Nitro UI Brownfield is built on Nitro UI and applies patches to its published pa
 
 ## Unreleased
 
+- The library asks the JavaScript engine to collect garbage when the system warns about memory: on iOS on the memory warning notification, on Android on `onTrimMemory` at `TRIM_MEMORY_RUNNING_LOW` or above and on `onLowMemory`. It does so only while a runtime exists. On Android this includes each time the app's interface goes out of sight (`TRIM_MEMORY_UI_HIDDEN`). A host no longer has to forward the warning to `BrownfieldRuntime.handleMemoryPressure()`; one that still does gets a second, harmless collection.
+
 ## 0.1.1
 
 - Adds `.github/workflows/release.yml` so a GitHub Release publishes both packages with npm Trusted Publishing (OIDC). No npm token in CI.

@@ -23,8 +23,4 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> UISceneConfiguration {
     UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
   }
-
-  func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
-    BrownfieldRuntime.shared.handleMemoryPressure()
-  }
 }

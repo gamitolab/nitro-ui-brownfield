@@ -57,6 +57,12 @@ object BrownfieldRuntime {
   private val reload: () -> Unit = { if (development?.reload() != true) restart() }
   /** Development loading: only in Debug source builds and the dev variant ([Development]). */
   internal val development: Development? by lazy { Development.find() }
+  /**
+   * Registered on the application at the first `configure`. Closed surfaces are garbage the JavaScript engine has not
+   * collected yet: under memory pressure, ask for that collection, so a host gets the memory back without wiring
+   * anything. Does nothing while no runtime exists.
+   */
+  private val memoryPressure = MemoryPressureCallbacks { jsRuntime?.handleMemoryPressure() }
   private val sessions = LinkedHashMap<String, WeakReference<SurfaceSession>>()
   private val listeners = CopyOnWriteArrayList<BrownfieldRuntimeListener>()
   /** Sessions opened while a boot was running (for example from a runtime listener). */
@@ -137,6 +143,10 @@ object BrownfieldRuntime {
       return
     }
     val replacing = this.application != null
+    if (this.application !== application) {
+      this.application?.unregisterComponentCallbacks(memoryPressure)
+      application.registerComponentCallbacks(memoryPressure)
+    }
     this.application = application
     this.bundle = bundle
     this.policy = bootPolicy
@@ -192,7 +202,10 @@ object BrownfieldRuntime {
     for (session in active) session.openNow()
   }
 
-  /** Asks Hermes to collect garbage (`JSRuntime.handleMemoryPressure`). */
+  /**
+   * Asks Hermes to collect garbage (`JSRuntime.handleMemoryPressure`). The library calls it itself when the system
+   * reports memory pressure ([MemoryPressureCallbacks]); call it to collect at a moment of your own.
+   */
   fun handleMemoryPressure() {
     checkMainThread()
     jsRuntime?.handleMemoryPressure()
