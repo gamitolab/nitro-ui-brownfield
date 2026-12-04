@@ -1,299 +1,222 @@
 ---
-// Board: boot in stages. The same launch under .lazy and .eager, in five steps.
-// Without JavaScript the board shows its last step with every caption visible.
-const captions = [
-  { title: 'The app launches.', text: 'With .eager, stages 1 to 3 run inside start, before the first frame. With .lazy, nothing runs.' },
-  { title: 'The person uses native screens.', text: 'Neither policy costs anything here. The runtime is either ready or not created yet.' },
-  { title: 'The first surface opens.', text: 'With .lazy, stages 1 to 3 run now, on the main thread, followed by the mount. With .eager, only the mount is left.' },
-  { title: 'The surface is live.', text: 'Each stage reports its duration, so you can measure the real cost on your devices before choosing.' },
-  { title: 'A second surface opens.', text: 'The runtime is shared. Under both policies only stage 4 runs.' },
+// Board 2 of 4: boot in stages.
+// Ported from the design canvas (DS-12).
+// The markup and CSS are the canvas board's, unchanged except for the step holes (data-lx-hole, data-lx-cls)
+// and the root class every selector is scoped under. The player is the shared kit.
+import Board from './kit/Board.astro';
+
+const steps = [
+  {
+    "label": "app launch",
+    "title": "The app launches.",
+    "why": "With .eager, stages 1 to 3 run inside start, before the first frame. With .lazy, nothing runs.",
+    "lazyWait": "nothing, launch is untouched",
+    "eagerWait": "stages 1 to 3, before the first frame"
+  },
+  {
+    "label": "native screens",
+    "title": "The person uses native screens.",
+    "why": "Neither policy costs anything here. The runtime is either ready or not created yet.",
+    "lazyWait": "nothing, no React cost",
+    "eagerWait": "nothing, no React cost"
+  },
+  {
+    "label": "first surface",
+    "title": "The first surface opens.",
+    "why": "With .lazy, stages 1 to 3 run now, on the main thread, followed by the mount. With .eager, only the mount is left.",
+    "lazyWait": "stages 1 to 3, then the mount",
+    "eagerWait": "the mount only"
+  },
+  {
+    "label": "live",
+    "title": "The surface is live.",
+    "why": "Each stage reports its duration, so you can measure the real cost on your devices before choosing.",
+    "lazyWait": "nothing, the surface is live",
+    "eagerWait": "nothing, the surface is live"
+  },
+  {
+    "label": "second surface",
+    "title": "A second surface opens.",
+    "why": "The runtime is shared. Under both policies only stage 4 runs.",
+    "lazyWait": "stage 4 only",
+    "eagerWait": "stage 4 only"
+  }
 ];
-const total = captions.length;
+const wide = "<div class=\"lx-scene bs-scene\"><i class=\"bs-band\" style=\"top: 8px; height: 342px;\"></i><span class=\"bs-ax bs-ax1\" style=\"left: 110px; top: 14px; width: 240px; height: 30px;\">app launch</span><span class=\"bs-ax bs-ax2\" style=\"left: 358px; top: 14px; width: 129px; height: 30px;\">native screens</span><span class=\"bs-ax bs-ax3\" style=\"left: 495px; top: 14px; width: 318px; height: 30px;\">first surface opens</span><span class=\"bs-ax bs-ax4\" style=\"left: 821px; top: 14px; width: 176px; height: 30px;\">second surface</span><div class=\"bs-lazy\"><div class=\"bs-name\" style=\"left: 14px; top: 56px; width: 88px; height: 138px;\"><b>.lazy</b><span>main thread</span></div><div class=\"bs-cell bs-c1\" style=\"left: 110px; top: 56px; width: 240px; height: 138px;\"><span class=\"bs-idle\"><span>nothing runs</span></span></div><div class=\"bs-cell bs-c2\" style=\"left: 358px; top: 56px; width: 129px; height: 138px;\"><span class=\"bs-idle\"><span>no React cost</span><em>runtime not created yet</em></span></div><div class=\"bs-cell bs-c3 bs-busy\" style=\"left: 495px; top: 56px; width: 318px; height: 138px;\"><span class=\"bs-blk bs-o1\" style=\"left: 6px; top: 8px;\">1 createHermes<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o2\" style=\"left: 38px; top: 39px;\">2 prepareBytecode<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o3\" style=\"left: 70px; top: 70px;\">3 evaluate<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o4 bs-m\" style=\"left: 102px; top: 101px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-live\" style=\"left: 269px; top: 101px; width: 40px;\">live</span></div><div class=\"bs-cell bs-c4 bs-busy\" style=\"left: 821px; top: 56px; width: 176px; height: 138px;\"><span class=\"bs-ghost\" style=\"left: 6px; top: 8px; width: 161px; height: 88px;\">runtime shared: stages 1 to 3 run once per runtime</span><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 101px;\">4 mount<i class=\"bs-clk\"></i></span></div><b class=\"bs-rd bs-rname\" style=\"left: 14px; top: 370px; width: 88px;\">.lazy</b><span class=\"bs-rd bs-k\" style=\"left: 110px; top: 370px; width: 160px;\">the person waits for</span><span class=\"bs-rd\" style=\"left: 278px; top: 370px; width: 340px;\"><b class=\"bs-wait\" data-lx-hole=\"lazyWait\">stage 4 only</b></span><span class=\"bs-rd bs-k bs-end\" style=\"left: 767px; top: 370px; width: 96px;\">paid so far</span><span class=\"bs-rd bs-pips\" style=\"left: 871px; top: 370px; width: 126px;\"><i class=\"bs-pip bs-q1\">1</i><i class=\"bs-pip bs-q2\">2</i><i class=\"bs-pip bs-q3\">3</i><i class=\"bs-pip bs-q4 bs-m\">4</i><i class=\"bs-pip bs-q5 bs-m\">4</i></span></div><div class=\"bs-eager\"><div class=\"bs-name\" style=\"left: 14px; top: 206px; width: 88px; height: 138px;\"><b>.eager</b><span>main thread</span></div><div class=\"bs-cell bs-c1 bs-busy\" style=\"left: 110px; top: 206px; width: 240px; height: 138px;\"><span class=\"bs-blk bs-o1\" style=\"left: 6px; top: 8px;\">1 createHermes<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o2\" style=\"left: 38px; top: 39px;\">2 prepareBytecode<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o3\" style=\"left: 70px; top: 70px;\">3 evaluate<i class=\"bs-clk\"></i></span></div><div class=\"bs-cell bs-c2\" style=\"left: 358px; top: 206px; width: 129px; height: 138px;\"><span class=\"bs-idle\"><span>no React cost</span><em>runtime ready</em></span></div><div class=\"bs-cell bs-c3 bs-busy\" style=\"left: 495px; top: 206px; width: 318px; height: 138px;\"><span class=\"bs-ghost\" style=\"left: 6px; top: 8px; width: 161px; height: 88px;\">stages 1 to 3 already ran, inside start</span><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 101px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-live\" style=\"left: 173px; top: 101px; width: 40px;\">live</span></div><div class=\"bs-cell bs-c4 bs-busy\" style=\"left: 821px; top: 206px; width: 176px; height: 138px;\"><span class=\"bs-ghost\" style=\"left: 6px; top: 8px; width: 161px; height: 88px;\">runtime shared: stages 1 to 3 run once per runtime</span><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 101px;\">4 mount<i class=\"bs-clk\"></i></span></div><b class=\"bs-rd bs-rname\" style=\"left: 14px; top: 404px; width: 88px;\">.eager</b><span class=\"bs-rd bs-k\" style=\"left: 110px; top: 404px; width: 160px;\">the person waits for</span><span class=\"bs-rd\" style=\"left: 278px; top: 404px; width: 340px;\"><b class=\"bs-wait\" data-lx-hole=\"eagerWait\">stage 4 only</b></span><span class=\"bs-rd bs-k bs-end\" style=\"left: 767px; top: 404px; width: 96px;\">paid so far</span><span class=\"bs-rd bs-pips\" style=\"left: 871px; top: 404px; width: 126px;\"><i class=\"bs-pip bs-q1\">1</i><i class=\"bs-pip bs-q2\">2</i><i class=\"bs-pip bs-q3\">3</i><i class=\"bs-pip bs-q4 bs-m\">4</i><i class=\"bs-pip bs-q5 bs-m\">4</i></span></div><i class=\"bs-rule\" style=\"left: 14px; top: 362px; width: 983px;\"></i><span class=\"bs-foot bs-timed\" style=\"left: 110px; top: 446px; width: 460px;\"><i class=\"bs-clk\"></i>each stage reports its duration · the blocks are not to scale</span><span class=\"bs-foot bs-same\" style=\"left: 767px; top: 446px; width: 230px;\">Same total work in both lanes.</span></div><div class=\"bs-legend\"><span style=\"font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-muted);\">The four stages</span><div class=\"bs-cards\"><div class=\"bs-card bs-k1\"><b>1 createHermes</b><span>creates the JavaScript runtime.</span></div><div class=\"bs-card bs-k2\"><b>2 prepareBytecode</b><span>checks the bundle exists and prepares it.</span><em>On Android this stage is merged into the next one.</em></div><div class=\"bs-card bs-k3\"><b>3 evaluate</b><span>runs the framework and your React project. Surfaces register here.</span></div><div class=\"bs-card bs-k4 bs-m\"><b>4 mount</b><span>renders one surface into its native container, until React has rendered it for the first time.</span></div></div></div>";
+const phone = "<div class=\"bs-ph\"><div class=\"bs-pgrp bs-lazy\"><div class=\"bs-pcard\" style=\"height: 441px;\"><i class=\"bs-pband\"></i><b class=\"bs-pname\" style=\"left: 12px; top: 10px; width: 90px;\">.lazy</b><span class=\"bs-pmain\" style=\"left: 233px; top: 14px; width: 110px;\">main thread</span><span class=\"bs-pl bs-pl1\" style=\"left: 12px; top: 44px; width: 331px;\">app launch</span><div class=\"bs-cell bs-c1\" style=\"left: 10px; top: 64px; width: 335px; height: 36px;\"><span class=\"bs-idle\"><span>nothing runs</span></span></div><span class=\"bs-pl bs-pl2\" style=\"left: 12px; top: 110px; width: 331px;\">native screens</span><div class=\"bs-cell bs-c2\" style=\"left: 10px; top: 130px; width: 335px; height: 36px;\"><span class=\"bs-idle\"><span>no React cost · runtime not created yet</span></span></div><span class=\"bs-pl bs-pl3\" style=\"left: 12px; top: 176px; width: 331px;\">first surface opens</span><div class=\"bs-cell bs-c3 bs-busy\" style=\"left: 10px; top: 196px; width: 335px; height: 139px;\"><span class=\"bs-blk bs-o1\" style=\"left: 6px; top: 6px;\">1 createHermes<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o2\" style=\"left: 38px; top: 38px;\">2 prepareBytecode<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o3\" style=\"left: 70px; top: 70px;\">3 evaluate<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o4 bs-m\" style=\"left: 102px; top: 102px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-live\" style=\"left: 280px; top: 102px; width: 44px;\">live</span></div><span class=\"bs-pl bs-pl4\" style=\"left: 12px; top: 345px; width: 331px;\">second surface</span><div class=\"bs-cell bs-c4 bs-busy\" style=\"left: 10px; top: 365px; width: 335px; height: 63px;\"><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 6px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-pnote\" style=\"left: 6px; top: 38px; width: 320px;\">The runtime is shared: only stage 4 runs.</span></div></div><div class=\"bs-pread\"><span class=\"bs-k\">the person waits for</span><b class=\"bs-wait\" data-lx-hole=\"lazyWait\">stage 4 only</b><div class=\"bs-ppaid\"><span class=\"bs-k\">paid so far</span><span class=\"bs-pips\"><i class=\"bs-pip bs-q1\">1</i><i class=\"bs-pip bs-q2\">2</i><i class=\"bs-pip bs-q3\">3</i><i class=\"bs-pip bs-q4 bs-m\">4</i><i class=\"bs-pip bs-q5 bs-m\">4</i></span></div></div></div><div class=\"bs-pgrp bs-eager\"><div class=\"bs-pcard\" style=\"height: 436px;\"><i class=\"bs-pband\"></i><b class=\"bs-pname\" style=\"left: 12px; top: 10px; width: 90px;\">.eager</b><span class=\"bs-pmain\" style=\"left: 233px; top: 14px; width: 110px;\">main thread</span><span class=\"bs-pl bs-pl1\" style=\"left: 12px; top: 44px; width: 331px;\">app launch</span><div class=\"bs-cell bs-c1 bs-busy\" style=\"left: 10px; top: 64px; width: 335px; height: 107px;\"><span class=\"bs-blk bs-o1\" style=\"left: 6px; top: 6px;\">1 createHermes<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o2\" style=\"left: 38px; top: 38px;\">2 prepareBytecode<i class=\"bs-clk\"></i></span><span class=\"bs-blk bs-o3\" style=\"left: 70px; top: 70px;\">3 evaluate<i class=\"bs-clk\"></i></span></div><span class=\"bs-pl bs-pl2\" style=\"left: 12px; top: 181px; width: 331px;\">native screens</span><div class=\"bs-cell bs-c2\" style=\"left: 10px; top: 201px; width: 335px; height: 36px;\"><span class=\"bs-idle\"><span>no React cost · runtime ready</span></span></div><span class=\"bs-pl bs-pl3\" style=\"left: 12px; top: 247px; width: 331px;\">first surface opens</span><div class=\"bs-cell bs-c3 bs-busy\" style=\"left: 10px; top: 267px; width: 335px; height: 63px;\"><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 6px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-live\" style=\"left: 184px; top: 6px; width: 44px;\">live</span><span class=\"bs-pnote\" style=\"left: 6px; top: 38px; width: 320px;\">Stages 1 to 3 already ran, inside start.</span></div><span class=\"bs-pl bs-pl4\" style=\"left: 12px; top: 340px; width: 331px;\">second surface</span><div class=\"bs-cell bs-c4 bs-busy\" style=\"left: 10px; top: 360px; width: 335px; height: 63px;\"><span class=\"bs-blk bs-o1 bs-m\" style=\"left: 6px; top: 6px;\">4 mount<i class=\"bs-clk\"></i></span><span class=\"bs-pnote\" style=\"left: 6px; top: 38px; width: 320px;\">The runtime is shared: only stage 4 runs.</span></div></div><div class=\"bs-pread\"><span class=\"bs-k\">the person waits for</span><b class=\"bs-wait\" data-lx-hole=\"eagerWait\">stage 4 only</b><div class=\"bs-ppaid\"><span class=\"bs-k\">paid so far</span><span class=\"bs-pips\"><i class=\"bs-pip bs-q1\">1</i><i class=\"bs-pip bs-q2\">2</i><i class=\"bs-pip bs-q3\">3</i><i class=\"bs-pip bs-q4 bs-m\">4</i><i class=\"bs-pip bs-q5 bs-m\">4</i></span></div></div></div><div class=\"bs-pfoot\"><span class=\"bs-timed\"><i class=\"bs-clk\"></i><span>each stage reports its duration · the blocks are not to scale</span></span><span>On Android, stage 2 is merged into the next one.</span></div></div>";
+const takeaway = "<strong>Same total work, paid at a different moment.</strong> <code style=\"font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-raised); padding: 1px 5px; border-radius: 4px;\">.lazy</code> keeps launch untouched and makes the first surface slower. <code style=\"font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-raised); padding: 1px 5px; border-radius: 4px;\">.eager</code> makes launch heavier and the first surface fast. Stages 1 to 3 run once per runtime; stage 4 runs each time a surface opens. A third policy, <code style=\"font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-raised); padding: 1px 5px; border-radius: 4px;\">.idle</code>, exists and today behaves exactly as <code style=\"font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-raised); padding: 1px 5px; border-radius: 4px;\">.lazy</code>.";
 ---
 
-<div class="nuib-board not-content" data-nuib-board="boot">
-  <div class="nuib-sheet nuib-on1 nuib-on2 nuib-on3 nuib-on4 nuib-on5" data-nuib-stage>
-    <div class="nuib-controls">
-      <button type="button" class="nuib-btn" data-nuib-back>Back</button>
-      <button type="button" class="nuib-btn" data-nuib-next>Next step</button>
-      <button type="button" class="nuib-btn" data-nuib-play>Play</button>
-      <span class="nuib-count">step <span data-nuib-count>{total}</span> / {total}</span>
-    </div>
+<Board
+  name="boot"
+  label="Boot in stages"
+  steps={steps}
+  ms={2600}
+  wideWidth={1013}
+  wide={wide}
+  phone={phone}
+  takeaway={takeaway}
+/>
 
-    <div class="nuib-scroll" tabindex="0" role="group" aria-label="Timeline of boot stages under each policy">
-      <div class="nuib-lanes">
-        <div class="nuib-lane nuib-head">
-          <div class="nuib-corner"></div>
-          <div class="nuib-axis nuib-ax1">app launch</div>
-          <div class="nuib-axis nuib-ax2">native screens</div>
-          <div class="nuib-axis nuib-ax3">first surface opens</div>
-          <div class="nuib-axis nuib-ax4">second surface</div>
-        </div>
-        <div class="nuib-lane nuib-lazy">
-          <div class="nuib-lname">.lazy</div>
-          <div class="nuib-seg nuib-c1"><span class="nuib-idle">nothing runs</span></div>
-          <div class="nuib-seg nuib-c2"><span class="nuib-idle">no React cost</span></div>
-          <div class="nuib-seg nuib-c3"><span class="nuib-blk">1 createHermes</span><span class="nuib-blk">2 prepareBytecode</span><span class="nuib-blk">3 evaluate</span><span class="nuib-blk nuib-m">4 mount</span></div>
-          <div class="nuib-seg nuib-c4"><span class="nuib-blk nuib-m">4 mount</span></div>
-        </div>
-        <div class="nuib-lane nuib-eager">
-          <div class="nuib-lname">.eager</div>
-          <div class="nuib-seg nuib-c1"><span class="nuib-blk">1 createHermes</span><span class="nuib-blk">2 prepareBytecode</span><span class="nuib-blk">3 evaluate</span></div>
-          <div class="nuib-seg nuib-c2"><span class="nuib-idle">no React cost</span></div>
-          <div class="nuib-seg nuib-c3"><span class="nuib-blk nuib-m">4 mount</span></div>
-          <div class="nuib-seg nuib-c4"><span class="nuib-blk nuib-m">4 mount</span></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="nuib-verdict">
-      <b>Same total work, paid at a different moment.</b>
-      <code>.lazy</code> keeps launch untouched and makes the first surface slower.
-      <code>.eager</code> makes launch heavier and the first surface fast. Stages 1 to 3 run once per runtime; stage 4 runs each time a surface opens.
-    </div>
-
-    <ol class="nuib-caps">
-      {captions.map((c, i) => (
-        <li class:list={['nuib-cap', { 'nuib-now': i + 1 === total }]} data-nuib-cap>
-          <span class="nuib-n">{i + 1}</span>
-          <span><b>{c.title}</b> {c.text}</span>
-        </li>
-      ))}
-    </ol>
-  </div>
-</div>
-
-<style>
-  .nuib-board {
-    container-type: inline-size;
-    min-width: 0;
-    max-width: 100%;
-    margin-block: 1.5rem;
-    color: var(--nuib-ink);
-    font-size: 15px;
-    line-height: 1.55;
+<style is:global>
+  .lxb-boot .bs-scene { height: 476px; }
+  .lxb-boot .bs-band { position: absolute; box-sizing: border-box; left: 106px; width: 248px; background: var(--paper);
+    border: 2px solid var(--ink); border-radius: 12px; box-shadow: var(--plate-xs) var(--ink);
+    transition: left .6s cubic-bezier(.2, .8, .2, 1), width .6s cubic-bezier(.2, .8, .2, 1); }
+  .lxb-boot .s2 .bs-band { left: 354px; width: 137px; }
+  .lxb-boot .s3 .bs-band, .lxb-boot .s4 .bs-band { left: 491px; width: 326px; }
+  .lxb-boot .s5 .bs-band { left: 817px; width: 184px; }
+  .lxb-boot .bs-ax { position: absolute; box-sizing: border-box; display: grid; place-items: center; white-space: nowrap;
+    font: 500 11px/14px var(--font-mono); text-transform: uppercase; color: var(--ink-muted); background: transparent;
+    border: 1.5px solid var(--hairline); border-radius: 8px; transition: background .3s, color .3s, border-color .3s; }
+  .lxb-boot .ge1 .bs-ax1, .lxb-boot .ge2 .bs-ax2, .lxb-boot .ge3 .bs-ax3, .lxb-boot .ge5 .bs-ax4 { color: var(--host-deep); background: var(--host-fill); border-color: var(--host); }
+  .lxb-boot .s1 .bs-ax1, .lxb-boot .s2 .bs-ax2, .lxb-boot .s3 .bs-ax3, .lxb-boot .s4 .bs-ax3, .lxb-boot .s5 .bs-ax4 { color: var(--on); background: var(--host); border-color: var(--host-deep); }
+  .lxb-boot .bs-name { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .lxb-boot .bs-name b { font: 600 19px/24px var(--font-display); color: var(--ink); }
+  .lxb-boot .bs-name span { font: 500 11px/14px var(--font-mono); text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
+  .lxb-boot .bs-cell { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--line); border-radius: 10px;
+    transition: border-color .3s; }
+  .lxb-boot .ge1 .bs-c1.bs-busy, .lxb-boot .ge3 .bs-c3.bs-busy, .lxb-boot .ge5 .bs-c4.bs-busy { border-style: solid; border-color: var(--ink); }
+  .lxb-boot .bs-idle { position: absolute; inset: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); opacity: 0; transition: opacity .4s; }
+  .lxb-boot .bs-idle em { font: 400 12px/16px var(--font-sans); font-style: normal; }
+  .lxb-boot .ge1 .bs-c1 .bs-idle, .lxb-boot .ge2 .bs-c2 .bs-idle { opacity: 1; }
+  .lxb-boot .bs-blk { position: absolute; box-sizing: border-box; width: 161px; height: 26px; padding: 0 6px; display: flex;
+    align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; font: 500 11px/16px var(--font-mono);
+    color: var(--rt-deep); background-color: var(--rt-fill); border: 1.5px solid var(--rt-deep); border-radius: 7px;
+    opacity: 0; clip-path: inset(-5px 100% -5px -5px);
+    transition: clip-path .45s cubic-bezier(.2, .8, .2, 1), opacity .15s, color .3s, background-color .3s; }
+  .lxb-boot .bs-blk.bs-m { color: var(--react-deep); background-color: var(--react-fill); border-color: var(--react-deep); }
+  .lxb-boot .ge1 .bs-c1 .bs-blk, .lxb-boot .ge3 .bs-c3 .bs-blk, .lxb-boot .ge5 .bs-c4 .bs-blk { opacity: 1; clip-path: inset(-5px -5px -5px -5px); }
+  .lxb-boot .s3 .bs-c3 .bs-o2 { transition-delay: .3s; }
+  .lxb-boot .s3 .bs-c3 .bs-o3 { transition-delay: .6s; }
+  .lxb-boot .s3 .bs-c3 .bs-o4 { transition-delay: .9s; }
+  .lxb-boot .s1 .bs-c1 .bs-blk, .lxb-boot .s3 .bs-c3 .bs-blk, .lxb-boot .s5 .bs-c4 .bs-blk { color: var(--on); background-color: var(--rt);
+    background-image: linear-gradient(135deg, var(--rt-deep) 25%, transparent 25%, transparent 50%, var(--rt-deep) 50%,
+      var(--rt-deep) 75%, transparent 75%);
+    background-size: 20px 20px; box-shadow: var(--plate-xs) var(--rt-deep); animation: bs-run .7s linear infinite; }
+  .lxb-boot .s3 .bs-c3 .bs-blk.bs-m, .lxb-boot .s5 .bs-c4 .bs-blk.bs-m { background-color: var(--react);
+    background-image: linear-gradient(135deg, var(--react-deep) 25%, transparent 25%, transparent 50%, var(--react-deep) 50%,
+      var(--react-deep) 75%, transparent 75%);
+    box-shadow: var(--plate-xs) var(--react-deep); }
+  .lxb-boot /* Step 1 is the first paint, .lxb-boot so its blocks enter with a keyframe: a transition would have nothing to start from. */
+  .s1 .bs-c1 .bs-blk { animation: bs-grow .45s cubic-bezier(.2, .8, .2, 1) backwards, bs-run .7s linear infinite; }
+  .lxb-boot .s1 .bs-c1 .bs-o2 { animation-delay: .3s, 0s; }
+  .lxb-boot .s1 .bs-c1 .bs-o3 { animation-delay: .6s, 0s; }
+  .lxb-boot .bs-clk { position: relative; flex: none; box-sizing: border-box; width: 12px; height: 12px; border: 1.5px solid currentColor;
+    border-radius: 50%; opacity: 0; transition: opacity .3s; }
+  .lxb-boot .bs-clk::after { content: ""; position: absolute; left: 3.75px; top: 1px; width: 1.5px; height: 4px; background: currentColor;
+    transform-origin: 50% 100%; }
+  .lxb-boot .ge4 .bs-clk { opacity: 1; }
+  .lxb-boot .s4 .bs-o2 .bs-clk { transition-delay: .12s; }
+  .lxb-boot .s4 .bs-o3 .bs-clk { transition-delay: .24s; }
+  .lxb-boot .s4 .bs-o4 .bs-clk { transition-delay: .36s; }
+  .lxb-boot .s4 .bs-clk::after { animation: bs-spin 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+  .lxb-boot .bs-ghost { position: absolute; box-sizing: border-box; padding: 8px; display: flex; align-items: center;
+    font: 500 11px/15px var(--font-mono); color: var(--rt-deep); border: 1.5px dashed var(--rt); border-radius: 7px;
+    opacity: 0; transition: opacity .4s; }
+  .lxb-boot .ge3 .bs-c3 .bs-ghost, .lxb-boot .ge5 .bs-c4 .bs-ghost { opacity: 1; }
+  .lxb-boot .s5 .bs-c4 .bs-ghost { background: var(--rt-fill); }
+  .lxb-boot .bs-live { position: absolute; box-sizing: border-box; height: 26px; display: grid; place-items: center;
+    font: 600 11px/14px var(--font-mono); color: var(--on); background: var(--react-deep); border-radius: var(--radius-pill);
+    opacity: 0; transform: translateX(-10px); transition: opacity .3s, transform .45s cubic-bezier(.34, 1.4, .64, 1); }
+  .lxb-boot .ge4 .bs-c3 .bs-live { opacity: 1; transform: none; }
+  .lxb-boot .bs-rule { position: absolute; height: 1px; background: var(--hairline); }
+  .lxb-boot .bs-rd { position: absolute; box-sizing: border-box; height: 30px; display: flex; align-items: center; overflow: hidden;
+    white-space: nowrap; }
+  .lxb-boot .bs-rname { font: 600 15px/20px var(--font-display); color: var(--ink); }
+  .lxb-boot .bs-k { font: 500 11px/14px var(--font-mono); text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
+  .lxb-boot .bs-end { justify-content: flex-end; }
+  .lxb-boot .bs-wait { font: 600 14px/20px var(--font-sans); color: var(--ink); white-space: nowrap; }
+  .lxb-boot .s1 .bs-lazy .bs-wait, .lxb-boot .s2 .bs-wait, .lxb-boot .s4 .bs-wait { font-weight: 400; color: var(--ink-muted); }
+  .lxb-boot .lx-odd .bs-wait { animation: bs-swap-a .4s cubic-bezier(.2, .8, .2, 1) both; }
+  .lxb-boot .lx-even .bs-wait { animation: bs-swap-b .4s cubic-bezier(.2, .8, .2, 1) both; }
+  .lxb-boot .bs-pips { display: flex; align-items: center; gap: 4px; }
+  .lxb-boot .bs-rd.bs-pips { overflow: visible; }
+  .lxb-boot .bs-pip { flex: none; box-sizing: border-box; width: 22px; height: 22px; display: grid; place-items: center;
+    font: 600 11px/14px var(--font-mono); font-style: normal; color: var(--ink-muted); border: 1.5px dashed var(--line);
+    border-radius: 6px; transform: scale(.86);
+    transition: background .3s, color .3s, border-color .3s, transform .35s cubic-bezier(.34, 1.6, .64, 1); }
+  .lxb-boot .ge3 .bs-lazy .bs-q1, .lxb-boot .ge3 .bs-lazy .bs-q2, .lxb-boot .ge3 .bs-lazy .bs-q3, .lxb-boot .ge3 .bs-lazy .bs-q4, .lxb-boot .ge5 .bs-lazy .bs-q5, .lxb-boot .ge1 .bs-eager .bs-q1, .lxb-boot .ge1 .bs-eager .bs-q2, .lxb-boot .ge1 .bs-eager .bs-q3, .lxb-boot .ge3 .bs-eager .bs-q4, .lxb-boot .ge5 .bs-eager .bs-q5 { color: var(--on); background: var(--rt); border: 1.5px solid var(--rt-deep); transform: none; }
+  .lxb-boot .ge3 .bs-lazy .bs-q4, .lxb-boot .ge5 .bs-lazy .bs-q5, .lxb-boot .ge3 .bs-eager .bs-q4, .lxb-boot .ge5 .bs-eager .bs-q5 { background: var(--react); border-color: var(--react-deep); }
+  .lxb-boot .s3 .bs-lazy .bs-q2 { transition-delay: .3s; }
+  .lxb-boot .s3 .bs-lazy .bs-q3 { transition-delay: .6s; }
+  .lxb-boot .s3 .bs-lazy .bs-q4 { transition-delay: .9s; }
+  .lxb-boot .bs-foot { position: absolute; box-sizing: border-box; height: 16px; display: flex; align-items: center; white-space: nowrap;
+    font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .lxb-boot .bs-timed { gap: 6px; transition: color .3s; }
+  .lxb-boot .bs-timed .bs-clk { opacity: 1; }
+  .lxb-boot .s4 .bs-timed { color: var(--ink); font-weight: 600; }
+  .lxb-boot .bs-same { justify-content: flex-end; font-weight: 600; color: var(--ink); opacity: 0; transform: translateY(4px);
+    transition: opacity .4s, transform .4s; }
+  .lxb-boot .ge5 .bs-same { opacity: 1; transform: none; }
+  .lxb-boot .s5 .bs-same { transition-delay: .6s; }
+  .lxb-boot .bs-legend { display: flex; flex-direction: column; gap: 8px; }
+  .lxb-boot .bs-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .lxb-boot .bs-card { box-sizing: border-box; min-height: 112px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+    background: var(--paper); border: 1.5px solid var(--rt); border-radius: 10px; transition: background .3s, box-shadow .3s; }
+  .lxb-boot .bs-card.bs-m { border-color: var(--react); }
+  .lxb-boot .bs-card b { font: 600 12px/18px var(--font-mono); color: var(--rt-deep); }
+  .lxb-boot .bs-card.bs-m b { color: var(--react-deep); }
+  .lxb-boot .bs-card span { font: 400 13px/19px var(--font-sans); color: var(--ink); }
+  .lxb-boot .bs-card em { font: 400 12px/17px var(--font-sans); font-style: normal; color: var(--ink-muted); }
+  .lxb-boot .s1 .bs-k1, .lxb-boot .s1 .bs-k2, .lxb-boot .s1 .bs-k3, .lxb-boot .s3 .bs-k1, .lxb-boot .s3 .bs-k2, .lxb-boot .s3 .bs-k3 { background: var(--rt-fill);
+    box-shadow: var(--plate-xs) var(--rt-deep); }
+  .lxb-boot .s3 .bs-k4, .lxb-boot .s5 .bs-k4 { background: var(--react-fill); box-shadow: var(--plate-xs) var(--react-deep); }
+  .lxb-boot /* The phone: the same step classes, .lxb-boot drawn as one card per policy with the moments as rows. */
+  .bs-ph { width: 358px; display: flex; flex-direction: column; gap: 22px; }
+  .lxb-boot .bs-pgrp { display: flex; flex-direction: column; gap: 8px; }
+  .lxb-boot .bs-pcard { position: relative; box-sizing: border-box; width: 358px; overflow: hidden; background: var(--page);
+    border: 1.5px solid var(--ink); border-radius: 14px; }
+  .lxb-boot .bs-pband { position: absolute; box-sizing: border-box; left: 6px; width: 343px; background: var(--paper);
+    border: 2px solid var(--ink); border-radius: 12px;
+    transition: top .6s cubic-bezier(.2, .8, .2, 1), height .6s cubic-bezier(.2, .8, .2, 1); }
+  .lxb-boot .bs-ph .bs-lazy .bs-pband { top: 40px; height: 64px; }
+  .lxb-boot .s2 .bs-ph .bs-lazy .bs-pband { top: 106px; height: 64px; }
+  .lxb-boot .s3 .bs-ph .bs-lazy .bs-pband, .lxb-boot .s4 .bs-ph .bs-lazy .bs-pband { top: 172px; height: 167px; }
+  .lxb-boot .s5 .bs-ph .bs-lazy .bs-pband { top: 341px; height: 91px; }
+  .lxb-boot .bs-ph .bs-eager .bs-pband { top: 40px; height: 135px; }
+  .lxb-boot .s2 .bs-ph .bs-eager .bs-pband { top: 177px; height: 64px; }
+  .lxb-boot .s3 .bs-ph .bs-eager .bs-pband, .lxb-boot .s4 .bs-ph .bs-eager .bs-pband { top: 243px; height: 91px; }
+  .lxb-boot .s5 .bs-ph .bs-eager .bs-pband { top: 336px; height: 91px; }
+  .lxb-boot .bs-pname { position: absolute; height: 24px; font: 600 17px/24px var(--font-display); color: var(--ink); white-space: nowrap; }
+  .lxb-boot .bs-pmain { position: absolute; height: 16px; text-align: right; font: 500 12px/16px var(--font-mono); text-transform: uppercase;
+    color: var(--ink-muted); white-space: nowrap; }
+  .lxb-boot .bs-pl { position: absolute; height: 18px; font: 500 12px/18px var(--font-mono); text-transform: uppercase; color: var(--ink-muted);
+    white-space: nowrap; transition: color .3s; }
+  .lxb-boot .s1 .bs-pl1, .lxb-boot .s2 .bs-pl2, .lxb-boot .s3 .bs-pl3, .lxb-boot .s4 .bs-pl3, .lxb-boot .s5 .bs-pl4 { color: var(--host-deep); font-weight: 700; }
+  .lxb-boot .bs-ph .bs-blk { width: 172px; height: 28px; font-size: 12px; }
+  .lxb-boot .bs-ph .bs-live { height: 28px; font-size: 12px; }
+  .lxb-boot .bs-ph .bs-idle { flex-direction: row; }
+  .lxb-boot .bs-pnote { position: absolute; height: 16px; font: 400 12px/16px var(--font-sans); color: var(--rt-deep); white-space: nowrap;
+    opacity: 0; transition: opacity .4s; }
+  .lxb-boot .ge3 .bs-c3 .bs-pnote, .lxb-boot .ge5 .bs-c4 .bs-pnote { opacity: 1; }
+  .lxb-boot .bs-pread { display: flex; flex-direction: column; padding: 0 2px; }
+  .lxb-boot .bs-pread .bs-k { height: 16px; font-size: 12px; line-height: 16px; }
+  .lxb-boot .bs-pread .bs-wait { display: block; height: 24px; font-size: 15px; line-height: 24px; overflow: hidden; }
+  .lxb-boot .bs-ppaid { height: 26px; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+  .lxb-boot .bs-ph .bs-pip { font-size: 12px; }
+  .lxb-boot .bs-pfoot { display: flex; flex-direction: column; gap: 4px; font: 400 12px/17px var(--font-sans); color: var(--ink-muted); }
+  .lxb-boot .bs-pfoot .bs-timed { display: flex; align-items: flex-start; }
+  .lxb-boot .bs-pfoot .bs-clk { margin-top: 2px; }
+  @keyframes bs-run {
+    from { background-position: 0 0; }
+    to { background-position: 20px 0; }
   }
-  .nuib-board *, .nuib-board *::before, .nuib-board *::after { box-sizing: border-box; }
-  .nuib-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    min-width: 0;
-    border: 1px dashed var(--sl-color-gray-4);
-    border-radius: 4px;
-    background: var(--nuib-paper);
-    padding: 24px;
+  @keyframes bs-grow {
+    from { opacity: 0; clip-path: inset(-5px 100% -5px -5px); }
+    to { opacity: 1; clip-path: inset(-5px -5px -5px -5px); }
   }
-  .nuib-controls { display: none; flex-wrap: wrap; gap: 12px 14px; align-items: center; padding: 0 6px 6px 0; }
-  .nuib-js .nuib-controls { display: flex; }
-  .nuib-btn {
-    font: 600 14px var(--nuib-display);
-    min-height: 44px;
-    padding: 8px 18px;
-    border-radius: 10px;
-    border: 1.5px solid var(--nuib-ink);
-    background: var(--nuib-paper);
-    color: var(--nuib-ink);
-    box-shadow: 4px 4px 0 var(--nuib-ink);
-    cursor: pointer;
+  @keyframes bs-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
-  .nuib-btn:hover { background: var(--nuib-ink); color: var(--nuib-paper); }
-  .nuib-btn:focus-visible { outline: 3px solid var(--nuib-host); outline-offset: 3px; }
-  .nuib-count { font: 500 13px var(--sl-font-mono); color: var(--sl-color-gray-3); }
-
-  /* Wide: one lane per policy, one column per moment. Narrow: see the container query below. */
-  .nuib-scroll { overflow-x: auto; min-width: 0; max-width: 100%; padding: 0 6px 10px 0; }
-  .nuib-scroll:focus-visible { outline: 3px solid var(--nuib-host); outline-offset: 3px; }
-  .nuib-lanes { display: flex; flex-direction: column; gap: 14px; }
-  .nuib-lane {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 0.8fr);
-    gap: 10px;
-    align-items: stretch;
+  @keyframes bs-swap-a {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
   }
-  .nuib-lane > div { min-height: 64px; display: flex; gap: 6px; align-items: center; min-width: 0; }
-  .nuib-lane > .nuib-corner { min-height: 0; }
-  .nuib-lname { font: 600 17px var(--nuib-display); }
-  .nuib-lane > .nuib-axis {
-    font: 500 11.5px var(--sl-font-mono);
-    color: var(--sl-color-gray-3);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    min-height: 0;
-    border-left: 1.5px solid var(--nuib-ink);
-    padding-left: 8px;
-  }
-  .nuib-seg { border-left: 1.5px dashed var(--sl-color-gray-4); padding: 6px 0 10px 8px; }
-  /* Blocks stack inside their moment, so a stage name never breaks. */
-  .nuib-lane > .nuib-seg { flex-direction: column; align-items: stretch; justify-content: center; }
-  .nuib-blk {
-    flex: 0 0 auto;
-    min-width: 0;
-    border: 1.5px solid var(--nuib-rt-d);
-    background: var(--nuib-rt-f);
-    color: var(--nuib-rt-d);
-    border-radius: 10px;
-    box-shadow: 3px 3px 0 var(--nuib-rt-d);
-    padding: 7px 4px;
-    font: 500 11px var(--sl-font-mono);
-    text-align: center;
-    white-space: nowrap;
-    opacity: 0;
-    transform: translateY(-16px);
-    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .nuib-blk.nuib-m {
-    border-color: var(--nuib-lib-d);
-    background: var(--nuib-lib-f);
-    color: var(--nuib-lib-d);
-    box-shadow: 3px 3px 0 var(--nuib-lib-d);
-  }
-  .nuib-blk:nth-child(2) { transition-delay: 0.2s; }
-  .nuib-blk:nth-child(3) { transition-delay: 0.4s; }
-  .nuib-blk:nth-child(4) { transition-delay: 0.6s; }
-  .nuib-idle { font: 400 13px var(--sl-font); color: var(--sl-color-gray-3); opacity: 0; transition: opacity 0.4s; }
-
-  /* Steps accumulate: nuib-on1 … nuib-on5 on the stage. */
-  .nuib-on1 .nuib-c1 .nuib-blk, .nuib-on1 .nuib-c1 .nuib-idle, .nuib-on2 .nuib-c2 .nuib-idle,
-  .nuib-on3 .nuib-c3 .nuib-blk, .nuib-on5 .nuib-c4 .nuib-blk { opacity: 1; transform: none; }
-
-  .nuib-verdict {
-    border: 1.5px solid var(--nuib-ink);
-    border-radius: 14px;
-    box-shadow: 6px 6px 0 var(--nuib-ink);
-    background: var(--nuib-paper);
-    padding: 14px 18px;
-    margin-right: 6px;
-    opacity: 0;
-    transition: opacity 0.5s;
-  }
-  .nuib-verdict b { display: block; margin-bottom: 4px; font-family: var(--nuib-display); }
-  .nuib-verdict code { font-family: var(--sl-font-mono); font-size: 13px; }
-  .nuib-on4 .nuib-verdict { opacity: 1; }
-
-  .nuib-caps { min-width: 0; display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
-  .nuib-cap {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    transition: opacity 0.4s ease;
-  }
-  .nuib-cap b { font-family: var(--nuib-display); }
-  .nuib-cap.nuib-now { border-color: var(--nuib-ink); background: var(--sl-color-bg); }
-  .nuib-n { font: 500 12px var(--sl-font-mono); color: var(--sl-color-gray-3); padding-top: 3px; }
-  .nuib-js .nuib-cap { opacity: 0; visibility: hidden; }
-  .nuib-js .nuib-cap.nuib-shown { opacity: 1; visibility: visible; }
-
-  .nuib-still * { transition: none !important; }
-  @container (max-width: 480px) {
-    .nuib-sheet { padding: 14px; }
-    .nuib-btn { padding: 8px 14px; }
-  }
-  /* Narrow: the timeline turns on its side. One row per moment, the two policies side by side. */
-  @container (max-width: 600px) {
-    .nuib-scroll { overflow-x: visible; padding-right: 6px; }
-    .nuib-lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
-    .nuib-lane { display: contents; }
-    .nuib-lane > .nuib-corner { display: none; }
-    .nuib-lane > .nuib-axis {
-      grid-column: 1 / -1;
-      border-left: 0;
-      border-top: 1.5px solid var(--nuib-ink);
-      padding: 8px 0 0;
-      margin-top: 6px;
-    }
-    .nuib-lane > .nuib-lname { min-height: 0; grid-row: 1; }
-    .nuib-lazy > * { grid-column: 1; }
-    .nuib-eager > * { grid-column: 2; }
-    .nuib-ax1 { grid-row: 2; } .nuib-c1 { grid-row: 3; }
-    .nuib-ax2 { grid-row: 4; } .nuib-c2 { grid-row: 5; }
-    .nuib-ax3 { grid-row: 6; } .nuib-c3 { grid-row: 7; }
-    .nuib-ax4 { grid-row: 8; } .nuib-c4 { grid-row: 9; }
-    .nuib-lane > .nuib-seg { min-height: 48px; padding: 4px 0 6px 8px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nuib-board * { transition: none !important; }
+  @keyframes bs-swap-b {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
   }
 </style>
-
-<script>
-  const TOTAL = 5;
-  const INTERVAL = 2600;
-
-  document.querySelectorAll('[data-nuib-board="boot"]').forEach((root) => {
-    const stage = root.querySelector('[data-nuib-stage]');
-    const caps = Array.from(root.querySelectorAll('[data-nuib-cap]'));
-    let timer = null;
-
-    const paint = (step) => {
-      for (let i = 1; i <= TOTAL; i++) stage.classList.toggle('nuib-on' + i, i <= step);
-      caps.forEach((cap, i) => {
-        cap.classList.toggle('nuib-shown', i < step);
-        cap.classList.toggle('nuib-now', i + 1 === step);
-      });
-    };
-
-    try {
-      const back = root.querySelector('[data-nuib-back]');
-      const next = root.querySelector('[data-nuib-next]');
-      const play = root.querySelector('[data-nuib-play]');
-      const count = root.querySelector('[data-nuib-count]');
-      if (!stage || !back || !next || !play || !count || caps.length !== TOTAL) {
-        throw new Error('nuib board: unexpected markup');
-      }
-      const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      let step = 1;
-
-      const render = () => {
-        paint(step);
-        count.textContent = String(step);
-        play.textContent = timer ? 'Pause' : 'Play';
-      };
-      const stop = () => {
-        if (timer) { clearInterval(timer); timer = null; }
-      };
-      const start = () => {
-        if (still || timer) return;
-        if (step >= TOTAL) step = 1;
-        timer = setInterval(() => {
-          if (step < TOTAL) step += 1;
-          if (step >= TOTAL) stop();
-          render();
-        }, INTERVAL);
-      };
-
-      back.addEventListener('click', () => { stop(); step = Math.max(1, step - 1); render(); });
-      next.addEventListener('click', () => { stop(); step = step >= TOTAL ? 1 : step + 1; render(); });
-      play.addEventListener('click', () => { if (timer) { stop(); } else { start(); } render(); });
-      if (still) play.hidden = true;
-
-      root.classList.add('nuib-still', 'nuib-js');
-      render();
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('nuib-still')));
-
-      if (!still) {
-        if ('IntersectionObserver' in window) {
-          const io = new IntersectionObserver((entries) => {
-            if (entries.some((e) => e.isIntersecting)) {
-              io.disconnect();
-              start();
-              render();
-            }
-          }, { rootMargin: '0px 0px -25% 0px', threshold: 0 });
-          io.observe(root);
-        } else {
-          start();
-          render();
-        }
-      }
-    } catch (err) {
-      // Fall back to the complete, static board.
-      if (timer) clearInterval(timer);
-      root.classList.remove('nuib-js', 'nuib-still');
-      try { if (stage) paint(TOTAL); } catch (e) { /* leave the markup as rendered */ }
-    }
-  });
-</script>

@@ -211,8 +211,7 @@ const rows = sidebar.map((entry, i) => ({
   .nuib-nav > * { --own-f: var(--nuib-paper); --own-d: var(--nuib-ink); }
   .nuib-menu .nuib-host { --own-f: var(--nuib-host-f); --own-d: var(--nuib-host-d); }
   .nuib-menu .nuib-react { --own-f: var(--nuib-react-f); --own-d: var(--nuib-react-d); }
-  .nuib-grp { --cur-f: var(--sl-color-gray-6); border: 1.5px solid transparent; border-radius: 10px; }
-  .nuib-grp.nuib-host, .nuib-grp.nuib-react { --cur-f: var(--own-f); }
+  .nuib-grp { border: 1.5px solid transparent; border-radius: 10px; }
   .nuib-grp.is-expanded {
     margin: 4px 3px 6px 0; padding-bottom: 6px; border-color: var(--nuib-ink); background: var(--nuib-paper);
     box-shadow: 3px 3px 0 var(--own-d);
@@ -253,7 +252,8 @@ const rows = sidebar.map((entry, i) => ({
   }
   .nuib-link > span:first-child { overflow: hidden; text-overflow: ellipsis; }
   .nuib-link:hover { background: var(--sl-color-gray-6); }
-  .nuib-link.cur { background: var(--cur-f); color: var(--own-d); font-weight: 600; box-shadow: inset 3px 0 0 var(--own-d); }
+  /* Current page: ink, weight and a soft neutral fill, as in the side menu. No accent colour, no edge bar. */
+  .nuib-link.cur { background: var(--sl-color-gray-6); color: var(--nuib-ink); font-weight: 600; }
   .nuib-here { margin-inline-start: auto; font: 500 10px var(--sl-font-mono); letter-spacing: 0.8px; text-transform: uppercase; }
   .nuib-menu :is(.nuib-g, .nuib-link):focus-visible { outline: 2px solid var(--nuib-focus); outline-offset: -2px; }
 

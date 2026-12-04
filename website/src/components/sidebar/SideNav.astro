@@ -1,7 +1,7 @@
 ---
 // The page sidebar (desktop and tablet; Starlight shows it from 50rem, the phone uses topbar/Menu.astro).
-// Drawn in the phone menu's language: owner squares, mono tags, the current group as a paper plate with
-// the owner's hard shadow, the current page as a filled row with a 3 px owner bar.
+// Drawn in the phone menu's language: owner squares and mono tags. The current page is marked quietly,
+// with ink, weight and a soft fill; no coloured bar, no boxed group.
 // The scroller stays Starlight's `#starlight__sidebar`; this file adds its scrollbar, edge fades,
 // scroll containment and the full label on truncated rows.
 import SideNavList from './SideNavList.astro';
@@ -19,8 +19,7 @@ const { sidebar } = Astro.locals.starlightRoute;
       scrollbar-width: thin;
       scrollbar-color: var(--sl-color-gray-5) transparent;
     }
-    /* The scrollbar keeps its own gutter on the right, so the rows need less padding there; the hard
-       shadow of the current group (3 px) falls into that padding and gutter. */
+    /* The scrollbar keeps its own gutter on the right, so the rows need less padding there. */
     #starlight__sidebar > .sidebar-content { padding-inline: 10px 4px; }
     #starlight__sidebar:hover { scrollbar-color: var(--nuib-line) transparent; }
     /* Only while it really scrolls, so a wheel over a short sidebar still scrolls the page. */
@@ -69,13 +68,14 @@ const { sidebar } = Astro.locals.starlightRoute;
   .nsb .nsb-host { --own-f: var(--nuib-host-f); --own-d: var(--nuib-host-d); --sq-f: var(--nuib-host-f); }
   .nsb .nsb-react { --own-f: var(--nuib-react-f); --own-d: var(--nuib-react-d); --sq-f: var(--nuib-react-f); }
 
-  /* A group; the one that holds the current page is a paper plate with the owner's hard shadow. */
-  .nsb .nsb-grp { border: 1.5px solid transparent; border-radius: 10px; }
-  .nsb .nsb-grp.has-current {
-    margin: 2px 0 6px; border-color: var(--nuib-ink); background: var(--nuib-paper);
-    box-shadow: 3px 3px 0 var(--own-d);
+  /* A group. The one that holds the current page is not boxed: its square takes the owner's fill and
+     its pages hang on a hairline, so the eye finds it without a card around it. */
+  .nsb .nsb-grp[open] { padding-bottom: 4px; }
+  .nsb .nsb-grp > .nsb-list { position: relative; }
+  .nsb .nsb-grp > .nsb-list::before {
+    content: ''; position: absolute; inset-block: 2px; inset-inline-start: 15px; width: 1px;
+    background: var(--sl-color-hairline);
   }
-  .nsb .nsb-grp.has-current[open] { padding-bottom: 6px; }
 
   /* Group header (summary) and top-level page: square, name, tag, then count and chevron at the end. */
   .nsb .nsb-g {
@@ -109,27 +109,25 @@ const { sidebar } = Astro.locals.starlightRoute;
   :root[dir='rtl'] .nsb .nsb-grp:not([open]) > .nsb-g .nsb-chev,
   :root[dir='rtl'] .nsb .nsb-arrow { transform: scaleX(-1); }
 
-  /* A top-level page (Troubleshooting) keeps a transparent edge, so being current does not move it. */
-  .nsb .nsb-solo { border: 1.5px solid transparent; border-radius: 10px; }
+  /* A top-level page (Troubleshooting): current reads like a current page of a group. */
   nav.sidebar .nsb a.nsb-solo[aria-current='page'] {
-    border: 1.5px solid var(--nuib-ink); background: var(--nuib-paper);
-    color: var(--nuib-ink); font-weight: inherit; box-shadow: 3px 3px 0 var(--own-d);
+    border: 0; box-shadow: none; background: var(--sl-color-gray-6); color: var(--nuib-ink); font-weight: inherit;
   }
 
   /* Pages of a group, aligned with the group's name. One line; the full name is in the title. */
   .nsb .nsb-link {
     display: flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box;
-    margin: 0 4px; padding: 0 6px 0 28px; border-radius: 6px;
+    margin: 0 4px 0 22px; padding: 0 6px 0 10px; border-radius: 6px;
     font-size: 14px; line-height: 20px; color: var(--sl-color-gray-2); text-decoration: none; white-space: nowrap;
   }
   .nsb .nsb-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .nsb .nsb-link:hover { background: var(--sl-color-gray-6); color: var(--nuib-ink); }
-  /* Current page. Beats the boxed rule in styles/theme.css (`nav.sidebar a[aria-current='page']`). */
+  /* Current page: ink, weight and a soft neutral fill. No accent colour, no edge bar, no shadow.
+     Beats the boxed rule in styles/theme.css (`nav.sidebar a[aria-current='page']`). */
   nav.sidebar .nsb a.nsb-link[aria-current='page'] {
-    border: 0; background: var(--own-f); color: var(--own-d); font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--own-d);
+    border: 0; box-shadow: none; background: var(--sl-color-gray-6); color: var(--nuib-ink); font-weight: 600;
   }
-  nav.sidebar .nsb a.nsb-link[aria-current='page'] .nsb-tag { border-color: currentColor; color: inherit; }
+  nav.sidebar .nsb a.nsb-link[aria-current='page']:hover { background: var(--sl-color-gray-6); }
 
   .nsb :is(.nsb-g, .nsb-link):focus-visible { outline: 2px solid var(--nuib-focus); outline-offset: -2px; }
 

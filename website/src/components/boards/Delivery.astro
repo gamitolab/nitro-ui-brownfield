@@ -1,291 +1,411 @@
 ---
-// Board: from a React project to one native dependency. One release in seven steps.
-// Without JavaScript the board shows its last step with every caption visible.
-const captions = [
-  { title: 'bun run nuib check', text: 'reads every registerSurface call and its props, compares the contract with the last published one and says which version level the change needs.' },
-  { title: 'bun run nuib package builds the engine:', text: 'the runtime, the renderer and the native code of the library. The native app never sees it.' },
-  { title: 'Then the content:', text: 'your React project compiled to bytecode, with its assets (bundled images on Android only for now). Also hidden.' },
-  { title: 'And the facade:', text: 'one Swift type and one Kotlin type per surface, with props as typed parameters. This is the only part the native team reads.' },
-  { title: 'bun run nuib publish', text: 'stores the three as one versioned artifact per platform in a registry directory. It refuses a contract break that comes without a major version bump.' },
-  { title: 'The native team adds one dependency.', text: 'No JavaScript, C++ or bundler on their machines.' },
-  { title: 'A surface is a typed call.', text: 'If a later release removes a prop, the native app stops compiling at that line instead of failing at run time.' },
-];
-const total = captions.length;
+// Board 3 of 4: from a react project to one native dependency.
+// Ported from the design canvas (DS-13).
+// The markup and CSS are the canvas board's, unchanged except for the step holes (data-lx-hole, data-lx-cls)
+// and the root class every selector is scoped under. The player is the shared kit.
+import Board from './kit/Board.astro';
 
-// Log lines are strings so the column alignment survives HTML compression.
-const log = [
-  { cls: 'nuib-l1', lead: '$', cmd: ' bun run nuib check    ', out: 'contract ok' },
-  { cls: 'nuib-l2', lead: '$', cmd: ' bun run nuib package  ', out: 'engine · content · facade' },
-  { cls: 'nuib-l5', lead: '$', cmd: ' bun run nuib publish  ', out: 'XCFramework + AAR' },
-  { cls: 'nuib-l7', lead: 'swift', cmd: '  PointsHistory.viewController(userId: "42")', out: '' },
+const steps = [
+  {
+    "label": "check",
+    "where": "React side",
+    "title": "bun run nuib check compares the contract",
+    "why": "It reads every registerSurface call and its props, compares the contract with the last published one and says which version level the change needs."
+  },
+  {
+    "label": "engine",
+    "where": "React side",
+    "title": "bun run nuib package builds the engine",
+    "why": "The runtime, the renderer and the native code of the library. The native app never sees it."
+  },
+  {
+    "label": "content",
+    "where": "React side",
+    "title": "Then the content",
+    "why": "Your React project compiled to bytecode, with its assets (bundled images on Android only for now). Also hidden."
+  },
+  {
+    "label": "facade",
+    "where": "React side",
+    "title": "And the facade",
+    "why": "One Swift type and one Kotlin type per surface, with props as typed parameters. This is the only part the native team reads."
+  },
+  {
+    "label": "publish",
+    "where": "React side → Registry",
+    "title": "bun run nuib publish stores the three as one",
+    "why": "One versioned artifact per platform, in a registry directory. It refuses a contract break that comes without a major version bump."
+  },
+  {
+    "label": "one dependency",
+    "where": "Registry → Native app",
+    "title": "The native team adds one dependency",
+    "why": "No JavaScript, C++ or bundler on their machines."
+  },
+  {
+    "label": "typed call",
+    "where": "Native app",
+    "title": "A surface is a typed call",
+    "why": "If a later release removes a prop, the native app stops compiling at that line instead of failing at run time."
+  }
 ];
+const wide = "<div class=\"lx-scene dl-scene dl-w\" style=\"height: 432px;\"><div class=\"dl-zone dl-z-react\" style=\"left: 0px; top: 0px; width: 420px; height: 430px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>React side</b><span>every JavaScript tool lives here</span></div></div><div class=\"dl-zone dl-z-reg\" style=\"left: 420px; top: 0px; width: 220px; height: 430px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>Registry</b><span>a registry directory</span></div></div><div class=\"dl-zone dl-z-nat\" style=\"left: 640px; top: 0px; width: 371px; height: 430px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>Native app</b><span>no JavaScript toolchain</span></div></div><i class=\"dl-wall\" style=\"left: 419px; top: 0px; width: 0px; height: 430px;\"></i><i class=\"dl-wall\" style=\"left: 639px; top: 0px; width: 0px; height: 430px;\"></i><span class=\"dl-gate dl-g1\" style=\"left: 405px; top: 190px;\">→</span><span class=\"dl-gate dl-g2\" style=\"left: 625px; top: 190px;\">→</span><div class=\"dl-check\" style=\"left: 40px; top: 76px; width: 340px; height: 226px;\"><div class=\"dl-card dl-card-a\" style=\"left: 0px; height: 176px;\"><em>contract</em><b>this project</b><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><i class=\"dl-scan\"></i></div><span class=\"dl-vs\" style=\"left: 150px; width: 40px;\">vs</span><div class=\"dl-card dl-card-b\" style=\"left: 190px; height: 176px;\"><em>contract</em><b>last published</b><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><i class=\"dl-scan\"></i></div><span class=\"dl-tick\" style=\"left: 151px;\"><i></i></span><div class=\"dl-verdict\" style=\"top: 192px;\">→ says which version level the change needs</div></div><span class=\"dl-okchip\" style=\"right: 613px; top: 16px;\"><i></i>contract ok</span><div class=\"dl-tile dl-t-eng dl-sealed\" style=\"left: 30px; top: 244px; width: 360px; height: 60px;\"><b>engine</b><em class=\"dl-tag\"><i class=\"dl-eye dl-shut\"></i>hidden</em><span class=\"dl-sub\">runtime · renderer · native code of the library</span></div><div class=\"dl-tile dl-t-con dl-sealed\" style=\"left: 30px; top: 176px; width: 360px; height: 60px;\"><b>content</b><em class=\"dl-tag\"><i class=\"dl-eye dl-shut\"></i>hidden</em><span class=\"dl-sub\">your React project as bytecode, with its assets</span></div><div class=\"dl-tile dl-t-fac\" style=\"left: 30px; top: 76px; width: 360px; height: 92px;\"><b>facade</b><em class=\"dl-tag\"><i class=\"dl-eye dl-open\"></i>the native team reads this</em><span class=\"dl-sub\">one Swift type and one Kotlin type per surface</span><code class=\"dl-sig\">PointsHistory<wbr>.viewController(userId: \"42\")</code></div><div class=\"dl-tools\" style=\"left: 30px; top: 386px; width: 360px;\"><span>toolchain</span><em>JavaScript</em><em>C++</em><em>bundler</em></div><div class=\"dl-slot dl-slot-reg\" style=\"left: 449px; top: 144px; width: 162px; height: 122px;\"><span>ShopReact 1.4.0</span><span>stored</span></div><div class=\"dl-regnote\" style=\"left: 434px; top: 278px; width: 192px;\"><b>one versioned artifact per platform</b><div class=\"dl-outs\"><em>XCFramework</em><span>+</span><em>AAR</em></div><p>Refuses a contract break that comes without a major version bump.</p></div><div class=\"dl-plate\" style=\"left: 700px; top: 100px; width: 250px; height: 180px;\"><b>your app</b><div class=\"dl-slot dl-slot-app\" style=\"left: 42px; top: 42px; width: 162px; height: 122px;\"><span>one dependency</span></div></div><div class=\"dl-dep\" style=\"left: 652px; top: 292px; width: 347px;\"><b>one dependency</b><span>· no</span><em>JavaScript</em><em>C++</em><em>bundler</em></div><span class=\"dl-lang\" style=\"left: 652px; top: 322px;\">swift</span><div class=\"dl-strip\" style=\"left: 652px; top: 340px; width: 347px; height: 34px;\"><span class=\"dl-call\">PointsHistory.viewController(<u>userId: \"42\"</u>)</span><i class=\"dl-caret\"></i></div><div class=\"dl-stop\" style=\"left: 652px; top: 382px; width: 347px;\">If a later release removes a prop, the native app stops compiling at this line.</div><div class=\"dl-box\" style=\"left: 455px; top: 150px; width: 150px; height: 110px;\"><div class=\"dl-leg\"><div class=\"dl-boxin\"><div class=\"dl-bands\"><i class=\"dl-b-eng\"></i><i class=\"dl-b-con\"></i><i class=\"dl-b-fac\"></i></div><b>one artifact</b><em class=\"dl-stamp\">ShopReact 1.4.0</em></div></div></div></div><div class=\"dl-log dl-log-w\"><div class=\"dl-ll dl-l1\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c1\"> bun run nuib check    </span><span class=\"dl-ok dl-o11\">contract ok</span></div><div class=\"dl-ll dl-l2\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c2\"> bun run nuib package  </span><span class=\"dl-ok dl-o21\">engine</span><span class=\"dl-ok dl-o22\"> · content</span><span class=\"dl-ok dl-o23\"> · facade</span></div><div class=\"dl-ll dl-l3\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c3\"> bun run nuib publish  </span><span class=\"dl-ok dl-o31\">XCFramework + AAR</span></div><div class=\"dl-ll dl-l4\"><span class=\"dl-dim\">swift</span><span class=\"dl-cmd dl-c4\">  PointsHistory.viewController(userId: \"42\")</span></div></div>";
+const phone = "<div class=\"lx-scene dl-scene dl-m\" style=\"height: 1058px;\"><div class=\"dl-zone dl-z-react\" style=\"left: 0px; top: 0px; width: 356px; height: 396px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>React side</b><span>every JavaScript tool lives here</span></div></div><div class=\"dl-zone dl-z-reg\" style=\"left: 0px; top: 396px; width: 356px; height: 254px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>Registry</b><span>a registry directory</span></div></div><div class=\"dl-zone dl-z-nat\" style=\"left: 0px; top: 650px; width: 356px; height: 406px;\"><i class=\"dl-tint\"></i><div class=\"dl-zh\"><b>Native app</b><span>no JavaScript toolchain</span></div></div><i class=\"dl-wall\" style=\"left: 0px; top: 395px; width: 356px; height: 0px;\"></i><i class=\"dl-wall\" style=\"left: 0px; top: 649px; width: 356px; height: 0px;\"></i><span class=\"dl-gate dl-g1\" style=\"left: 296px; top: 381px;\">↓</span><span class=\"dl-gate dl-g2\" style=\"left: 296px; top: 635px;\">↓</span><div class=\"dl-check\" style=\"left: 12px; top: 48px; width: 332px; height: 230px;\"><div class=\"dl-card dl-card-a\" style=\"left: 0px; height: 180px;\"><em>contract</em><b>this project</b><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><i class=\"dl-scan\"></i></div><span class=\"dl-vs\" style=\"left: 150px; width: 32px;\">vs</span><div class=\"dl-card dl-card-b\" style=\"left: 182px; height: 180px;\"><em>contract</em><b>last published</b><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><div class=\"dl-row\"><span>registerSurface</span><i></i><i style=\"width: 62%;\"></i></div><i class=\"dl-scan\"></i></div><span class=\"dl-tick\" style=\"left: 147px;\"><i></i></span><div class=\"dl-verdict\" style=\"top: 196px;\">→ says which version level the change needs</div></div><div class=\"dl-tile dl-t-eng dl-sealed\" style=\"left: 12px; top: 266px; width: 332px; height: 76px;\"><b>engine</b><em class=\"dl-tag\"><i class=\"dl-eye dl-shut\"></i>hidden</em><span class=\"dl-sub\">runtime · renderer · native code of the library</span></div><div class=\"dl-tile dl-t-con dl-sealed\" style=\"left: 12px; top: 182px; width: 332px; height: 76px;\"><b>content</b><em class=\"dl-tag\"><i class=\"dl-eye dl-shut\"></i>hidden</em><span class=\"dl-sub\">your React project as bytecode, with its assets</span></div><div class=\"dl-tile dl-t-fac\" style=\"left: 12px; top: 48px; width: 332px; height: 126px;\"><b>facade</b><em class=\"dl-tag\"><i class=\"dl-eye dl-open\"></i>the native team reads this</em><span class=\"dl-sub\">one Swift type and one Kotlin type per surface</span><code class=\"dl-sig\">PointsHistory<wbr>.viewController(userId: \"42\")</code></div><div class=\"dl-tools\" style=\"left: 12px; top: 354px; width: 332px;\"><span>toolchain</span><em>JavaScript</em><em>C++</em><em>bundler</em></div><div class=\"dl-slot dl-slot-reg\" style=\"left: 12px; top: 446px; width: 162px; height: 122px;\"><span>ShopReact 1.4.0</span><span>stored</span></div><div class=\"dl-regnote\" style=\"left: 196px; top: 452px; width: 148px;\"><b>one versioned artifact per platform</b><div class=\"dl-outs\"><em>XCFramework</em><span>+</span><em>AAR</em></div></div><div class=\"dl-regnote\" style=\"left: 12px; top: 586px; width: 332px;\"><p>Refuses a contract break that comes without a major version bump.</p></div><div class=\"dl-plate\" style=\"left: 54px; top: 700px; width: 250px; height: 180px;\"><b>your app</b><div class=\"dl-slot dl-slot-app\" style=\"left: 42px; top: 42px; width: 162px; height: 122px;\"><span>one dependency</span></div></div><div class=\"dl-dep\" style=\"left: 12px; top: 892px; width: 332px;\"><b>one dependency</b><span>· no</span><em>JavaScript</em><em>C++</em><em>bundler</em></div><span class=\"dl-lang\" style=\"left: 4px; top: 946px;\">swift</span><div class=\"dl-strip\" style=\"left: 4px; top: 964px; width: 348px; height: 36px;\"><span class=\"dl-call\">PointsHistory.viewController(<u>userId: \"42\"</u>)</span><i class=\"dl-caret\"></i></div><div class=\"dl-stop\" style=\"left: 12px; top: 1008px; width: 332px;\">If a later release removes a prop, the native app stops compiling at this line.</div><div class=\"dl-box\" style=\"left: 18px; top: 452px; width: 150px; height: 110px;\"><div class=\"dl-leg\"><div class=\"dl-boxin\"><div class=\"dl-bands\"><i class=\"dl-b-eng\"></i><i class=\"dl-b-con\"></i><i class=\"dl-b-fac\"></i></div><b>one artifact</b><em class=\"dl-stamp\">ShopReact 1.4.0</em></div></div></div></div><div class=\"dl-log dl-log-m\"><div class=\"dl-ll dl-l1\"><div class=\"dl-lr\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c1\"> bun run nuib check</span></div><div class=\"dl-lr dl-ind\"><span class=\"dl-ok dl-o11\">contract ok</span></div></div><div class=\"dl-ll dl-l2\"><div class=\"dl-lr\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c2\"> bun run nuib package</span></div><div class=\"dl-lr dl-ind\"><span class=\"dl-ok dl-o21\">engine</span><span class=\"dl-ok dl-o22\"> · content</span><span class=\"dl-ok dl-o23\"> · facade</span></div></div><div class=\"dl-ll dl-l3\"><div class=\"dl-lr\"><span class=\"dl-dim\">$</span><span class=\"dl-cmd dl-c3\"> bun run nuib publish</span></div><div class=\"dl-lr dl-ind\"><span class=\"dl-ok dl-o31\">XCFramework + AAR</span></div></div><div class=\"dl-ll dl-l4\"><div class=\"dl-lr\"><span class=\"dl-dim\">swift</span></div><div class=\"dl-lr\"><span class=\"dl-cmd dl-c4\">PointsHistory.viewController(userId: \"42\")</span></div></div></div>";
+const extra = "<span class=\"dl-pill\" data-lx-hole=\"where\">Native app</span>";
+const takeaway = "<strong>What to keep.</strong> Everything that needs a JavaScript toolchain happens once, on the React side. What reaches the native app is a versioned binary with a typed API.";
 ---
 
-<div class="nuib-board not-content" data-nuib-board="delivery">
-  <div class="nuib-sheet">
-    <div class="nuib-controls">
-      <button type="button" class="nuib-btn" data-nuib-back>Back</button>
-      <button type="button" class="nuib-btn" data-nuib-next>Next step</button>
-      <button type="button" class="nuib-btn" data-nuib-play>Play</button>
-      <span class="nuib-count">step <span data-nuib-count>{total}</span> / {total}</span>
-    </div>
+<Board
+  name="delivery"
+  label="From a React project to one native dependency"
+  steps={steps}
+  ms={3400}
+  wideWidth={1013}
+  wide={wide}
+  phone={phone}
+  extra={extra}
+  takeaway={takeaway}
+/>
 
-    <div class="nuib-body">
-      <div class="nuib-stage nuib-on1 nuib-on2 nuib-on3 nuib-on4 nuib-on5 nuib-on6 nuib-on7" data-nuib-stage>
-        <div class="nuib-scene" role="img" aria-label="Isometric pile: engine, content and facade tiles stacked into one artifact that lands on the native app">
-          <div class="nuib-iso">
-            <div class="nuib-tile nuib-plot nuib-host">your app</div>
-            <div class="nuib-tile nuib-eng nuib-rt" style="--h: 40px">engine</div>
-            <div class="nuib-tile nuib-con nuib-react" style="--h: 80px">content</div>
-            <div class="nuib-tile nuib-fac nuib-lib" style="--h: 120px">facade</div>
-          </div>
-          <span class="nuib-stamp">ShopReact 1.4.0</span>
-        </div>
-        <div class="nuib-log">
-          {log.map((l) => (
-            <div class={l.cls}><span class="nuib-dim">{l.lead}</span>{l.cmd}<span class="nuib-ok">{l.out}</span></div>
-          ))}
-        </div>
-      </div>
-
-      <ol class="nuib-caps">
-        {captions.map((c, i) => (
-          <li class:list={['nuib-cap', { 'nuib-now': i + 1 === total }]} data-nuib-cap>
-            <span class="nuib-n">{i + 1}</span>
-            <span><b>{c.title}</b> {c.text}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </div>
-</div>
-
-<style>
-  .nuib-board {
-    container-type: inline-size;
-    min-width: 0;
-    max-width: 100%;
-    margin-block: 1.5rem;
-    color: var(--nuib-ink);
-    font-size: 15px;
-    line-height: 1.55;
+<style is:global>
+  .lxb-delivery.is-wide .lx-now:has(> .dl-pill) { min-height: 120px; }
+  .lxb-delivery.is-phone .lx-now:has(> .dl-pill) { min-height: 174px; }
+  .lxb-delivery .dl-pill { align-self: flex-start; font: 600 13px/18px var(--font-mono); padding: 3px 12px; border-radius: var(--radius-pill);
+    color: var(--on); background: var(--react-deep); transition: background .3s; }
+  .lxb-delivery .dl-zone { position: absolute; }
+  .lxb-delivery .dl-tint { position: absolute; inset: 0; opacity: .3; transition: opacity .4s; }
+  .lxb-delivery .dl-z-react .dl-tint { background: var(--react-fill); }
+  .lxb-delivery .dl-z-reg .dl-tint { background: var(--lib-fill); }
+  .lxb-delivery .dl-z-nat .dl-tint { background: var(--host-fill); }
+  .lxb-delivery .dl-zh { position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .lxb-delivery .dl-zh b { font: 600 13px/18px var(--font-display); padding: 2px 11px; border: 1.5px solid currentColor; border-radius: var(--radius-pill);
+    background: var(--paper); white-space: nowrap; transition: background .3s, color .3s; }
+  .lxb-delivery .dl-zh span { font: 400 12px/16px var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+  .lxb-delivery .dl-z-react .dl-zh b { color: var(--react-deep); }
+  .lxb-delivery .dl-z-reg .dl-zh b { color: var(--lib-deep); }
+  .lxb-delivery .dl-z-nat .dl-zh b { color: var(--host-deep); }
+  .lxb-delivery .dl-wall { position: absolute; border: 0 dashed var(--ink); }
+  .lxb-delivery .dl-w .dl-wall { border-left-width: 2px; }
+  .lxb-delivery .dl-m .dl-wall { border-top-width: 2px; }
+  .lxb-delivery .dl-gate { position: absolute; box-sizing: border-box; width: 30px; height: 30px; display: grid; place-items: center; z-index: 2;
+    font: 700 15px/1 var(--font-display); border: 1.5px solid; border-radius: var(--radius-pill);
+    transition: color .3s, background .3s, border-color .3s; }
+  .lxb-delivery .dl-check { position: absolute; transition: opacity .3s, transform .3s; }
+  .lxb-delivery .dl-card { position: absolute; top: 0; box-sizing: border-box; width: 150px; padding: 12px; overflow: hidden;
+    display: flex; flex-direction: column; gap: 4px; background: var(--paper); border: 1.5px solid var(--react-deep);
+    border-radius: 12px; box-shadow: var(--plate-xs) var(--react-deep); }
+  .lxb-delivery .dl-card em { font: 500 11px/14px var(--font-mono); font-style: normal; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-muted); }
+  .lxb-delivery .dl-card b { font: 600 14px/20px var(--font-display); color: var(--ink); margin-bottom: 4px; white-space: nowrap; }
+  .lxb-delivery .dl-card-b { border-style: dashed; box-shadow: none; }
+  .lxb-delivery .dl-row { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-top: 1px solid var(--hairline); }
+  .lxb-delivery .dl-row span { font: 500 11px/14px var(--font-mono); color: var(--react-deep); }
+  .lxb-delivery .dl-row i { display: block; height: 6px; border-radius: 3px; background: var(--react); opacity: .4; }
+  .lxb-delivery .dl-scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--react-deep); opacity: 0; }
+  .lxb-delivery .s1 .dl-scan { animation: dl-scan 1s ease-in-out .15s both; }
+  .lxb-delivery .s1 .dl-card-b .dl-scan { animation-delay: .35s; }
+  .lxb-delivery .s1 .dl-card-a { animation: dl-in-left .45s cubic-bezier(.2, .8, .2, 1) both; }
+  .lxb-delivery .s1 .dl-card-b { animation: dl-in-right .45s cubic-bezier(.2, .8, .2, 1) both; }
+  .lxb-delivery .dl-vs { position: absolute; top: 20px; text-align: center; font: 500 11px/14px var(--font-mono); color: var(--ink-muted); }
+  .lxb-delivery .dl-tick { position: absolute; top: 69px; z-index: 1; box-sizing: border-box; width: 38px; height: 38px; display: grid; place-items: center;
+    color: var(--on); background: var(--lib-deep); border: 2px solid var(--ink); border-radius: var(--radius-pill); }
+  .lxb-delivery .dl-tick i, .lxb-delivery .dl-okchip i { display: block; box-sizing: border-box; width: 8px; height: 14px; margin-top: -3px; border: solid currentColor;
+    border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  .lxb-delivery .dl-okchip i { width: 5px; height: 9px; margin-top: -2px; border-width: 0 2px 2px 0; }
+  .lxb-delivery .s1 .dl-tick { animation: dl-stampin .35s cubic-bezier(.34, 1.5, .64, 1) 1.3s both; }
+  .lxb-delivery .dl-verdict { position: absolute; left: 0; right: 0; box-sizing: border-box; padding: 6px 12px; text-align: center;
+    font: 600 12px/18px var(--font-sans); white-space: nowrap; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink);
+    border-radius: var(--radius-control); }
+  .lxb-delivery .s1 .dl-verdict { animation: dl-rise .35s ease-out 1.7s both; }
+  .lxb-delivery .dl-okchip { position: absolute; display: flex; align-items: center; gap: 7px; font: 600 11px/16px var(--font-mono); padding: 2px 9px;
+    color: var(--lib-deep); background: var(--paper); border: 1.5px solid var(--lib-deep); border-radius: var(--radius-pill);
+    transition: opacity .3s; }
+  .lxb-delivery .dl-tile { position: absolute; box-sizing: border-box; padding: 9px 14px; display: flex; flex-direction: column; gap: 1px; overflow: hidden;
+    border: 1.5px solid; border-radius: 12px; transition: opacity .4s ease, transform .55s cubic-bezier(.34, 1.4, .64, 1); }
+  .lxb-delivery .dl-tile b { font: 600 16px/20px var(--font-display); }
+  .lxb-delivery .dl-sub { font: 400 12px/16px var(--font-sans); white-space: nowrap; }
+  .lxb-delivery .dl-t-eng { color: var(--rt-deep); background: var(--rt-fill); border-color: var(--rt-deep); }
+  .lxb-delivery .dl-t-con { color: var(--react-deep); background: var(--react-fill); border-color: var(--react-deep); }
+  .lxb-delivery .dl-t-fac { color: var(--lib-deep); background: var(--lib-fill); border-color: var(--lib-deep); border-width: 2px;
+    box-shadow: var(--plate-xs) var(--lib-deep); }
+  .lxb-delivery .dl-sealed { border-style: dashed; }
+  .lxb-delivery .dl-sealed::after { content: ""; position: absolute; inset: 0; opacity: .16; pointer-events: none;
+    background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 9px); }
+  .lxb-delivery .dl-tag { position: absolute; right: 12px; top: 9px; display: flex; align-items: center; gap: 6px; padding: 1px 9px;
+    font: 600 11px/16px var(--font-mono); font-style: normal; white-space: nowrap; border: 1.5px solid currentColor;
+    border-radius: var(--radius-pill); background: var(--paper); }
+  .lxb-delivery .dl-sealed .dl-tag { border-style: dashed; }
+  .lxb-delivery .dl-eye { display: block; box-sizing: border-box; width: 13px; }
+  .lxb-delivery .dl-shut { height: 6px; border-bottom: 2px solid currentColor; border-radius: 0 0 9px 9px; }
+  .lxb-delivery .dl-open { height: 9px; border: 1.5px solid currentColor; border-radius: 50%; background: radial-gradient(circle, currentColor 0 2px, transparent 2.5px); }
+  .lxb-delivery .dl-sig { margin-top: 5px; align-self: flex-start; box-sizing: border-box; max-width: 100%; padding: 2px 7px; white-space: nowrap;
+    font: 500 11px/16px var(--font-mono); color: var(--ink); background: var(--paper); border: 1px solid var(--lib-deep); border-radius: 6px; }
+  .lxb-delivery .dl-tools { position: absolute; display: flex; align-items: center; gap: 8px; font: 500 11px/16px var(--font-mono); color: var(--ink-muted); }
+  .lxb-delivery .dl-tools span { letter-spacing: 1px; text-transform: uppercase; }
+  .lxb-delivery .dl-tools em, .lxb-delivery .dl-dep em { font: 500 11px/16px var(--font-mono); font-style: normal; padding: 1px 8px; border-radius: 6px; background: var(--paper); }
+  .lxb-delivery .dl-tools em { color: var(--react-deep); border: 1px solid var(--react-deep); }
+  .lxb-delivery .dl-box { position: absolute; z-index: 3; transition: transform .9s cubic-bezier(.3, .7, .2, 1), opacity .3s; }
+  .lxb-delivery .dl-leg { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.3, .7, .2, 1); }
+  .lxb-delivery .dl-boxin { position: absolute; inset: 0; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 12px;
+    transition: transform .4s cubic-bezier(.34, 1.5, .64, 1), box-shadow .3s; }
+  .lxb-delivery .dl-bands { display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
+  .lxb-delivery .dl-bands i { display: block; height: 8px; border-radius: 3px; }
+  .lxb-delivery .dl-b-eng { background: var(--rt); }
+  .lxb-delivery .dl-b-con { background: var(--react); }
+  .lxb-delivery .dl-b-fac { background: var(--lib); }
+  .lxb-delivery .dl-boxin b { font: 700 15px/20px var(--font-display); color: var(--ink); white-space: nowrap; }
+  .lxb-delivery .dl-stamp { position: absolute; right: -14px; bottom: -13px; padding: 3px 9px; white-space: nowrap; font: 700 12px/16px var(--font-mono);
+    font-style: normal; color: var(--lib-deep); background: var(--paper); border: 2px solid var(--lib-deep); border-radius: 6px;
+    transition: opacity .15s, transform .3s cubic-bezier(.3, 1.6, .6, 1); }
+  .lxb-delivery .dl-slot { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 1.5px dashed var(--line); border-radius: 14px; font: 500 11px/15px var(--font-mono); color: var(--ink-muted);
+    transition: color .3s, border-color .3s; }
+  .lxb-delivery .dl-slot-reg span { transition: opacity .3s; }
+  .lxb-delivery .dl-regnote { position: absolute; display: flex; flex-direction: column; gap: 7px; transition: opacity .3s; }
+  .lxb-delivery .dl-regnote b { font: 600 13px/17px var(--font-display); color: var(--ink); }
+  .lxb-delivery .dl-outs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 600 11px/16px var(--font-mono); color: var(--lib-deep); }
+  .lxb-delivery .dl-outs em { font-style: normal; padding: 2px 8px; background: var(--paper); border: 1.5px solid var(--lib-deep); border-radius: 6px; }
+  .lxb-delivery .dl-regnote p { margin: 0; padding-left: 8px; border-left: 3px solid var(--risk); font: 400 11px/15px var(--font-sans); color: var(--ink); }
+  .lxb-delivery .dl-plate { position: absolute; box-sizing: border-box; background: var(--paper); border: 2px solid var(--host-deep); border-radius: 18px;
+    box-shadow: var(--plate-sm) var(--host-deep); }
+  .lxb-delivery .dl-plate > b { position: absolute; left: 16px; top: 10px; font: 600 15px/20px var(--font-display); color: var(--host-deep); }
+  .lxb-delivery .dl-plate .dl-slot-app { border-color: var(--host); color: var(--host-deep); }
+  .lxb-delivery .dl-dep { position: absolute; display: flex; align-items: center; gap: 6px; white-space: nowrap; font: 400 13px/18px var(--font-sans);
+    color: var(--ink); transition: opacity .3s; }
+  .lxb-delivery .dl-dep b { font: 700 13px/18px var(--font-display); color: var(--host-deep); }
+  .lxb-delivery .dl-dep em { padding: 1px 6px; color: var(--ink-muted); border: 1px dashed var(--line); }
+  .lxb-delivery .dl-lang { position: absolute; padding: 1px 9px 0; font: 600 10px/17px var(--font-mono); letter-spacing: 1px; text-transform: uppercase;
+    color: var(--paper); background: var(--ink); border-radius: 6px 6px 0 0; transition: opacity .3s; }
+  .lxb-delivery .dl-strip { position: absolute; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; overflow: hidden;
+    background: var(--ink); color: var(--paper); border-radius: 0 8px 8px 8px; font: 500 11px/18px var(--font-mono); transition: opacity .3s; }
+  .lxb-delivery .dl-call { display: block; overflow: hidden; white-space: pre; transition: width 1428ms steps(42); }
+  .lxb-delivery .dl-call u { text-decoration: none; color: var(--lib-fill); border-bottom: 2px solid var(--lib); }
+  .lxb-delivery .dl-caret { display: block; flex: none; width: 6px; height: 13px; margin-left: 2px; background: var(--lib-fill); opacity: 0; }
+  .lxb-delivery .dl-stop { position: absolute; box-sizing: border-box; padding-left: 8px; border-left: 3px solid var(--risk);
+    font: 400 12px/16px var(--font-sans); color: var(--ink); transition: opacity .3s; }
+  .lxb-delivery .s7 .dl-caret { animation: dl-blink .5s steps(2, jump-none) infinite; }
+  .lxb-delivery .dl-log { box-sizing: border-box; padding: 12px 16px; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--ink); color: var(--paper); border-radius: var(--radius-md); font: 400 12.5px/21px var(--font-mono); }
+  .lxb-delivery .dl-log-w { height: 108px; }
+  .lxb-delivery .dl-log-m { height: 184px; padding: 12px 8px; font: 400 12px/20px var(--font-mono); }
+  .lxb-delivery .dl-ll { display: flex; white-space: pre; padding-left: 10px; border-left: 3px solid transparent;
+    transition: opacity .3s, border-color .3s; }
+  .lxb-delivery .dl-log-m .dl-ll { display: block; }
+  .lxb-delivery .dl-lr { display: flex; height: 20px; white-space: pre; }
+  .lxb-delivery .dl-ind { padding-left: 2ch; }
+  .lxb-delivery .dl-dim { opacity: .55; }
+  .lxb-delivery .dl-cmd { display: block; overflow: hidden; }
+  .lxb-delivery .dl-ok { color: var(--lib-fill); transition: opacity .3s; }
+  .lxb-delivery /* the phone: the same pieces, .lxb-delivery stacked; text never under 12px */
+  .dl-m .dl-zh { left: 12px; top: 12px; flex-direction: row; align-items: center; gap: 8px; }
+  .lxb-delivery .dl-m .dl-card em, .lxb-delivery .dl-m .dl-row span, .lxb-delivery .dl-m .dl-vs, .lxb-delivery .dl-m .dl-tag, .lxb-delivery .dl-m .dl-sig, .lxb-delivery .dl-m .dl-tools, .lxb-delivery .dl-m .dl-tools em, .lxb-delivery .dl-m .dl-dep em, .lxb-delivery .dl-m .dl-slot, .lxb-delivery .dl-m .dl-outs, .lxb-delivery .dl-m .dl-regnote p, .lxb-delivery .dl-m .dl-lang, .lxb-delivery .dl-m .dl-strip { font-size: 12px; }
+  .lxb-delivery .dl-m .dl-card em { letter-spacing: .5px; }
+  .lxb-delivery .dl-m .dl-sub { white-space: normal; }
+  .lxb-delivery .dl-m .dl-sig { white-space: normal; line-height: 18px; }
+  .lxb-delivery .dl-m .dl-regnote p { line-height: 16px; }
+  .lxb-delivery .dl-m .dl-dep { flex-wrap: wrap; row-gap: 6px; }
+  .lxb-delivery .dl-m .dl-lang { line-height: 17px; }
+  .lxb-delivery .dl-m .dl-strip { padding: 0 10px; }
+  .lxb-delivery /* generated from the state table: the look of every element at every step */
+  .dl-w .dl-box { opacity: 0; transform: translate(0px, 0px); }
+  .lxb-delivery .ge5 .dl-w .dl-box { opacity: 1; transform: translate(0px, 0px); }
+  .lxb-delivery .ge6 .dl-w .dl-box { opacity: 1; transform: translate(295px, 0px); }
+  .lxb-delivery .dl-w .dl-leg { transform: translate(-310px, 0px); }
+  .lxb-delivery .ge5 .dl-w .dl-leg { transform: translate(0px, 0px); }
+  .lxb-delivery .dl-w .dl-boxin { transform: scale(.6); box-shadow: var(--plate-sm) var(--lib-deep); }
+  .lxb-delivery .ge5 .dl-w .dl-boxin { transform: scale(1); box-shadow: var(--plate-sm) var(--lib-deep); }
+  .lxb-delivery .ge6 .dl-w .dl-boxin { transform: scale(1); box-shadow: var(--plate-sm) var(--host-deep); }
+  .lxb-delivery .dl-w .dl-stamp { opacity: 0; transform: rotate(-20deg) scale(2.6); }
+  .lxb-delivery .ge5 .dl-w .dl-stamp { opacity: 1; transform: rotate(-5deg) scale(1); }
+  .lxb-delivery .dl-w .dl-check { opacity: 1; transform: scale(1); }
+  .lxb-delivery .ge2 .dl-w .dl-check { opacity: 0; transform: scale(.92); }
+  .lxb-delivery .dl-w .dl-okchip { opacity: 0; }
+  .lxb-delivery .ge2 .dl-w .dl-okchip { opacity: 1; }
+  .lxb-delivery .dl-w .dl-regnote { opacity: 0; }
+  .lxb-delivery .ge5 .dl-w .dl-regnote { opacity: 1; }
+  .lxb-delivery .dl-w .dl-slot-reg { color: var(--ink-muted); border-color: var(--line); }
+  .lxb-delivery .ge6 .dl-w .dl-slot-reg { color: var(--lib-deep); border-color: var(--lib-deep); }
+  .lxb-delivery .dl-w .dl-slot-reg span { opacity: 0; }
+  .lxb-delivery .ge6 .dl-w .dl-slot-reg span { opacity: 1; }
+  .lxb-delivery .dl-w .dl-dep { opacity: 0; }
+  .lxb-delivery .ge6 .dl-w .dl-dep { opacity: 1; }
+  .lxb-delivery .dl-w .dl-lang { opacity: 0; }
+  .lxb-delivery .ge7 .dl-w .dl-lang { opacity: 1; }
+  .lxb-delivery .dl-w .dl-strip { opacity: 0; }
+  .lxb-delivery .ge7 .dl-w .dl-strip { opacity: 1; }
+  .lxb-delivery .dl-w .dl-stop { opacity: 0; }
+  .lxb-delivery .ge7 .dl-w .dl-stop { opacity: 1; }
+  .lxb-delivery .dl-w .dl-call { width: 0; }
+  .lxb-delivery .ge7 .dl-w .dl-call { width: 42ch; }
+  .lxb-delivery .dl-w .dl-t-eng { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge2 .dl-w .dl-t-eng { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-w .dl-t-eng { opacity: 0; transform: translateY(-69px) scale(.5); }
+  .lxb-delivery .dl-w .dl-t-con { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge3 .dl-w .dl-t-con { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-w .dl-t-con { opacity: 0; transform: translateY(-1px) scale(.5); }
+  .lxb-delivery .dl-w .dl-t-fac { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge4 .dl-w .dl-t-fac { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-w .dl-t-fac { opacity: 0; transform: translateY(83px) scale(.5); }
+  .lxb-delivery .dl-w .dl-g1 { color: var(--ink-muted); background: var(--paper); border-color: var(--line); }
+  .lxb-delivery .ge5 .dl-w .dl-g1 { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .lxb-delivery .dl-w .dl-g2 { color: var(--ink-muted); background: var(--paper); border-color: var(--line); }
+  .lxb-delivery .ge6 .dl-w .dl-g2 { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .lxb-delivery .dl-log-w .dl-l1 { opacity: .6; }
+  .lxb-delivery .dl-log-w .dl-c1 { width: 23ch; }
+  .lxb-delivery .dl-log-w .dl-o11 { opacity: 1; }
+  .lxb-delivery .dl-log-w .dl-l2 { opacity: 0; }
+  .lxb-delivery .ge2 .dl-log-w .dl-l2 { opacity: .6; }
+  .lxb-delivery .dl-log-w .dl-c2 { width: 0; }
+  .lxb-delivery .ge2 .dl-log-w .dl-c2 { width: 23ch; }
+  .lxb-delivery .dl-log-w .dl-o21 { opacity: 0; }
+  .lxb-delivery .ge2 .dl-log-w .dl-o21 { opacity: 1; }
+  .lxb-delivery .dl-log-w .dl-o22 { opacity: 0; }
+  .lxb-delivery .ge3 .dl-log-w .dl-o22 { opacity: 1; }
+  .lxb-delivery .dl-log-w .dl-o23 { opacity: 0; }
+  .lxb-delivery .ge4 .dl-log-w .dl-o23 { opacity: 1; }
+  .lxb-delivery .dl-log-w .dl-l3 { opacity: 0; }
+  .lxb-delivery .ge5 .dl-log-w .dl-l3 { opacity: .6; }
+  .lxb-delivery .dl-log-w .dl-c3 { width: 0; }
+  .lxb-delivery .ge5 .dl-log-w .dl-c3 { width: 23ch; }
+  .lxb-delivery .dl-log-w .dl-o31 { opacity: 0; }
+  .lxb-delivery .ge5 .dl-log-w .dl-o31 { opacity: 1; }
+  .lxb-delivery .dl-log-w .dl-l4 { opacity: 0; }
+  .lxb-delivery .ge7 .dl-log-w .dl-l4 { opacity: .6; }
+  .lxb-delivery .dl-log-w .dl-c4 { width: 0; }
+  .lxb-delivery .ge7 .dl-log-w .dl-c4 { width: 44ch; }
+  .lxb-delivery .dl-m .dl-box { opacity: 0; transform: translate(0px, 0px); }
+  .lxb-delivery .ge5 .dl-m .dl-box { opacity: 1; transform: translate(0px, 0px); }
+  .lxb-delivery .ge6 .dl-m .dl-box { opacity: 1; transform: translate(86px, 298px); }
+  .lxb-delivery .dl-m .dl-leg { transform: translate(85px, -312px); }
+  .lxb-delivery .ge5 .dl-m .dl-leg { transform: translate(0px, 0px); }
+  .lxb-delivery .dl-m .dl-boxin { transform: scale(.6); box-shadow: var(--plate-sm) var(--lib-deep); }
+  .lxb-delivery .ge5 .dl-m .dl-boxin { transform: scale(1); box-shadow: var(--plate-sm) var(--lib-deep); }
+  .lxb-delivery .ge6 .dl-m .dl-boxin { transform: scale(1); box-shadow: var(--plate-sm) var(--host-deep); }
+  .lxb-delivery .dl-m .dl-stamp { opacity: 0; transform: rotate(-20deg) scale(2.6); }
+  .lxb-delivery .ge5 .dl-m .dl-stamp { opacity: 1; transform: rotate(-5deg) scale(1); }
+  .lxb-delivery .dl-m .dl-check { opacity: 1; transform: scale(1); }
+  .lxb-delivery .ge2 .dl-m .dl-check { opacity: 0; transform: scale(.92); }
+  .lxb-delivery .dl-m .dl-okchip { opacity: 0; }
+  .lxb-delivery .ge2 .dl-m .dl-okchip { opacity: 1; }
+  .lxb-delivery .dl-m .dl-regnote { opacity: 0; }
+  .lxb-delivery .ge5 .dl-m .dl-regnote { opacity: 1; }
+  .lxb-delivery .dl-m .dl-slot-reg { color: var(--ink-muted); border-color: var(--line); }
+  .lxb-delivery .ge6 .dl-m .dl-slot-reg { color: var(--lib-deep); border-color: var(--lib-deep); }
+  .lxb-delivery .dl-m .dl-slot-reg span { opacity: 0; }
+  .lxb-delivery .ge6 .dl-m .dl-slot-reg span { opacity: 1; }
+  .lxb-delivery .dl-m .dl-dep { opacity: 0; }
+  .lxb-delivery .ge6 .dl-m .dl-dep { opacity: 1; }
+  .lxb-delivery .dl-m .dl-lang { opacity: 0; }
+  .lxb-delivery .ge7 .dl-m .dl-lang { opacity: 1; }
+  .lxb-delivery .dl-m .dl-strip { opacity: 0; }
+  .lxb-delivery .ge7 .dl-m .dl-strip { opacity: 1; }
+  .lxb-delivery .dl-m .dl-stop { opacity: 0; }
+  .lxb-delivery .ge7 .dl-m .dl-stop { opacity: 1; }
+  .lxb-delivery .dl-m .dl-call { width: 0; }
+  .lxb-delivery .ge7 .dl-m .dl-call { width: 42ch; }
+  .lxb-delivery .dl-m .dl-t-eng { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge2 .dl-m .dl-t-eng { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-m .dl-t-eng { opacity: 0; transform: translateY(-109px) scale(.5); }
+  .lxb-delivery .dl-m .dl-t-con { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge3 .dl-m .dl-t-con { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-m .dl-t-con { opacity: 0; transform: translateY(-25px) scale(.5); }
+  .lxb-delivery .dl-m .dl-t-fac { opacity: 0; transform: translateY(-130px) scale(1); }
+  .lxb-delivery .ge4 .dl-m .dl-t-fac { opacity: 1; transform: translateY(0px) scale(1); }
+  .lxb-delivery .ge5 .dl-m .dl-t-fac { opacity: 0; transform: translateY(84px) scale(.5); }
+  .lxb-delivery .dl-m .dl-g1 { color: var(--ink-muted); background: var(--paper); border-color: var(--line); }
+  .lxb-delivery .ge5 .dl-m .dl-g1 { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .lxb-delivery .dl-m .dl-g2 { color: var(--ink-muted); background: var(--paper); border-color: var(--line); }
+  .lxb-delivery .ge6 .dl-m .dl-g2 { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .lxb-delivery .dl-log-m .dl-l1 { opacity: .6; }
+  .lxb-delivery .dl-log-m .dl-c1 { width: 19ch; }
+  .lxb-delivery .dl-log-m .dl-o11 { opacity: 1; }
+  .lxb-delivery .dl-log-m .dl-l2 { opacity: 0; }
+  .lxb-delivery .ge2 .dl-log-m .dl-l2 { opacity: .6; }
+  .lxb-delivery .dl-log-m .dl-c2 { width: 0; }
+  .lxb-delivery .ge2 .dl-log-m .dl-c2 { width: 21ch; }
+  .lxb-delivery .dl-log-m .dl-o21 { opacity: 0; }
+  .lxb-delivery .ge2 .dl-log-m .dl-o21 { opacity: 1; }
+  .lxb-delivery .dl-log-m .dl-o22 { opacity: 0; }
+  .lxb-delivery .ge3 .dl-log-m .dl-o22 { opacity: 1; }
+  .lxb-delivery .dl-log-m .dl-o23 { opacity: 0; }
+  .lxb-delivery .ge4 .dl-log-m .dl-o23 { opacity: 1; }
+  .lxb-delivery .dl-log-m .dl-l3 { opacity: 0; }
+  .lxb-delivery .ge5 .dl-log-m .dl-l3 { opacity: .6; }
+  .lxb-delivery .dl-log-m .dl-c3 { width: 0; }
+  .lxb-delivery .ge5 .dl-log-m .dl-c3 { width: 21ch; }
+  .lxb-delivery .dl-log-m .dl-o31 { opacity: 0; }
+  .lxb-delivery .ge5 .dl-log-m .dl-o31 { opacity: 1; }
+  .lxb-delivery .dl-log-m .dl-l4 { opacity: 0; }
+  .lxb-delivery .ge7 .dl-log-m .dl-l4 { opacity: .6; }
+  .lxb-delivery .dl-log-m .dl-c4 { width: 0; }
+  .lxb-delivery .ge7 .dl-log-m .dl-c4 { width: 42ch; }
+  .lxb-delivery /* who is current at each step */
+  .s1 .dl-z-react .dl-tint { opacity: 1; }
+  .lxb-delivery .s1 .dl-z-react .dl-zh b { color: var(--on); background: var(--react-deep); border-color: var(--react-deep); }
+  .lxb-delivery .s1 .dl-pill { background: var(--react-deep); }
+  .lxb-delivery .s2 .dl-z-react .dl-tint { opacity: 1; }
+  .lxb-delivery .s2 .dl-z-react .dl-zh b { color: var(--on); background: var(--react-deep); border-color: var(--react-deep); }
+  .lxb-delivery .s2 .dl-pill { background: var(--react-deep); }
+  .lxb-delivery .s3 .dl-z-react .dl-tint { opacity: 1; }
+  .lxb-delivery .s3 .dl-z-react .dl-zh b { color: var(--on); background: var(--react-deep); border-color: var(--react-deep); }
+  .lxb-delivery .s3 .dl-pill { background: var(--react-deep); }
+  .lxb-delivery .s4 .dl-z-react .dl-tint { opacity: 1; }
+  .lxb-delivery .s4 .dl-z-react .dl-zh b { color: var(--on); background: var(--react-deep); border-color: var(--react-deep); }
+  .lxb-delivery .s4 .dl-pill { background: var(--react-deep); }
+  .lxb-delivery .s5 .dl-z-reg .dl-tint { opacity: 1; }
+  .lxb-delivery .s5 .dl-z-reg .dl-zh b { color: var(--on); background: var(--lib-deep); border-color: var(--lib-deep); }
+  .lxb-delivery .s5 .dl-pill { background: var(--lib-deep); }
+  .lxb-delivery .s6 .dl-z-nat .dl-tint { opacity: 1; }
+  .lxb-delivery .s6 .dl-z-nat .dl-zh b { color: var(--on); background: var(--host-deep); border-color: var(--host-deep); }
+  .lxb-delivery .s6 .dl-pill { background: var(--host-deep); }
+  .lxb-delivery .s7 .dl-z-nat .dl-tint { opacity: 1; }
+  .lxb-delivery .s7 .dl-z-nat .dl-zh b { color: var(--on); background: var(--host-deep); border-color: var(--host-deep); }
+  .lxb-delivery .s7 .dl-pill { background: var(--host-deep); }
+  .lxb-delivery .s1 .dl-log .dl-l1 { opacity: 1; font-weight: 700; border-left-color: var(--lib-fill); }
+  .lxb-delivery .s2 .dl-log .dl-l2, .lxb-delivery .s3 .dl-log .dl-l2, .lxb-delivery .s4 .dl-log .dl-l2 { opacity: 1; font-weight: 700; border-left-color: var(--lib-fill); }
+  .lxb-delivery .s5 .dl-log .dl-l3 { opacity: 1; font-weight: 700; border-left-color: var(--lib-fill); }
+  .lxb-delivery .s7 .dl-log .dl-l4 { opacity: 1; font-weight: 700; border-left-color: var(--lib-fill); }
+  .lxb-delivery /* waits inside a step, .lxb-delivery and the typing speed of each log line */
+  .s1 .dl-o11 { transition-delay: 932ms; }
+  .lxb-delivery .s2 .dl-o21 { transition-delay: 932ms; }
+  .lxb-delivery .s3 .dl-o22 { transition-delay: 250ms; }
+  .lxb-delivery .s4 .dl-o23 { transition-delay: 250ms; }
+  .lxb-delivery .s5 .dl-leg { transition-delay: 1.1s; }
+  .lxb-delivery .s5 .dl-stamp { transition-delay: .7s; }
+  .lxb-delivery .s5 .dl-regnote { transition-delay: 1.9s; }
+  .lxb-delivery .s5 .dl-g1 { transition-delay: 1.2s; }
+  .lxb-delivery .s5 .dl-o31 { transition-delay: 932ms; }
+  .lxb-delivery .s6 .dl-dep { transition-delay: .9s; }
+  .lxb-delivery .s6 .dl-slot-reg span { transition-delay: .5s; }
+  .lxb-delivery .s7 .dl-call { transition-delay: .3s; }
+  .lxb-delivery .s7 .dl-stop { transition-delay: 1928ms; }
+  .lxb-delivery .dl-log-w .dl-c1 { transition: width 782ms steps(23); }
+  .lxb-delivery .dl-log-w .dl-c2 { transition: width 782ms steps(23); }
+  .lxb-delivery .dl-log-w .dl-c3 { transition: width 782ms steps(23); }
+  .lxb-delivery .dl-log-w .dl-c4 { transition: width 1496ms steps(44); }
+  .lxb-delivery .dl-log-m .dl-c1 { transition: width 646ms steps(19); }
+  .lxb-delivery .dl-log-m .dl-c2 { transition: width 714ms steps(21); }
+  .lxb-delivery .dl-log-m .dl-c3 { transition: width 714ms steps(21); }
+  .lxb-delivery .dl-log-m .dl-c4 { transition: width 1428ms steps(42); }
+  @keyframes dl-rise {
+    from { opacity: 0; transform: translateY(8px); }
   }
-  .nuib-board *, .nuib-board *::before, .nuib-board *::after { box-sizing: border-box; }
-  .nuib-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    min-width: 0;
-    border: 1px dashed var(--sl-color-gray-4);
-    border-radius: 4px;
-    background: var(--nuib-paper);
-    padding: 24px;
+  @keyframes dl-blink {
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
-  .nuib-controls { display: none; flex-wrap: wrap; gap: 12px 14px; align-items: center; padding: 0 6px 6px 0; }
-  .nuib-js .nuib-controls { display: flex; }
-  .nuib-btn {
-    font: 600 14px var(--nuib-display);
-    min-height: 44px;
-    padding: 8px 18px;
-    border-radius: 10px;
-    border: 1.5px solid var(--nuib-ink);
-    background: var(--nuib-paper);
-    color: var(--nuib-ink);
-    box-shadow: 4px 4px 0 var(--nuib-ink);
-    cursor: pointer;
+  @keyframes dl-in-left {
+    from { opacity: 0; transform: translateX(-40px); }
   }
-  .nuib-btn:hover { background: var(--nuib-ink); color: var(--nuib-paper); }
-  .nuib-btn:focus-visible { outline: 3px solid var(--nuib-host); outline-offset: 3px; }
-  .nuib-count { font: 500 13px var(--sl-font-mono); color: var(--sl-color-gray-3); }
-
-  .nuib-body { display: flex; flex-wrap: wrap; gap: 28px 32px; align-items: flex-start; min-width: 0; }
-  .nuib-stage { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-
-  .nuib-host { --c: var(--nuib-host); --f: var(--nuib-host-f); --d: var(--nuib-host-d); }
-  .nuib-lib { --c: var(--nuib-lib); --f: var(--nuib-lib-f); --d: var(--nuib-lib-d); }
-  .nuib-rt { --c: var(--nuib-rt); --f: var(--nuib-rt-f); --d: var(--nuib-rt-d); }
-  .nuib-react { --c: var(--nuib-react); --f: var(--nuib-react-f); --d: var(--nuib-react-d); }
-
-  .nuib-scene {
-    position: relative;
-    height: 380px;
-    overflow: hidden;
-    border: 1px solid var(--sl-color-hairline);
-    border-radius: 4px;
-    background: var(--sl-color-bg);
+  @keyframes dl-in-right {
+    from { opacity: 0; transform: translateX(40px); }
   }
-  .nuib-iso {
-    position: absolute;
-    left: 50%;
-    top: 204px;
-    width: 0;
-    height: 0;
-    transform: rotateX(55deg) rotateZ(-45deg);
+  @keyframes dl-scan {
+    0% { opacity: 1; top: 0; }
+    90% { opacity: 1; top: calc(100% - 5px); }
+    100% { opacity: 0; top: calc(100% - 5px); }
   }
-  .nuib-tile {
-    position: absolute;
-    width: 160px;
-    height: 160px;
-    left: -80px;
-    top: -80px;
-    border-radius: 10px;
-    border: 1px solid var(--c);
-    background: var(--f);
-    box-shadow: -13px 13px 0 var(--d);
-    display: flex;
-    align-items: flex-end;
-    padding: 8px 10px;
-    font: 600 16px var(--nuib-display);
-    color: var(--d);
-    opacity: 0;
-    transform: translate(calc(var(--h) + 100px), calc(-1 * var(--h) - 100px));
-    transition: opacity 0.45s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .nuib-tile.nuib-plot { width: 226px; height: 226px; left: -113px; top: -113px; transform: translate(-80px, 80px); }
-
-  /* Steps accumulate: nuib-on1 … nuib-on7 on the stage. */
-  .nuib-on2 .nuib-eng, .nuib-on3 .nuib-con, .nuib-on4 .nuib-fac {
-    opacity: 1;
-    transform: translate(var(--h), calc(-1 * var(--h)));
-  }
-  .nuib-on6 .nuib-plot { opacity: 1; transform: none; }
-
-  .nuib-stamp {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    font: 500 12.5px var(--sl-font-mono);
-    border: 1.5px solid var(--nuib-ink);
-    background: var(--nuib-paper);
-    padding: 4px 10px;
-    border-radius: 8px;
-    box-shadow: 3px 3px 0 var(--nuib-ink);
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-  .nuib-on5 .nuib-stamp { opacity: 1; }
-
-  /* The log inverts with the theme: ink on paper becomes paper on ink. */
-  .nuib-log {
-    background: var(--nuib-ink);
-    color: var(--nuib-paper);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font: 400 12.5px/1.7 var(--sl-font-mono);
-    display: flex;
-    flex-direction: column;
-    overflow-x: auto;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .nuib-log div { white-space: pre; opacity: 0; transition: opacity 0.4s; }
-  .nuib-on1 .nuib-l1, .nuib-on2 .nuib-l2, .nuib-on5 .nuib-l5, .nuib-on7 .nuib-l7 { opacity: 1; }
-  .nuib-ok { color: var(--nuib-lib-f); }
-  .nuib-dim { color: var(--sl-color-gray-4); }
-
-  .nuib-caps { flex: 999 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
-  .nuib-cap {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    transition: opacity 0.4s ease;
-  }
-  .nuib-cap b { font-family: var(--nuib-display); }
-  .nuib-cap.nuib-now { border-color: var(--nuib-ink); background: var(--sl-color-bg); }
-  .nuib-n { font: 500 12px var(--sl-font-mono); color: var(--sl-color-gray-3); padding-top: 3px; }
-  .nuib-js .nuib-cap { opacity: 0; visibility: hidden; }
-  .nuib-js .nuib-cap.nuib-shown { opacity: 1; visibility: visible; }
-
-  .nuib-still * { transition: none !important; }
-  @container (max-width: 480px) {
-    .nuib-sheet { padding: 14px; }
-    .nuib-btn { padding: 8px 14px; }
-    .nuib-scene { height: 300px; }
-    .nuib-iso { top: 160px; transform: scale(0.72) rotateX(55deg) rotateZ(-45deg); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nuib-board * { transition: none !important; }
+  @keyframes dl-stampin {
+    from { opacity: 0; transform: scale(0); }
   }
 </style>
-
-<script>
-  const TOTAL = 7;
-  const INTERVAL = 2400;
-
-  document.querySelectorAll('[data-nuib-board="delivery"]').forEach((root) => {
-    const stage = root.querySelector('[data-nuib-stage]');
-    const caps = Array.from(root.querySelectorAll('[data-nuib-cap]'));
-    let timer = null;
-
-    const paint = (step) => {
-      for (let i = 1; i <= TOTAL; i++) stage.classList.toggle('nuib-on' + i, i <= step);
-      caps.forEach((cap, i) => {
-        cap.classList.toggle('nuib-shown', i < step);
-        cap.classList.toggle('nuib-now', i + 1 === step);
-      });
-    };
-
-    try {
-      const back = root.querySelector('[data-nuib-back]');
-      const next = root.querySelector('[data-nuib-next]');
-      const play = root.querySelector('[data-nuib-play]');
-      const count = root.querySelector('[data-nuib-count]');
-      if (!stage || !back || !next || !play || !count || caps.length !== TOTAL) {
-        throw new Error('nuib board: unexpected markup');
-      }
-      const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      let step = 1;
-
-      const render = () => {
-        paint(step);
-        count.textContent = String(step);
-        play.textContent = timer ? 'Pause' : 'Play';
-      };
-      const stop = () => {
-        if (timer) { clearInterval(timer); timer = null; }
-      };
-      const start = () => {
-        if (still || timer) return;
-        if (step >= TOTAL) step = 1;
-        timer = setInterval(() => {
-          if (step < TOTAL) step += 1;
-          if (step >= TOTAL) stop();
-          render();
-        }, INTERVAL);
-      };
-
-      back.addEventListener('click', () => { stop(); step = Math.max(1, step - 1); render(); });
-      next.addEventListener('click', () => { stop(); step = step >= TOTAL ? 1 : step + 1; render(); });
-      play.addEventListener('click', () => { if (timer) { stop(); } else { start(); } render(); });
-      if (still) play.hidden = true;
-
-      root.classList.add('nuib-still', 'nuib-js');
-      render();
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('nuib-still')));
-
-      if (!still) {
-        if ('IntersectionObserver' in window) {
-          const io = new IntersectionObserver((entries) => {
-            if (entries.some((e) => e.isIntersecting)) {
-              io.disconnect();
-              start();
-              render();
-            }
-          }, { rootMargin: '0px 0px -25% 0px', threshold: 0 });
-          io.observe(root);
-        } else {
-          start();
-          render();
-        }
-      }
-    } catch (err) {
-      // Fall back to the complete, static board.
-      if (timer) clearInterval(timer);
-      root.classList.remove('nuib-js', 'nuib-still');
-      try { if (stage) paint(TOTAL); } catch (e) { /* leave the markup as rendered */ }
-    }
-  });
-</script>
