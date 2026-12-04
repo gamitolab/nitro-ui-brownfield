@@ -3,9 +3,14 @@ import ShowcaseUI
 import UIKit
 
 /// Mount and unmount cycles. One cycle: create a `TrailCard` host in the tray, wait for `live`,
-/// wait 500 ms, `close()` and remove it, wait 500 ms, sample the footprint. After each cycle it also records the hosts
-/// still `live` (must be 0) and the host objects still reachable (weak references that are not nil). The footprint
-/// is also sampled once before cycle 1: the baseline of the chart.
+/// wait 500 ms, `close()` and remove it, ask the JavaScript engine to collect, wait 500 ms, sample the footprint.
+/// After each cycle it also records the hosts still `live` (must be 0) and the host objects still reachable (weak
+/// references that are not nil). The footprint is also sampled once before cycle 1: the baseline of the chart.
+///
+/// The collection is what makes the sample mean "memory the cycle left behind". A closed surface's React tree and
+/// its native views are garbage, but they stay in memory until the JavaScript engine collects them, and the engine
+/// collects by its own heap thresholds, not after each close. Without the request the chart draws that garbage
+/// piling up (issue #18).
 @MainActor
 final class CycleRunner {
   struct Cycle {
@@ -45,6 +50,9 @@ final class CycleRunner {
       // The host is created and closed in its own function, so no strong reference is left in this scope when the
       // cycle is sampled.
       guard await mountAndClose(cycle: index) else { return nil }
+      // Only here, not in `mountAndClose`: the warm samples share it, and a collection queued there would run
+      // inside the next sample's time to show. The collection runs on the JavaScript queue, after the unmount.
+      BrownfieldRuntime.shared.handleMemoryPressure()
       await pause(milliseconds: 500)
       let live = hosts.compactMap(\.host).filter { if case .live = $0.state { true } else { false } }.count
       cycles.append(Cycle(
