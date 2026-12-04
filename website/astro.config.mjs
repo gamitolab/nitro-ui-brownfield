@@ -22,9 +22,11 @@ export default defineConfig({
         Hero: './src/components/overrides/Hero.astro',
         MobileMenuFooter: './src/components/overrides/MobileMenuFooter.astro',
         MobileMenuToggle: './src/components/overrides/MobileMenuToggle.astro',
+        MobileTableOfContents: './src/components/overrides/MobileTableOfContents.astro',
         PageTitle: './src/components/overrides/PageTitle.astro',
         Search: './src/components/overrides/Search.astro',
         Sidebar: './src/components/overrides/Sidebar.astro',
+        TableOfContents: './src/components/overrides/TableOfContents.astro',
       },
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: socialCard } },

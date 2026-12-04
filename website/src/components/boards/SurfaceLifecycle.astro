@@ -1,341 +1,189 @@
 ---
-// Board: the life of a surface. Eight steps, one surface, one state at a time.
-// Without JavaScript the board shows its last step with every caption visible.
-const descriptor = [
-  'descriptor',
-  '{ "v": 1, "id": "…",',
-  '  "name": "PointsHistory",',
-  '  "props": { "userId": "42" } }',
-].join('\n');
+// Board 1 of 4: the life of a surface.
+// Ported from the design canvas (DS-11).
+// The markup and CSS are the canvas board's, unchanged except for the step holes (data-lx-hole, data-lx-cls)
+// and the root class every selector is scoped under. The player is the shared kit.
+import Board from './kit/Board.astro';
 
-const captions = [
-  { title: 'described.', text: 'The app placed a host and gave it a descriptor. Nothing has been asked of the runtime.' },
-  { title: 'mounting.', text: 'Boot stages 1 to 3 run once per runtime, then stage 4 mounts this surface.' },
-  { title: 'live.', text: 'React rendered the surface for the first time. It sits in the native container.' },
-  { title: 'Still live.', text: 'Another screen covers it. That is not a transition: nothing unmounts, and scroll and inner navigation stay.' },
-  { title: 'failed(renderException).', text: 'Only this surface fails. Your fallback shows and the rest of the app carries on.' },
-  { title: 'retry().', text: 'Back to mounting. For a render exception the same runtime is reused, so only stage 4 runs.' },
-  { title: 'live', text: 'again.' },
-  { title: 'closed.', text: 'Terminal. The root is unmounted and the host is released.' },
+const steps = [
+  {
+    "label": "described",
+    "state": "described",
+    "title": "The app describes the surface",
+    "why": "The app placed a host and gave it a descriptor. Nothing has been asked of the runtime."
+  },
+  {
+    "label": "mounting",
+    "state": "mounting",
+    "title": "The runtime boots, then the surface mounts",
+    "why": "Boot stages 1 to 3 run once per runtime, then stage 4 mounts this surface."
+  },
+  {
+    "label": "live",
+    "state": "live",
+    "title": "React renders it for the first time",
+    "why": "The surface is live. It sits in the native container."
+  },
+  {
+    "label": "covered",
+    "state": "live",
+    "title": "Another screen covers it, and it stays live",
+    "why": "That is not a transition: nothing unmounts, and scroll and inner navigation stay."
+  },
+  {
+    "label": "failed",
+    "state": "failed(renderException)",
+    "title": "A render exception fails this surface only",
+    "why": "Your fallback shows and the rest of the app carries on."
+  },
+  {
+    "label": "retry()",
+    "state": "mounting",
+    "title": "retry() goes back to mounting",
+    "why": "For a render exception the same runtime is reused, so only stage 4 runs."
+  },
+  {
+    "label": "live again",
+    "state": "live",
+    "title": "It is live again",
+    "why": "The surface is back where it was."
+  },
+  {
+    "label": "closed",
+    "state": "closed",
+    "title": "Closed is the end",
+    "why": "Terminal. The root is unmounted and the host is released."
+  }
 ];
-const total = captions.length;
+const wide = "<div class=\"lx-scene lc-scene\"><div class=\"lc-map\"><div class=\"lc-edge lc-e1\"><i class=\"lc-ln\" style=\"left: 59px; top: 36px; width: 2px; height: 58px;\"></i><i class=\"lc-ah down\" style=\"left: 55px; top: 92px;\"></i><span class=\"lc-el\" style=\"left: 70px; top: 58px;\">start</span></div><div class=\"lc-edge lc-e2\"><i class=\"lc-ln\" style=\"left: 59px; top: 136px; width: 2px; height: 58px;\"></i><i class=\"lc-ah down\" style=\"left: 55px; top: 192px;\"></i><span class=\"lc-el\" style=\"left: 70px; top: 158px;\">first render</span></div><div class=\"lc-edge lc-e3\"><i class=\"lc-ln\" style=\"left: 120px; top: 217px; width: 111px; height: 2px;\"></i><i class=\"lc-ln\" style=\"left: 229px; top: 194px; width: 2px; height: 25px;\"></i><i class=\"lc-ah up\" style=\"left: 225px; top: 186px;\"></i><span class=\"lc-el\" style=\"left: 128px; top: 226px;\">render exception</span></div><div class=\"lc-edge lc-e4\"><i class=\"lc-ln\" style=\"left: 229px; top: 117px; width: 2px; height: 33px;\"></i><i class=\"lc-ln\" style=\"left: 128px; top: 117px; width: 103px; height: 2px;\"></i><i class=\"lc-ah left\" style=\"left: 120px; top: 113px;\"></i><span class=\"lc-el\" style=\"left: 150px; top: 96px;\">retry()</span></div><div class=\"lc-edge lc-e5\"><i class=\"lc-ln\" style=\"left: 59px; top: 236px; width: 2px; height: 98px;\"></i><i class=\"lc-ah down\" style=\"left: 55px; top: 332px;\"></i><span class=\"lc-el\" style=\"left: 70px; top: 282px;\">close</span></div><span class=\"lc-node lc-n-described\" style=\"left: 0px; top: 0px;\">described</span><span class=\"lc-node lc-n-mounting\" style=\"left: 0px; top: 100px;\">mounting</span><span class=\"lc-node lc-n-live\" style=\"left: 0px; top: 200px;\">live</span><span class=\"lc-node lc-n-closed\" style=\"left: 0px; top: 340px;\">closed</span><span class=\"lc-node lc-n-failed\" style=\"left: 170px; top: 150px;\">failed</span><i class=\"lc-mark\"></i></div><div class=\"lc-phone\"><div class=\"lc-nrow\">Native screen · Loyalty</div><div class=\"lc-slot\"><div class=\"lc-desc\"><div style=\"white-space: pre;\">descriptor</div><div style=\"white-space: pre;\">&#123; \"v\": 1, \"id\": \"…\",</div><div style=\"white-space: pre;\">  \"name\": \"PointsHistory\",</div><div style=\"white-space: pre;\">  \"props\": &#123; \"userId\": \"42\" &#125; &#125;</div></div><div class=\"lc-skel\"><i></i><i style=\"width: 70%;\"></i><i style=\"width: 45%;\"></i><span>mounting…</span></div><div class=\"lc-guest\"><b>PointsHistory</b><span>React surface · userId 42</span><i></i><i style=\"width: 70%;\"></i><i style=\"width: 45%;\"></i></div><div class=\"lc-fall\"><b>MyErrorView</b><span>your native fallback</span></div><div class=\"lc-gone\">host released</div></div><div class=\"lc-nrow\">Native row · Offers</div><div class=\"lc-nrow\">Native row · Stores</div><div class=\"lc-cover\"><b>Another native screen on top</b><span>PointsHistory is underneath, still live</span></div></div><div class=\"lc-panel\"><span style=\"font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-muted);\">What runs</span><div class=\"lc-pip lc-p1 lc-boot\"><span>1 createHermes</span><em>reused</em></div><div class=\"lc-pip lc-p2 lc-boot\"><span>2 prepareBytecode</span><em>reused</em></div><div class=\"lc-pip lc-p3 lc-boot\"><span>3 evaluate</span><em>reused</em></div><div class=\"lc-pip lc-p4\"><span>4 mount</span><em>reused</em></div><span class=\"lc-hint\">1 to 3 once per runtime · 4 once per surface</span><span style=\"font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-muted); margin-top: 14px;\">States, in order</span><div class=\"lc-log lc-l1\">described</div><div class=\"lc-log lc-l2\">mounting</div><div class=\"lc-log lc-l3\">live</div><div class=\"lc-log lc-l4\">covered: no change</div><div class=\"lc-log lc-l5\">failed(renderException)</div><div class=\"lc-log lc-l6\">retry() · mounting</div><div class=\"lc-log lc-l7\">live</div><div class=\"lc-log lc-l8\">closed</div></div></div>";
+const phone = "<div class=\"lcm\"><div class=\"lcm-states\"><span class=\"lc-node lc-n-described\">described</span><span class=\"lc-node lc-n-mounting\">mounting</span><span class=\"lc-node lc-n-live\">live</span><span class=\"lc-node lc-n-failed\">failed</span><span class=\"lc-node lc-n-closed\">closed</span></div><div class=\"lcm-phone\"><div class=\"lc-phone\"><div class=\"lc-nrow\">Native screen · Loyalty</div><div class=\"lc-slot\"><div class=\"lc-desc\"><div style=\"white-space: pre;\">descriptor</div><div style=\"white-space: pre;\">&#123; \"v\": 1, \"id\": \"…\",</div><div style=\"white-space: pre;\">  \"name\": \"PointsHistory\",</div><div style=\"white-space: pre;\">  \"props\": &#123; \"userId\": \"42\" &#125; &#125;</div></div><div class=\"lc-skel\"><i></i><i style=\"width: 70%;\"></i><i style=\"width: 45%;\"></i><span>mounting…</span></div><div class=\"lc-guest\"><b>PointsHistory</b><span>React surface · userId 42</span><i></i><i style=\"width: 70%;\"></i><i style=\"width: 45%;\"></i></div><div class=\"lc-fall\"><b>MyErrorView</b><span>your native fallback</span></div><div class=\"lc-gone\">host released</div></div><div class=\"lc-nrow\">Native row · Offers</div><div class=\"lc-nrow\">Native row · Stores</div><div class=\"lc-cover\"><b>Another native screen on top</b><span>PointsHistory is underneath, still live</span></div></div></div><div class=\"lcm-pips\"><div class=\"lc-pip lc-p1 lc-boot\"><span>1 createHermes</span><em>reused</em></div><div class=\"lc-pip lc-p2 lc-boot\"><span>2 prepareBytecode</span><em>reused</em></div><div class=\"lc-pip lc-p3 lc-boot\"><span>3 evaluate</span><em>reused</em></div><div class=\"lc-pip lc-p4\"><span>4 mount</span><em>reused</em></div></div><span class=\"lc-hint\">1 to 3 once per runtime · 4 once per surface</span></div>";
+const extra = "<span class=\"lc-pill\" data-lx-hole=\"state\">closed</span>";
+const phoneNote = "/* Site fixes: on the phone the stage names wrapped inside their 176 px pips; and the three boot stages of step 2\n     looked run only through the fill of their entrance animation, so reduced motion showed them idle. ";
+const takeaway = "<strong>What to keep.</strong> A surface is always in exactly one state. Covering it changes nothing, a failure stays inside the surface, and only <strong>closed</strong> is final.";
 ---
 
-<div class="nuib-board not-content" data-nuib-board="surface">
-  <div class="nuib-sheet">
-    <div class="nuib-controls">
-      <button type="button" class="nuib-btn" data-nuib-back>Back</button>
-      <button type="button" class="nuib-btn" data-nuib-next>Next step</button>
-      <button type="button" class="nuib-btn" data-nuib-play>Play</button>
-      <span class="nuib-count">step <span data-nuib-count>{total}</span> / {total}</span>
-    </div>
+<Board
+  name="lifecycle"
+  label="The life of a surface"
+  steps={steps}
+  ms={2600}
+  wideWidth={1013}
+  wide={wide}
+  phone={phone}
+  extra={extra}
+  phoneNote={phoneNote}
+  takeaway={takeaway}
+/>
 
-    <div class="nuib-body">
-      <div class="nuib-stage nuib-s8" data-nuib-stage>
-        <div class="nuib-row">
-          <span class="nuib-st nuib-described">described</span>
-          <span class="nuib-st nuib-mounting">mounting</span>
-          <span class="nuib-st nuib-live">live</span>
-          <span class="nuib-st nuib-failed">failed</span>
-          <span class="nuib-st nuib-closed">closed</span>
-        </div>
-        <div class="nuib-phone">
-          <div class="nuib-nrow">Native screen · Loyalty</div>
-          <div class="nuib-slot">
-            <div class="nuib-descriptor">{descriptor}</div>
-            <div class="nuib-guest">
-              <b>PointsHistory</b>
-              <span>React surface · userId 42</span>
-              <i></i><i style="width: 70%"></i><i style="width: 45%"></i>
-            </div>
-            <div class="nuib-fallback">
-              <b>MyErrorView</b>
-              <span>your native fallback</span>
-            </div>
-          </div>
-          <div class="nuib-nrow">Native row · Offers</div>
-          <div class="nuib-cover">Another native screen on top</div>
-        </div>
-        <div class="nuib-row">
-          <span class="nuib-pip nuib-boot">1 createHermes</span>
-          <span class="nuib-pip nuib-boot">2 prepareBytecode</span>
-          <span class="nuib-pip nuib-boot">3 evaluate</span>
-          <span class="nuib-pip">4 mount</span>
-        </div>
-      </div>
-
-      <ol class="nuib-caps">
-        {captions.map((c, i) => (
-          <li class:list={['nuib-cap', { 'nuib-now': i + 1 === total }]} data-nuib-cap>
-            <span class="nuib-n">{i + 1}</span>
-            <span><b>{c.title}</b> {c.text}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </div>
-</div>
-
-<style>
-  .nuib-board {
-    container-type: inline-size;
-    min-width: 0;
-    max-width: 100%;
-    margin-block: 1.5rem;
-    color: var(--nuib-ink);
-    font-size: 15px;
-    line-height: 1.55;
+<style is:global>
+  .lxb-lifecycle .lc-pill { align-self: flex-start; font: 600 13px/18px var(--font-mono); padding: 3px 12px; border-radius: var(--radius-pill);
+    color: var(--paper); background: var(--ink); }
+  .lxb-lifecycle .s5 .lc-pill { background: var(--risk); color: var(--on); }
+  .lxb-lifecycle .lc-scene { height: 440px; }
+  .lxb-lifecycle .lc-map { position: absolute; left: 28px; top: 28px; width: 300px; height: 384px; }
+  .lxb-lifecycle .lc-node { position: absolute; box-sizing: border-box; width: 120px; height: 36px; display: grid; place-items: center;
+    font: 600 14px/18px var(--font-display); color: var(--ink-muted); background: var(--paper); border: 1.5px solid var(--line);
+    border-radius: var(--radius-pill); transition: background .3s, color .3s, border-color .3s; }
+  .lxb-lifecycle .lc-edge { color: var(--line); transition: color .3s; }
+  .lxb-lifecycle .lc-ln { position: absolute; background: currentColor; }
+  .lxb-lifecycle .lc-ah { position: absolute; width: 0; height: 0; border: 5px solid transparent; }
+  .lxb-lifecycle .lc-ah.down { border-top: 8px solid currentColor; border-bottom: 0; }
+  .lxb-lifecycle .lc-ah.up { border-bottom: 8px solid currentColor; border-top: 0; }
+  .lxb-lifecycle .lc-ah.left { border-right: 8px solid currentColor; border-left: 0; }
+  .lxb-lifecycle .lc-el { position: absolute; font: 500 11px/14px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+  .lxb-lifecycle .ge2 .lc-e1, .lxb-lifecycle .ge3 .lc-e2, .lxb-lifecycle .ge6 .lc-e4, .lxb-lifecycle .ge8 .lc-e5 { color: var(--ink); }
+  .lxb-lifecycle .ge5 .lc-e3 { color: var(--risk-deep); }
+  .lxb-lifecycle .lc-mark { position: absolute; left: -5px; top: -5px; box-sizing: border-box; width: 130px; height: 46px; border: 2px solid var(--ink);
+    border-radius: var(--radius-pill); transition: left .55s cubic-bezier(.2, .8, .2, 1), top .55s cubic-bezier(.2, .8, .2, 1); }
+  .lxb-lifecycle .s2 .lc-mark, .lxb-lifecycle .s6 .lc-mark { top: 95px; }
+  .lxb-lifecycle .s3 .lc-mark, .lxb-lifecycle .s4 .lc-mark, .lxb-lifecycle .s7 .lc-mark { top: 195px; }
+  .lxb-lifecycle .s5 .lc-mark { left: 165px; top: 145px; border-color: var(--risk-deep); }
+  .lxb-lifecycle .s8 .lc-mark { top: 335px; }
+  .lxb-lifecycle .s1 .lc-n-described, .lxb-lifecycle .s2 .lc-n-mounting, .lxb-lifecycle .s6 .lc-n-mounting, .lxb-lifecycle .s3 .lc-n-live, .lxb-lifecycle .s4 .lc-n-live, .lxb-lifecycle .s7 .lc-n-live, .lxb-lifecycle .s8 .lc-n-closed {
+    color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .lxb-lifecycle .s5 .lc-n-failed { color: var(--on); background: var(--risk); border-color: var(--risk-deep); }
+  .lxb-lifecycle .lc-phone { position: absolute; left: 360px; top: 28px; box-sizing: border-box; width: 320px; height: 384px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; overflow: hidden; background: var(--host-fill);
+    border: 2px solid var(--host-deep); border-radius: 22px; box-shadow: var(--plate) var(--host-deep); }
+  .lxb-lifecycle .lc-nrow { box-sizing: border-box; padding: 9px 12px; font: 400 13px/18px var(--font-sans); color: var(--host-deep);
+    background: var(--paper); border: 1.5px solid var(--host); border-radius: 10px; }
+  .lxb-lifecycle .lc-slot { position: relative; flex: 1; box-sizing: border-box; border: 1.5px dashed var(--line); border-radius: 12px; background: var(--paper); }
+  .lxb-lifecycle .lc-slot > div { position: absolute; inset: -1.5px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; opacity: 0;
+    display: flex; flex-direction: column; gap: 7px; transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .lxb-lifecycle .lc-desc { font: 400 12px/18px var(--font-mono); color: var(--ink-muted); gap: 0 !important; }
+  .lxb-lifecycle .s1 .lc-desc { opacity: 1; animation: lc-drop .5s cubic-bezier(.34, 1.4, .64, 1) both; }
+  .lxb-lifecycle .lc-skel i, .lxb-lifecycle .lc-guest i { display: block; height: 8px; border-radius: 4px; }
+  .lxb-lifecycle .lc-skel i { background: var(--hairline); animation: lc-pulse 1s ease-in-out infinite alternate; }
+  .lxb-lifecycle .lc-skel span { margin-top: auto; font: 500 11px/14px var(--font-mono); color: var(--rt-deep); }
+  .lxb-lifecycle .s2 .lc-skel, .lxb-lifecycle .s6 .lc-skel { opacity: 1; }
+  .lxb-lifecycle .lc-guest { font: 400 13px/18px var(--font-sans); color: var(--react-deep); background: var(--react-fill);
+    border: 1.5px solid var(--react-deep); box-shadow: -4px 4px 0 var(--react-deep); transform: translateY(-44px); }
+  .lxb-lifecycle .lc-guest b { font: 600 16px/22px var(--font-display); color: var(--ink); }
+  .lxb-lifecycle .lc-guest i { background: var(--react); opacity: .35; }
+  .lxb-lifecycle .s3 .lc-guest, .lxb-lifecycle .s4 .lc-guest, .lxb-lifecycle .s7 .lc-guest { opacity: 1; transform: none; }
+  .lxb-lifecycle .s5 .lc-guest { animation: lc-shake .45s linear both; }
+  .lxb-lifecycle .lc-fall { justify-content: center; font: 400 13px/18px var(--font-sans); color: var(--risk-deep); background: var(--risk-fill);
+    border: 1.5px solid var(--risk-deep); }
+  .lxb-lifecycle .lc-fall b { font: 600 16px/22px var(--font-display); }
+  .lxb-lifecycle .s5 .lc-fall { opacity: 1; transition-delay: .4s; }
+  .lxb-lifecycle .lc-gone { align-items: center; justify-content: center; font: 500 12px/16px var(--font-mono); color: var(--ink-muted); }
+  .lxb-lifecycle .s8 .lc-gone { opacity: 1; transition-delay: .3s; }
+  .lxb-lifecycle .lc-cover { position: absolute; left: 48px; right: 0; top: 0; bottom: 0; box-sizing: border-box; padding: 20px 18px; display: flex; flex-direction: column; gap: 8px;
+    align-items: center; justify-content: center; text-align: center; color: var(--on); background: var(--host);
+    border-left: 2px solid var(--host-deep); transform: translateX(110%); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+  .lxb-lifecycle .lc-cover b { font: 600 17px/23px var(--font-display); }
+  .lxb-lifecycle .lc-cover span { font: 500 12px/16px var(--font-mono); }
+  .lxb-lifecycle .s4 .lc-cover { transform: none; }
+  .lxb-lifecycle .lcm { display: flex; flex-direction: column; gap: 16px; }
+  .lxb-lifecycle .lcm-states { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lxb-lifecycle .lcm-states .lc-node { position: static; width: auto; height: 30px; padding: 0 12px; font-size: 13px; }
+  .lxb-lifecycle .lcm-phone { position: relative; width: 328px; height: 392px; align-self: center; }
+  .lxb-lifecycle .lcm-phone .lc-phone { left: 0; top: 0; }
+  .lxb-lifecycle .lcm-pips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .lxb-lifecycle .lc-panel { position: absolute; left: 716px; top: 28px; width: 270px; display: flex; flex-direction: column; gap: 6px; }
+  .lxb-lifecycle .lc-pip { box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; padding: 5px 10px;
+    font: 500 12px/16px var(--font-mono); color: var(--rt-deep); background: var(--paper); border: 1.5px solid var(--rt);
+    border-radius: 8px; transition: background .3s, color .3s; }
+  .lxb-lifecycle .lc-pip em { font-style: normal; opacity: 0; transition: opacity .3s; }
+  .lxb-lifecycle .ge3 .lc-boot, .lxb-lifecycle .s3 .lc-p4, .lxb-lifecycle .s4 .lc-p4, .lxb-lifecycle .s7 .lc-p4 { color: var(--on); background: var(--rt); }
+  .lxb-lifecycle .s2 .lc-pip { animation: lc-fill .3s ease-out both; }
+  .lxb-lifecycle .s2 .lc-p2 { animation-delay: .35s; }
+  .lxb-lifecycle .s2 .lc-p3 { animation-delay: .7s; }
+  .lxb-lifecycle .s2 .lc-p4 { animation: lc-blink .7s ease-in-out 1.05s infinite alternate; }
+  .lxb-lifecycle .s6 .lc-p4 { animation: lc-blink .7s ease-in-out infinite alternate; }
+  .lxb-lifecycle .s6 .lc-boot em { opacity: 1; }
+  .lxb-lifecycle .lc-hint { font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+  .lxb-lifecycle .lc-log { font: 500 12px/19px var(--font-mono); color: var(--ink-muted); opacity: 0; transform: translateX(-6px);
+    transition: opacity .3s, transform .3s; }
+  .lxb-lifecycle .ge1 .lc-l1, .lxb-lifecycle .ge2 .lc-l2, .lxb-lifecycle .ge3 .lc-l3, .lxb-lifecycle .ge4 .lc-l4, .lxb-lifecycle .ge5 .lc-l5, .lxb-lifecycle .ge6 .lc-l6, .lxb-lifecycle .ge7 .lc-l7, .lxb-lifecycle .ge8 .lc-l8 { opacity: 1; transform: none; }
+  .lxb-lifecycle .s1 .lc-l1, .lxb-lifecycle .s2 .lc-l2, .lxb-lifecycle .s3 .lc-l3, .lxb-lifecycle .s4 .lc-l4, .lxb-lifecycle .s5 .lc-l5, .lxb-lifecycle .s6 .lc-l6, .lxb-lifecycle .s7 .lc-l7, .lxb-lifecycle .s8 .lc-l8 { color: var(--ink); font-weight: 700; }
+  .lxb-lifecycle .s5 .lc-l5 { color: var(--risk-deep); }
+  @keyframes lc-drop {
+    from { opacity: 0; transform: translateY(-36px); }
+    to { opacity: 1; transform: none; }
   }
-  .nuib-board *, .nuib-board *::before, .nuib-board *::after { box-sizing: border-box; }
-  .nuib-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    min-width: 0;
-    border: 1px dashed var(--sl-color-gray-4);
-    border-radius: 4px;
-    background: var(--nuib-paper);
-    padding: 24px;
+  @keyframes lc-pulse {
+    from { opacity: .45; }
+    to { opacity: 1; }
   }
-  .nuib-controls { display: none; flex-wrap: wrap; gap: 12px 14px; align-items: center; padding: 0 6px 6px 0; }
-  .nuib-js .nuib-controls { display: flex; }
-  .nuib-btn {
-    font: 600 14px var(--nuib-display);
-    min-height: 44px;
-    padding: 8px 18px;
-    border-radius: 10px;
-    border: 1.5px solid var(--nuib-ink);
-    background: var(--nuib-paper);
-    color: var(--nuib-ink);
-    box-shadow: 4px 4px 0 var(--nuib-ink);
-    cursor: pointer;
+  @keyframes lc-shake {
+    0% { opacity: 1; transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { opacity: 1; transform: translateX(4px); }
+    100% { opacity: 0; transform: translateX(0); }
   }
-  .nuib-btn:hover { background: var(--nuib-ink); color: var(--nuib-paper); }
-  .nuib-btn:focus-visible { outline: 3px solid var(--nuib-host); outline-offset: 3px; }
-  .nuib-count { font: 500 13px var(--sl-font-mono); color: var(--sl-color-gray-3); }
-
-  .nuib-body { display: flex; flex-wrap: wrap; gap: 28px 32px; align-items: flex-start; min-width: 0; }
-  .nuib-stage { flex: 1 1 290px; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 0 10px 10px 0; }
-  .nuib-row { display: flex; flex-wrap: wrap; gap: 6px; }
-
-  .nuib-phone {
-    position: relative;
-    border: 2px solid var(--nuib-host-d);
-    background: var(--nuib-host-f);
-    border-radius: 22px;
-    box-shadow: 8px 8px 0 var(--nuib-host-d);
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    overflow: hidden;
-    max-width: 380px;
+  @keyframes lc-fill {
+    from { color: var(--rt-deep); background: var(--paper); }
+    to { color: var(--on); background: var(--rt); }
   }
-  .nuib-nrow {
-    border: 1.5px solid var(--nuib-host);
-    background: var(--nuib-paper);
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 13px;
-    color: var(--nuib-host-d);
+  @keyframes lc-blink {
+    from { color: var(--rt-deep); background: var(--paper); }
+    to { color: var(--on); background: var(--rt); }
   }
-  .nuib-slot {
-    position: relative;
-    min-height: 170px;
-    border: 1.5px dashed var(--sl-color-gray-4);
-    border-radius: 12px;
-    padding: 12px;
-    background: var(--nuib-paper);
-  }
-  .nuib-descriptor {
-    font: 400 12px/1.5 var(--sl-font-mono);
-    color: var(--sl-color-gray-3);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .nuib-guest, .nuib-fallback {
-    position: absolute;
-    inset: -1.5px;
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    font: 400 13px var(--sl-font);
-    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .nuib-guest {
-    border: 1.5px solid var(--nuib-react-d);
-    background: var(--nuib-react-f);
-    color: var(--nuib-react-d);
-    box-shadow: -4px 4px 0 var(--nuib-react-d);
-    opacity: 0;
-    transform: translate(8px, -48px);
-  }
-  .nuib-guest b { font: 600 16px var(--nuib-display); color: var(--nuib-ink); }
-  .nuib-guest i { display: block; height: 8px; border-radius: 4px; background: var(--nuib-react); opacity: 0.35; }
-  .nuib-fallback {
-    border: 1.5px solid var(--nuib-risk-d);
-    background: var(--nuib-risk-f);
-    color: var(--nuib-risk-d);
-    opacity: 0;
-    justify-content: center;
-  }
-  .nuib-fallback b { font: 600 16px var(--nuib-display); }
-  .nuib-cover {
-    position: absolute;
-    inset: 0;
-    border-radius: 20px;
-    background: var(--nuib-host);
-    color: var(--nuib-on);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 600 17px var(--nuib-display);
-    text-align: center;
-    padding: 16px;
-    transform: translateX(105%);
-    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .nuib-pip {
-    font: 500 11.5px var(--sl-font-mono);
-    border: 1.5px solid var(--nuib-rt);
-    color: var(--nuib-rt-d);
-    background: var(--nuib-paper);
-    border-radius: 8px;
-    padding: 4px 9px;
-    transition: background 0.35s, color 0.35s;
-  }
-  .nuib-st {
-    font: 600 13px var(--nuib-display);
-    border: 1.5px solid var(--sl-color-gray-4);
-    color: var(--sl-color-gray-3);
-    background: var(--nuib-paper);
-    border-radius: 999px;
-    padding: 4px 12px;
-    transition: all 0.3s;
-  }
-
-  /* One class per step on the stage drives every visual. */
-  .nuib-s3 .nuib-guest, .nuib-s4 .nuib-guest, .nuib-s7 .nuib-guest { opacity: 1; transform: none; }
-  .nuib-s5 .nuib-fallback { opacity: 1; }
-  .nuib-s4 .nuib-cover { transform: none; }
-  .nuib-s2 .nuib-pip, .nuib-s3 .nuib-boot, .nuib-s4 .nuib-boot, .nuib-s5 .nuib-boot, .nuib-s6 .nuib-pip, .nuib-s7 .nuib-boot {
-    background: var(--nuib-rt);
-    color: var(--nuib-on);
-  }
-  .nuib-s2 .nuib-pip:nth-child(2) { transition-delay: 0.25s; }
-  .nuib-s2 .nuib-pip:nth-child(3) { transition-delay: 0.5s; }
-  .nuib-s2 .nuib-pip:nth-child(4) { transition-delay: 0.75s; }
-  .nuib-s1 .nuib-described, .nuib-s2 .nuib-mounting, .nuib-s6 .nuib-mounting,
-  .nuib-s3 .nuib-live, .nuib-s4 .nuib-live, .nuib-s7 .nuib-live, .nuib-s8 .nuib-closed {
-    border-color: var(--nuib-ink);
-    background: var(--nuib-ink);
-    color: var(--nuib-paper);
-  }
-  .nuib-s5 .nuib-failed { border-color: var(--nuib-risk-d); background: var(--nuib-risk); color: var(--nuib-on); }
-
-  .nuib-caps { flex: 999 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
-  .nuib-cap {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    transition: opacity 0.4s ease;
-  }
-  .nuib-cap b { font-family: var(--nuib-display); }
-  .nuib-cap.nuib-now { border-color: var(--nuib-ink); background: var(--sl-color-bg); }
-  .nuib-n { font: 500 12px var(--sl-font-mono); color: var(--sl-color-gray-3); padding-top: 3px; }
-  .nuib-js .nuib-cap { opacity: 0; visibility: hidden; }
-  .nuib-js .nuib-cap.nuib-shown { opacity: 1; visibility: visible; }
-
-  .nuib-still * { transition: none !important; }
-  @container (max-width: 480px) {
-    .nuib-sheet { padding: 14px; }
-    .nuib-btn { padding: 8px 14px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .nuib-board * { transition: none !important; }
-  }
+  /* Site fixes: on the phone the stage names wrapped inside their 176 px pips; and the three boot stages of step 2
+       looked run only through the fill of their entrance animation, so reduced motion showed them idle. */
+  .lxb-lifecycle .lcm-pips .lc-pip { padding: 5px 8px; font-size: 11px; }
+  .lxb-lifecycle .s2 .lc-boot { color: var(--on); background: var(--rt); }
 </style>
-
-<script>
-  const TOTAL = 8;
-  const INTERVAL = 2400;
-
-  document.querySelectorAll('[data-nuib-board="surface"]').forEach((root) => {
-    const stage = root.querySelector('[data-nuib-stage]');
-    const caps = Array.from(root.querySelectorAll('[data-nuib-cap]'));
-    let timer = null;
-
-    const paint = (step) => {
-      for (let i = 1; i <= TOTAL; i++) stage.classList.toggle('nuib-s' + i, i === step);
-      caps.forEach((cap, i) => {
-        cap.classList.toggle('nuib-shown', i < step);
-        cap.classList.toggle('nuib-now', i + 1 === step);
-      });
-    };
-
-    try {
-      const back = root.querySelector('[data-nuib-back]');
-      const next = root.querySelector('[data-nuib-next]');
-      const play = root.querySelector('[data-nuib-play]');
-      const count = root.querySelector('[data-nuib-count]');
-      if (!stage || !back || !next || !play || !count || caps.length !== TOTAL) {
-        throw new Error('nuib board: unexpected markup');
-      }
-      const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      let step = 1;
-
-      const render = () => {
-        paint(step);
-        count.textContent = String(step);
-        play.textContent = timer ? 'Pause' : 'Play';
-      };
-      const stop = () => {
-        if (timer) { clearInterval(timer); timer = null; }
-      };
-      const start = () => {
-        if (still || timer) return;
-        if (step >= TOTAL) step = 1;
-        timer = setInterval(() => {
-          if (step < TOTAL) step += 1;
-          if (step >= TOTAL) stop();
-          render();
-        }, INTERVAL);
-      };
-
-      back.addEventListener('click', () => { stop(); step = Math.max(1, step - 1); render(); });
-      next.addEventListener('click', () => { stop(); step = step >= TOTAL ? 1 : step + 1; render(); });
-      play.addEventListener('click', () => { if (timer) { stop(); } else { start(); } render(); });
-      if (still) play.hidden = true;
-
-      root.classList.add('nuib-still', 'nuib-js');
-      render();
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('nuib-still')));
-
-      if (!still) {
-        if ('IntersectionObserver' in window) {
-          const io = new IntersectionObserver((entries) => {
-            if (entries.some((e) => e.isIntersecting)) {
-              io.disconnect();
-              start();
-              render();
-            }
-          }, { rootMargin: '0px 0px -25% 0px', threshold: 0 });
-          io.observe(root);
-        } else {
-          start();
-          render();
-        }
-      }
-    } catch (err) {
-      // Fall back to the complete, static board.
-      if (timer) clearInterval(timer);
-      root.classList.remove('nuib-js', 'nuib-still');
-      try { if (stage) paint(TOTAL); } catch (e) { /* leave the markup as rendered */ }
-    }
-  });
-</script>
