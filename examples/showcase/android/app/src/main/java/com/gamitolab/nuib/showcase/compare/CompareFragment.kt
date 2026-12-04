@@ -53,7 +53,7 @@ import nitroui.brownfield.SurfaceState
 /**
  * Compare: the native list (`RecyclerView`) next to the Nitro UI list (`TrailList`), with the whole-process
  * readouts and the stress controls. One [CompareSettings] drives both lists: the same item count, the same cell kind,
- * the same row height and image decode size, the ten trails repeated in order.
+ * the same row height and photos decoded once, the ten trails repeated in order.
  *
  * Linked scroll relies on an unsupported lookup of the list's scroll view inside the surface
  * ([ListScrollLookup]). The lookup runs again after every remount, after `updateProps` and on every layout while

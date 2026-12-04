@@ -42,7 +42,8 @@ class AboutNumbersFragment : Fragment(), TitledScreen {
       context.label("Every number in this app is measured on this device, and this page says how.", TypeStyle.BODY),
       *SHEETS.map { context.metricSheet(it) }.toTypedArray(),
       context.callout("What these numbers are not", "A simulator is not a device, and Debug is not Release. With both lists " +
-        "on screen the readouts are for the whole process. iOS and Android numbers are never compared.", CalloutTone.REACT).apply {
+        "on screen the readouts are for the whole process. iOS and Android numbers are never compared. " +
+        "The Nitro UI list is given each photo already decoded, as the native list decodes its own once: from a loader, a fast-scrolled row could show its text a frame before its photo.", CalloutTone.REACT).apply {
         contentDescription = "about.notes"
       },
       context.label("This device now", TypeStyle.HEADING),

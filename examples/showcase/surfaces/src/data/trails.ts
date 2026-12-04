@@ -1,4 +1,5 @@
-import { ImageLoader } from 'nitro-ui-renderer/hybrids'
+import { useSyncExternalStore } from 'react'
+import { ImageLoader, type Image } from 'nitro-ui-renderer/hybrids'
 import dataSet from '../../../shared/trails.json'
 
 /** One row of the Trails data set. The JSON in shared/ is the single copy both sides read. */
@@ -44,13 +45,57 @@ export function compactSubtitle(trail: Trail, units: Units): string {
 // Image loaders are created once per trail and shared, so every Image showing the same trail reuses one load.
 const loaders = new Map<string, ImageLoader>()
 
-/** The trail's photo, loaded by native resource name (no bundler asset: iOS packaging refuses those). */
-export function trailImage(trail: Trail): ImageLoader {
-  let loader = loaders.get(trail.image)
+function loaderFor(resourceName: string): ImageLoader {
+  let loader = loaders.get(resourceName)
   if (loader === undefined) {
-    const resourceName = trail.image
     loader = new ImageLoader(async () => ({ resourceName }))
-    loaders.set(trail.image, loader)
+    loaders.set(resourceName, loader)
   }
   return loader
+}
+
+// Each photo is decoded once with loadImage() and the decoded Image is passed to the views. A view sets a decoded
+// Image in the same update as the row's text; a loader hands even a cached image over a run-loop turn later on iOS,
+// so fast-scrolled rows showed an empty tile first. The native list also decodes each photo once and sets it
+// synchronously, so this keeps the comparison like for like.
+const decoded = new Map<string, Image>()
+const listeners = new Set<() => void>()
+let decodedCount = 0
+let decoding = false
+
+function decodeAll(): void {
+  if (decoding) return
+  decoding = true
+  for (const resourceName of new Set(trails.map((trail) => trail.image))) {
+    loaderFor(resourceName)
+      .loadImage()
+      .then((image) => {
+        decoded.set(resourceName, image)
+        decodedCount += 1
+        for (const listener of listeners) listener()
+      })
+      .catch(() => {
+        // The view keeps the loader for this photo, which retries on its own.
+      })
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  decodeAll()
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** Re-renders the caller when another photo finishes decoding, so its views switch from the loader to the Image. */
+export function useDecodedTrailImages(): number {
+  return useSyncExternalStore(subscribe, () => decodedCount)
+}
+
+/**
+ * The trail's photo, loaded by native resource name (no bundler asset: iOS packaging refuses those): the decoded
+ * Image once it is ready, the shared loader until then.
+ */
+export function trailImage(trail: Trail): Image | ImageLoader {
+  decodeAll()
+  return decoded.get(trail.image) ?? loaderFor(trail.image)
 }

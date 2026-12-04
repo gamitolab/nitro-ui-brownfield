@@ -74,7 +74,8 @@ final class AboutNumbersViewController: StackScreen {
     let not = makeToneCallout(
       title: "What these numbers are not",
       text: "A simulator is not a device, and Debug is not Release. With both lists on screen the readouts are for "
-        + "the whole process. iOS and Android numbers are never compared.",
+        + "the whole process. iOS and Android numbers are never compared. "
+        + "The Nitro UI list is given each photo already decoded, as the native list decodes its own once: from a loader, a fast-scrolled row could show its text a frame before its photo.",
       tone: .react)
     not.accessibilityIdentifier = "about.not"
     stack.addArrangedSubview(not)

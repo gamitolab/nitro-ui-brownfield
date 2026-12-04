@@ -20,7 +20,7 @@ export interface TrailListProps {
 
 type Rows = { trail: Trail }
 
-/** The Nitro UI list of the comparison: Nitro UI `List`, the same cell metrics and decode size as the native list. */
+/** The Nitro UI list of the comparison: Nitro UI `List`, the same cell metrics as the native list, photos decoded once. */
 export function TrailList(props: TrailListProps): ReactElement {
   const palette = usePalette(props.colorScheme)
   const units = props.units ?? 'km'

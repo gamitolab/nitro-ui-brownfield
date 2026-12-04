@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Image, ScrollView, ScrollViewContent, Text, View } from 'nitro-ui-renderer'
-import { formatAscent, formatDistance, trailById, trailImage, type Trail } from '../data/trails'
+import { formatAscent, formatDistance, trailById, trailImage, useDecodedTrailImages, type Trail } from '../data/trails'
 import { Button } from '../theme/Button'
 import { usePalette, type ColorScheme, type Palette } from '../theme/tokens'
 import { TrailCell } from './TrailCell'
@@ -41,6 +41,7 @@ function Stat(props: { label: string; value: string; palette: Palette }): ReactE
 
 /** A full-screen surface pushed on the native stack, or its compact form inside a native sheet. */
 export function TrailDetail(props: TrailDetailProps): ReactElement {
+  useDecodedTrailImages()
   const palette = usePalette(props.colorScheme)
   const trail = trailById(props.trailId)
   if (trail === undefined) {
