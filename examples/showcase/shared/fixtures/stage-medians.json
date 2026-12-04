@@ -1,0 +1,24 @@
+{
+  "rule": "Show to first frame, one bar per kind: each segment is the median of that stage over the samples in which it ran, in boot order createHermes, prepareBytecode, evaluate, mount, other (time to live not covered by a stage, negative values counted as 0), waitForFrame. A stage no sample ran is left out. The total is the median of the totals, with the fastest and slowest total and the count.",
+  "cases": [
+    { "name": "cold, prepareBytecode merged in one launch",
+      "samples": [
+        { "stages": { "createHermes": 20, "prepareBytecode": 10, "evaluate": 60, "mount": 18 }, "waitForFrame": 8, "unattributed": 2, "total": 118 },
+        { "stages": { "createHermes": 22, "prepareBytecode": 8, "evaluate": 64, "mount": 16 }, "waitForFrame": 10, "unattributed": 4, "total": 124 },
+        { "stages": { "createHermes": 21, "evaluate": 62, "mount": 20 }, "waitForFrame": 6, "unattributed": -1, "total": 110 }
+      ],
+      "expected": {
+        "segments": [["createHermes", 21], ["prepareBytecode", 9], ["evaluate", 62], ["mount", 18], ["other", 2], ["waitForFrame", 8]],
+        "totalMedian": 118, "fastest": 110, "slowest": 124, "count": 3 } },
+    { "name": "warm, even count",
+      "samples": [
+        { "stages": { "mount": 16 }, "waitForFrame": 8, "unattributed": 0.5, "total": 24.5 },
+        { "stages": { "mount": 14 }, "waitForFrame": 9, "unattributed": 0.5, "total": 23.5 }
+      ],
+      "expected": {
+        "segments": [["mount", 15], ["other", 0.5], ["waitForFrame", 8.5]],
+        "totalMedian": 24, "fastest": 23.5, "slowest": 24.5, "count": 2 } },
+    { "name": "no samples", "samples": [],
+      "expected": { "segments": [], "totalMedian": null, "fastest": null, "slowest": null, "count": 0 } }
+  ]
+}

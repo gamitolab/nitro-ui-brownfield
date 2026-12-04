@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "steady at a 16 ms period",
+      "timestampsMs": [0, 16, 32, 48, 64, 80],
+      "periodsMs": [16, 16, 16, 16, 16, 16],
+      "nowMs": 80,
+      "expected": { "intervals": 5, "dropped": 0, "expectedFrames": 5, "droppedSharePercent": "0.0",
+        "p50": "16.0", "p90": "16.0", "p99": "16.0", "max": "16.0", "frameRate": 6 }
+    },
+    {
+      "name": "hitches at a 10 ms period: 1.5x is not dropped, 2.5x rounds away from zero, 1.6x drops one",
+      "timestampsMs": [0, 10, 20, 35, 60, 70, 100, 110, 126],
+      "periodsMs": [10, 10, 10, 10, 10, 10, 10, 10, 10],
+      "nowMs": 1050,
+      "expected": { "intervals": 8, "dropped": 5, "expectedFrames": 13, "droppedSharePercent": "38.5",
+        "p50": "10.0", "p90": "30.0", "p99": "30.0", "max": "30.0", "frameRate": 5 }
+    },
+    {
+      "name": "8 ms period with one 3x interval",
+      "timestampsMs": [0, 8, 16, 40, 48],
+      "periodsMs": [8, 8, 8, 8, 8],
+      "nowMs": 48,
+      "expected": { "intervals": 4, "dropped": 2, "expectedFrames": 6, "droppedSharePercent": "33.3",
+        "p50": "8.0", "p90": "24.0", "p99": "24.0", "max": "24.0", "frameRate": 5 }
+    },
+    {
+      "name": "each interval uses the period of its own sample (the display changed rate)",
+      "timestampsMs": [0, 8, 24],
+      "periodsMs": [8, 8, 16],
+      "nowMs": 24,
+      "expected": { "intervals": 2, "dropped": 0, "expectedFrames": 2, "droppedSharePercent": "0.0",
+        "p50": "8.0", "p90": "16.0", "p99": "16.0", "max": "16.0", "frameRate": 3 }
+    },
+    {
+      "name": "one sample has no interval",
+      "timestampsMs": [0],
+      "periodsMs": [16],
+      "nowMs": 0,
+      "expected": { "intervals": 0, "dropped": 0, "expectedFrames": 0, "droppedSharePercent": null,
+        "p50": null, "p90": null, "p99": null, "max": null, "frameRate": 1 }
+    }
+  ]
+}

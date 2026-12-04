@@ -1,0 +1,28 @@
+<resources>
+  <!-- The Nuib colour tokens, dark. Source: the documentation site's theme (website/src/styles/theme.css).
+       Colour says who owns a thing: host (blue) native, react (amber) a React surface, lib (green) the library,
+       rt (purple) the runtime, risk (red) only failure and "Not representative". -->
+  <color name="nuib_ink">#E9EDF5</color>
+  <color name="nuib_paper">#1A1F29</color>
+  <color name="nuib_page">#12161D</color>
+  <color name="nuib_muted">#A3ACBD</color>
+  <color name="nuib_line">#6B7487</color>
+  <color name="nuib_on">#10141B</color>
+  <color name="nuib_hairline">#2C3340</color>
+  <color name="nuib_hairline_soft">#3A4252</color>
+  <color name="nuib_host">#7AA7F2</color>
+  <color name="nuib_host_fill">#17253F</color>
+  <color name="nuib_host_deep">#A9C6F7</color>
+  <color name="nuib_lib">#3FC6A3</color>
+  <color name="nuib_lib_fill">#0F2F28</color>
+  <color name="nuib_lib_deep">#7FDCC3</color>
+  <color name="nuib_rt">#A98AF0</color>
+  <color name="nuib_rt_fill">#261D40</color>
+  <color name="nuib_rt_deep">#C8B5F6</color>
+  <color name="nuib_react">#E2A23E</color>
+  <color name="nuib_react_fill">#33250E</color>
+  <color name="nuib_react_deep">#F0C27A</color>
+  <color name="nuib_risk">#F07A70</color>
+  <color name="nuib_risk_fill">#3B1A17</color>
+  <color name="nuib_risk_deep">#F5A9A2</color>
+</resources>

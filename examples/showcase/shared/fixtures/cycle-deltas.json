@@ -1,0 +1,8 @@
+{
+  "rule": "Memory across cycles, table column delta: the footprint after a cycle minus the footprint after the previous one; cycle 1 minus the baseline sampled before cycle 1. MB = 1,048,576 bytes, one decimal.",
+  "cases": [
+    { "name": "up, flat, down", "baselineBytes": 104857600,
+      "footprintsBytes": [105906176, 105906176, 104857600], "deltas": ["1.0", "0.0", "-1.0"] },
+    { "name": "no cycles", "baselineBytes": 104857600, "footprintsBytes": [], "deltas": [] }
+  ]
+}

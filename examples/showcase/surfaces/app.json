@@ -1,0 +1,13 @@
+{
+  "name": "surfaces",
+  "ios": {
+    "project": "../ios/Showcase.xcodeproj"
+  },
+  "android": {
+    "project": "../android"
+  },
+  "modules": [
+    "Modules/*",
+    "node_modules/nitro-ui-glass"
+  ]
+}

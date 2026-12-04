@@ -1,0 +1,17 @@
+{
+  "rule": "Nice axis: the step is 1, 2, 2.5 or 5 times a power of ten, the smallest whose rounded-out bounds need at most maxTicks - 1 steps. Equal bounds get an upper bound one unit higher.",
+  "axes": [
+    { "name": "frame interval, 120 Hz", "lower": 0, "upper": 17.1, "maxTicks": 5,
+      "expected": { "lower": 0, "upper": 20, "step": 5, "ticks": [0, 5, 10, 15, 20] } },
+    { "name": "frame interval, 60 Hz with a spike", "lower": 0, "upper": 39.0, "maxTicks": 5,
+      "expected": { "lower": 0, "upper": 40, "step": 10, "ticks": [0, 10, 20, 30, 40] } },
+    { "name": "memory from the baseline, not from 0", "lower": 96.4, "upper": 97.4, "maxTicks": 5,
+      "expected": { "lower": 96.0, "upper": 97.5, "step": 0.5, "ticks": [96.0, 96.5, 97.0, 97.5] } },
+    { "name": "stage bars", "lower": 0, "upper": 118, "maxTicks": 6,
+      "expected": { "lower": 0, "upper": 125, "step": 25, "ticks": [0, 25, 50, 75, 100, 125] } },
+    { "name": "run length on the time axis", "lower": 0, "upper": 10, "maxTicks": 6,
+      "expected": { "lower": 0, "upper": 10, "step": 2, "ticks": [0, 2, 4, 6, 8, 10] } },
+    { "name": "flat series", "lower": 10, "upper": 10, "maxTicks": 5,
+      "expected": { "lower": 10, "upper": 11, "step": 0.25, "ticks": [10, 10.25, 10.5, 10.75, 11] } }
+  ]
+}

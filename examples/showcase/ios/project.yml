@@ -1,0 +1,55 @@
+# XcodeGen spec of the showcase host. The committed Showcase.xcodeproj is generated from it: `xcodegen generate`
+# in this directory. Edit this file, not the project, so the two never drift.
+name: Showcase
+options:
+  bundleIdPrefix: com.gamitolab.nuib
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+packages:
+  # The Swift package `nuib package` writes from surfaces/ (brownfield.name: ShowcaseUI).
+  ShowcaseUI:
+    path: ../surfaces/.nuib/out/ios/ShowcaseUI
+  # The measurement maths, tested on the Mac with `swift test` (no simulator).
+  ShowcaseInstruments:
+    path: Instruments
+targets:
+  Showcase:
+    type: application
+    platform: iOS
+    sources:
+      - path: Showcase
+      # The data set and the trail photos, once for both sides: React loads the photos by resource name from this
+      # app's main bundle, and the native screens read the same files.
+      - path: ../shared/trails.json
+        buildPhase: resources
+      - path: ../shared/images
+        type: group
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gamitolab.nuib.showcase
+        INFOPLIST_FILE: Showcase/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Showcase
+        # Landscape is a layout of Compare and of the charts' video layout.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - package: ShowcaseUI
+      - package: ShowcaseInstruments
+schemes:
+  Showcase:
+    build:
+      targets:
+        Showcase: all
+    run:
+      config: Debug
+    archive:
+      config: Release

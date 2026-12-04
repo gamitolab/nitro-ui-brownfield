@@ -1,0 +1,14 @@
+{
+  "trails": [
+    { "id": 1, "name": "Ridge of the Three Tarns", "region": "Northern Fells", "distanceKm": 14.2, "ascentM": 860, "difficulty": "Hard", "image": "trail_01" },
+    { "id": 2, "name": "Saltmarsh Loop", "region": "East Coast", "distanceKm": 6.5, "ascentM": 20, "difficulty": "Easy", "image": "trail_02" },
+    { "id": 3, "name": "Old Quarry Path", "region": "Limestone Dales", "distanceKm": 9.8, "ascentM": 310, "difficulty": "Moderate", "image": "trail_03" },
+    { "id": 4, "name": "Heron Weir Circuit", "region": "River Valley", "distanceKm": 4.1, "ascentM": 45, "difficulty": "Easy", "image": "trail_04" },
+    { "id": 5, "name": "Black Scar Traverse", "region": "Northern Fells", "distanceKm": 18.6, "ascentM": 1240, "difficulty": "Hard", "image": "trail_05" },
+    { "id": 6, "name": "Beechwood Hollow", "region": "Chalk Downs", "distanceKm": 7.3, "ascentM": 180, "difficulty": "Easy", "image": "trail_06" },
+    { "id": 7, "name": "Lantern Pike", "region": "Peat Moors", "distanceKm": 11.0, "ascentM": 540, "difficulty": "Moderate", "image": "trail_07" },
+    { "id": 8, "name": "Drovers' Road", "region": "Border Hills", "distanceKm": 22.4, "ascentM": 690, "difficulty": "Hard", "image": "trail_08" },
+    { "id": 9, "name": "Tide Mill Walk", "region": "East Coast", "distanceKm": 5.2, "ascentM": 15, "difficulty": "Easy", "image": "trail_09" },
+    { "id": 10, "name": "Wolf Crag Scramble", "region": "Northern Fells", "distanceKm": 8.9, "ascentM": 720, "difficulty": "Hard", "image": "trail_10" }
+  ]
+}

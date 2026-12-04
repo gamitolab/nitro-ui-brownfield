@@ -1,0 +1,19 @@
+{
+  "base": { "buildConfiguration": "release", "bundleSource": "embedded", "isSimulator": false,
+    "lowPowerMode": false, "thermalState": "nominal" },
+  "cases": [
+    { "name": "release on a device, cool", "change": {}, "reasons": [] },
+    { "name": "debug build", "change": { "buildConfiguration": "debug" }, "reasons": ["debugBuild"] },
+    { "name": "simulator or emulator", "change": { "isSimulator": true }, "reasons": ["simulator"] },
+    { "name": "dev server", "change": { "bundleSource": "devServer" }, "reasons": ["devServer"] },
+    { "name": "low power mode", "change": { "lowPowerMode": true }, "reasons": ["lowPowerMode"] },
+    { "name": "thermal fair is still representative", "change": { "thermalState": "fair" }, "reasons": [] },
+    { "name": "thermal serious", "change": { "thermalState": "serious" }, "reasons": ["thermalState"] },
+    { "name": "thermal critical", "change": { "thermalState": "critical" }, "reasons": ["thermalState"] },
+    { "name": "thermal unknown counts as above fair", "change": { "thermalState": "unknown" }, "reasons": ["thermalState"] },
+    { "name": "every cause at once, in a fixed order",
+      "change": { "buildConfiguration": "debug", "bundleSource": "devServer", "isSimulator": true,
+        "lowPowerMode": true, "thermalState": "critical" },
+      "reasons": ["debugBuild", "simulator", "devServer", "lowPowerMode", "thermalState"] }
+  ]
+}

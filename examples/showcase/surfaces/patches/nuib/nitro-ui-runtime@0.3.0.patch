@@ -1,0 +1,165 @@
+diff --git a/android/src/debug/java/com/margelo/nitroui/runtime/DevServerStart.kt b/android/src/debug/java/com/margelo/nitroui/runtime/DevServerStart.kt
+index 94d5e43c6548c14f9629a67bc4674c7ece1cae9d..f435621d9d54b1543f3e6db651059ec573a34d63 100644
+--- a/android/src/debug/java/com/margelo/nitroui/runtime/DevServerStart.kt
++++ b/android/src/debug/java/com/margelo/nitroui/runtime/DevServerStart.kt
+@@ -82,7 +82,7 @@ internal object DevServerStart {
+       return
+     }
+     DevSession.markAppLoaded()
+-    val window = HybridApplication.createWindow()
++    val window = HybridApplication.createWindow(activity.host)
+     activity.session.window = window
+     window.makeKeyAndVisible()
+     DevSession.save(load)
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+index 076b0a4412f9eb8220cd201e48ad6e52593ac52e..b4a9932f32038015f712bbdae2f40ba9190e7310 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+@@ -8,6 +8,7 @@ import com.facebook.soloader.nativeloader.SystemDelegate
+ import com.margelo.nitro.core.HybridLinking
+ import com.margelo.nitro.core.RuntimeResources
+ import com.margelo.nitro.networking.HybridNetworking
++import com.margelo.nitro.renderer.NitroHost
+ import kotlin.concurrent.thread
+ 
+ /** A Hermes runtime confined to Android's main Looper. Close it when its session ends. */
+@@ -18,6 +19,7 @@ class JSRuntime(context: Context) : AutoCloseable {
+     checkMainThread()
+     HybridNetworking.initialize(context)
+     HybridLinking.initialize(context)
++    NitroHost.initialize(context)
+     mHybridData = initHybrid()
+     RuntimeResources.setActive(true)
+   }
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..32e73a55b2af6747e227ab1e71496168e84a468f 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+@@ -11,12 +11,14 @@ import androidx.fragment.app.FragmentContainerView
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleEventObserver
+ import androidx.lifecycle.ViewModelProvider
+-import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitro.renderer.HybridApplication
++import com.margelo.nitro.renderer.NitroHost
+ 
+ /** Hosts a JS application whose runtime survives Activity recreation. */
+ open class NitroActivity : AppCompatActivity() {
+   internal lateinit var session: NitroSession
++  internal val host: NitroHost
++    get() = checkNotNull(session.host)
+   protected open val bundleAsset = "main.js"
+   private val reloadOnStart = LifecycleEventObserver { _, event ->
+     if (event == Lifecycle.Event.ON_START) reload()
+@@ -32,6 +34,7 @@ open class NitroActivity : AppCompatActivity() {
+     // Library loads are serialized, so this starts after the initializers have loaded theirs.
+     RuntimeLibrary.preload()
+     session = ViewModelProvider(this)[NitroSession::class.java]
++    if (session.host == null) session.host = NitroHost(this)
+     // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
+     splashScreen.setKeepOnScreenCondition {
+       val window = session.window
+@@ -42,7 +45,8 @@ open class NitroActivity : AppCompatActivity() {
+     container.id = View.generateViewId()
+     setContentView(container)
+     container.doOnLayout {
+-      AndroidHost.attach(this, ::reload)
++      HybridApplication.reloadHandler = ::reload
++      host.attach(this, container)
+       val window = session.window
+       if (window == null) start()
+       else {
+@@ -65,7 +69,7 @@ open class NitroActivity : AppCompatActivity() {
+     val runtime = JSRuntime(this)
+     session.runtime = runtime
+     runtime.evaluateFile(source.absolutePath)
+-    val window = HybridApplication.createWindow()
++    val window = HybridApplication.createWindow(host)
+     session.window = window
+     window.makeKeyAndVisible()
+   }
+@@ -90,7 +94,8 @@ open class NitroActivity : AppCompatActivity() {
+   override fun onDestroy() {
+     session.runtime?.setActive(false)
+     super.onDestroy()
+-    AndroidHost.detach(this, isChangingConfigurations)
++    host.detach(this)
++    if (HybridApplication.reloadHandler == ::reload) HybridApplication.reloadHandler = null
+   }
+ 
+   override fun onTrimMemory(level: Int) {
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..d363deb0b0c33073730ed3574563e7bd194543f7 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+@@ -1,16 +1,21 @@
+ package com.margelo.nitroui.runtime
+ 
+ import androidx.lifecycle.ViewModel
+-import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.HybridApplication
+ import com.margelo.nitro.renderer.HybridWindow
++import com.margelo.nitro.renderer.NitroHost
+ 
+ internal class NitroSession : ViewModel() {
++  /** The host of this session's window. It outlives Activity recreation like the session. */
++  var host: NitroHost? = null
+   var runtime: JSRuntime? = null
+   var window: HybridWindow? = null
+ 
+   fun close() {
+     runtime?.setActive(false)
+-    AndroidHost.clearSession()
++    HybridApplication.clearRoot()
++    host?.clearAttachments()
++    NitroHost.clearAnyHostAttachments()
+     runtime?.close()
+     runtime = null
+     window = null
+diff --git a/android/src/test/java/com/margelo/nitro/navigation/PredictiveBackTest.kt b/android/src/test/java/com/margelo/nitro/navigation/PredictiveBackTest.kt
+index ead5d1fa14167181746b34bf7200be343400ae4a..9d84c35c8e69b26ef69fb6fe549d114cde7d31f7 100644
+--- a/android/src/test/java/com/margelo/nitro/navigation/PredictiveBackTest.kt
++++ b/android/src/test/java/com/margelo/nitro/navigation/PredictiveBackTest.kt
+@@ -10,10 +10,11 @@ import androidx.fragment.app.FragmentActivity
+ import androidx.fragment.app.FragmentContainerView
+ import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.core.RuntimeResources
+-import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitro.renderer.Frame
++import com.margelo.nitro.renderer.HybridApplication
+ import com.margelo.nitro.renderer.HybridViewController
+ import com.margelo.nitro.renderer.LayoutNode
++import com.margelo.nitro.renderer.NitroHost
+ import java.time.Duration
+ import org.junit.After
+ import org.junit.Assert.assertEquals
+@@ -43,6 +44,7 @@ class PredictiveBackTest {
+   private val frameTime = Duration.ofMillis(16)
+   private val frames = mutableListOf<AndroidBackTransitionInput>()
+   private var poppedScreens = 0.0
++  private lateinit var nitroHost: NitroHost
+   private lateinit var stack: HybridNavigationStack
+   private lateinit var root: HybridNavigationScreen
+   private lateinit var incoming: HybridNavigationScreen
+@@ -56,7 +58,9 @@ class PredictiveBackTest {
+     val host = FragmentContainerView(activity)
+     host.id = View.generateViewId()
+     activity.setContentView(host)
+-    AndroidHost.attach(activity) {}
++    nitroHost = NitroHost(activity)
++    HybridApplication.reloadHandler = {}
++    nitroHost.attach(activity, host)
+     RuntimeResources.setActive(true)
+ 
+     val parent = HybridViewController()
+@@ -89,7 +93,9 @@ class PredictiveBackTest {
+     controller.pause()
+     controller.stop()
+     controller.destroy()
+-    AndroidHost.detach(activity, preserve = false)
++    nitroHost.detach(activity)
++    HybridApplication.reloadHandler = null
++    HybridApplication.clearRoot()
+     RuntimeResources.close()
+   }
+ 

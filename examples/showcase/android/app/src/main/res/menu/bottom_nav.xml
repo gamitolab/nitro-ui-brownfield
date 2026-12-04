@@ -1,0 +1,7 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:id="@+id/nav_home" android:icon="@drawable/ic_home" android:title="Home" />
+  <item android:id="@+id/nav_compare" android:icon="@drawable/ic_compare" android:title="Compare" />
+  <item android:id="@+id/nav_charts" android:icon="@drawable/ic_charts" android:title="Charts" />
+  <item android:id="@+id/nav_surfaces" android:icon="@drawable/ic_surfaces" android:title="Surfaces" />
+  <item android:id="@+id/nav_interplay" android:icon="@drawable/ic_interplay" android:title="Interplay" />
+</menu>
