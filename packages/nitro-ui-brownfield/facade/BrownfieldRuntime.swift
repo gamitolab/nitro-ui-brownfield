@@ -1,5 +1,6 @@
 public import Foundation
 internal import QuartzCore
+internal import UIKit
 
 /// Receives the runtime's state changes and boot reports, synchronously and in order, on the main thread.
 ///
@@ -25,7 +26,7 @@ enum RuntimeReadiness {
 /// Owns the one JavaScript runtime of the process and boots it in stages.
 /// The runtime itself lives in the engine (the library's unpublished core); this type decides when each stage runs.
 @MainActor public final class BrownfieldRuntime {
-  public static let shared = BrownfieldRuntime()
+  public static let shared = BrownfieldRuntime(engine: nil, notificationCenter: .default)
 
   /// Error message the bundler's generated app chunk throws when the static framework does not match.
   static let fingerprintMessage = "Rebuild the app and its bytecode with the same native framework."
@@ -44,7 +45,7 @@ enum RuntimeReadiness {
   private var policy: BootPolicy = .lazy
   /// The engine, obtained once through `nuib_make_engine` the first time a runtime or a surface needs it.
   private(set) lazy var engine: any Engine = {
-    let engine = EngineEntry.engine
+    let engine = providedEngine ?? EngineEntry.engine
     engine.reports = reports
     return engine
   }()
@@ -55,7 +56,24 @@ enum RuntimeReadiness {
   /// Surfaces in `mounting` that wait for a boot: opened before `configure`, or while the runtime was booting.
   private var waiting: [String: WeakSurface] = [:]
 
-  private init() {}
+  /// Nil for the process's runtime, which gets the engine from the core; the unit tests pass their own.
+  private let providedEngine: (any Engine)?
+  private var memoryWarningObserver: (any NSObjectProtocol)?
+
+  /// `shared` is the only instance an app has. The unit tests make their own, with an engine and a notification
+  /// center of theirs.
+  init(engine: (any Engine)?, notificationCenter: NotificationCenter) {
+    providedEngine = engine
+    // Closed surfaces are garbage the JavaScript engine has not collected yet: when the system warns about memory,
+    // ask for that collection, so a host gets the memory back without wiring anything. UIKit posts the warning on
+    // the main thread.
+    memoryWarningObserver = notificationCenter.addObserver(
+      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
+    ) { [weak self] _ in
+      guard Thread.isMainThread else { return }
+      MainActor.assumeIsolated { self?.systemDidWarnAboutMemory() }
+    }
+  }
 
   /// Sets where the app's JavaScript comes from and when the runtime boots.
   /// Hosts may open before this call (for example while the app downloads its scripts): they wait in `mounting`,
@@ -130,8 +148,16 @@ enum RuntimeReadiness {
     Commands.enqueue { [self] in restartNow() }
   }
 
-  /// Asks the JavaScript runtime for a full garbage collection, on the main thread.
+  /// Asks the JavaScript runtime for a full garbage collection, on the main thread. The library calls it itself
+  /// when the system posts a memory warning; call it to collect at a moment of your own.
   public func handleMemoryPressure() {
+    engine.handleMemoryPressure()
+  }
+
+  /// A memory warning collects only when a booted runtime exists: before the first boot, during one and after a
+  /// failed one there is nothing to collect, and the engine is not even looked up.
+  private func systemDidWarnAboutMemory() {
+    guard state == .ready else { return }
     engine.handleMemoryPressure()
   }
 

@@ -15,7 +15,10 @@ class ShowcaseApplication : Application() {
     DevLoopStore.install()
   }
 
-  /** Closed surfaces stay in memory until the JavaScript engine collects: ask it to when the system runs low. */
+  /**
+   * Closed surfaces stay in memory until the JavaScript engine collects: ask it to when the system runs low. The
+   * library does this itself after 0.1.1. This app builds on the published 0.1.1, so it still forwards the call.
+   */
   override fun onTrimMemory(level: Int) {
     super.onTrimMemory(level)
     if (level >= TRIM_MEMORY_RUNNING_LOW) BrownfieldRuntime.handleMemoryPressure()

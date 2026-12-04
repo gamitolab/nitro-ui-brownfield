@@ -24,8 +24,4 @@ final class ViewerAppDelegate: NSObject, UIApplicationDelegate {
     Artifact.start(policy: .eager)
     return true
   }
-
-  func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
-    BrownfieldRuntime.shared.handleMemoryPressure()
-  }
 }

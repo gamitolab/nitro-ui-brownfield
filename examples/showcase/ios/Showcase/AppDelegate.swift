@@ -24,6 +24,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
   }
 
+  /// The library does this itself after 0.1.1. This app builds on the published 0.1.1, so it still forwards the call.
   func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
     BrownfieldRuntime.shared.handleMemoryPressure()
   }

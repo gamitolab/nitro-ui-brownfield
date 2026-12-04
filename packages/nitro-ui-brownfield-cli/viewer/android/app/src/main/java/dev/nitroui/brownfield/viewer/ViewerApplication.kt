@@ -19,9 +19,4 @@ class ViewerApplication : Application() {
     // Eager: the runtime boots at launch, so the four boot stages are measured before the first surface opens.
     Artifact.start(this, BootPolicy.EAGER)
   }
-
-  override fun onTrimMemory(level: Int) {
-    super.onTrimMemory(level)
-    if (level >= TRIM_MEMORY_RUNNING_LOW) BrownfieldRuntime.handleMemoryPressure()
-  }
 }

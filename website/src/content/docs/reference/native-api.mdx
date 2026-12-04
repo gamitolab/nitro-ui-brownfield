@@ -248,7 +248,7 @@ object BrownfieldRuntime {
 | `defaultSurfaceListener` | Kotlin. The listener used by a host that has none of its own, for example a host the system restored before your code ran. See [the lookup order](/reference/native-types/#delegates-and-listeners). |
 | `restart()` | Destroys the runtime and boots again with the same configuration. Hosts that were mounting or live go back to `described`, then `mounting`, and mount again from their descriptors. React state inside them is lost. Does nothing before the first `configure`. |
 | `restartOnNextTurn()` | Swift only. The same restart, always on the next main run-loop turn and never inside the current call. |
-| `handleMemoryPressure()` | Asks the JavaScript engine to collect garbage. Call it from your memory warning handler (`applicationDidReceiveMemoryWarning`, `onTrimMemory`): the library does not listen for memory warnings itself. See [memory after `close()`](#memory-after-close). |
+| `handleMemoryPressure()` | Asks the JavaScript engine to collect garbage. In versions after 0.1.1 the library calls it itself when the system warns about memory, so you do not forward the warning; on 0.1.1, call it from your memory warning handler. Call it when you want a collection sooner. See [memory after `close()`](#memory-after-close). |
 
 ## BootPolicy
 
@@ -447,9 +447,20 @@ footprint rose from 26 MB to 63 MB over the first 700 cycles, fell back when the
 The runtime itself stays between surfaces: the JavaScript engine, your bundle and the modules it loaded. Closing
 every surface does not destroy it.
 
-To get the memory back sooner, call `BrownfieldRuntime.handleMemoryPressure()`. Call it from your memory warning
-handler, and you can also call it after closing a large surface. To measure what a surface leaves behind, call it
-before you read the process memory; a reading taken without it counts garbage that is waiting for a collection.
+In versions after 0.1.1, the library also asks the engine to collect when the system warns about memory, while a
+runtime exists. You do not forward the warning yourself. On 0.1.1 the library does not listen: call
+`handleMemoryPressure()` from your memory warning handler (`applicationDidReceiveMemoryWarning`, `onTrimMemory`).
+
+| Platform | What the library listens to |
+| --- | --- |
+| iOS | `UIApplication.didReceiveMemoryWarningNotification`. |
+| Android | `onTrimMemory` at `TRIM_MEMORY_RUNNING_LOW` or above, and `onLowMemory`, on the `Application` you passed to `configure`. `TRIM_MEMORY_UI_HIDDEN` is above that level, so the library also collects each time your app's interface goes out of sight, whatever memory is free. From Android 14 that and `TRIM_MEMORY_BACKGROUND` are the only levels the system delivers. |
+
+Nothing is collected after each `close()`. While your app is on screen, nothing is collected unless the system reports pressure.
+
+To get the memory back sooner, call `BrownfieldRuntime.handleMemoryPressure()`, for example after closing a large
+surface. To measure what a surface leaves behind, call it before you read the process memory; a reading taken without
+it counts garbage that is waiting for a collection.
 
 ## Threading
 

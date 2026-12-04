@@ -58,7 +58,7 @@ let unitTestTargets: [Target] =
     .testTarget(
       name: "\(name)Tests",
       dependencies: [
-        .target(name: name), .target(name: "\(name)SwiftBridge"),
+        .target(name: name), .target(name: facade), .target(name: "\(name)SwiftBridge"),
         .product(name: "NitroLayoutProvider", package: "layout-provider"),
       ],
       path: "ios/Tests",

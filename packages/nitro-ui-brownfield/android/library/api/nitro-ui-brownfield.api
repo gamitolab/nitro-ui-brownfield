@@ -282,6 +282,12 @@ public final class nitroui.brownfield.Development$Companion {
   public static final java.lang.String IMPLEMENTATION;
   public final nitroui.brownfield.Development find();
 }
+public final class nitroui.brownfield.MemoryPressureCallbacks implements android.content.ComponentCallbacks2 {
+  public nitroui.brownfield.MemoryPressureCallbacks(kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public void onTrimMemory(int);
+  public void onLowMemory();
+  public void onConfigurationChanged(android.content.res.Configuration);
+}
 public final class nitroui.brownfield.RestoredRendererFragment extends androidx.fragment.app.Fragment {
   public nitroui.brownfield.RestoredRendererFragment();
 }
