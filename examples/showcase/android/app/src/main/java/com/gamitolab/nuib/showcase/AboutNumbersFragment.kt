@@ -159,9 +159,11 @@ class AboutNumbersFragment : Fragment(), TitledScreen {
       Sheet(
         "cycles", "Mount and unmount, 20 times",
         "Give a GC hint and sample memory once before cycle 1 (the baseline). Then, each cycle: create a TrailCard host, " +
-          "wait for live, wait 500 ms, close and remove it, wait 500 ms, give a GC hint, then sample memory. The runtime " +
-          "stays alive by design.",
-        "totalPss after each cycle, after a GC hint; hosts still live and host objects still reachable (weak references)",
+          "wait for live, wait 500 ms, close and remove it, ask the JavaScript engine to collect, wait 500 ms, give a " +
+          "GC hint, then sample memory. Without the request, closed surfaces wait in memory until the engine collects " +
+          "on its own. The runtime stays alive by design.",
+        "totalPss after each cycle, after a JavaScript collection and a GC hint; hosts still live and host objects " +
+          "still reachable (weak references)",
         "KB per cycle, least-squares slope over cycles 5 to 20",
         "20 cycles, one sample per cycle. A run is dropped when a host does not reach live within 10 s.",
       ),

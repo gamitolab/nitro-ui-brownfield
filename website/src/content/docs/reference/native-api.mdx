@@ -248,7 +248,7 @@ object BrownfieldRuntime {
 | `defaultSurfaceListener` | Kotlin. The listener used by a host that has none of its own, for example a host the system restored before your code ran. See [the lookup order](/reference/native-types/#delegates-and-listeners). |
 | `restart()` | Destroys the runtime and boots again with the same configuration. Hosts that were mounting or live go back to `described`, then `mounting`, and mount again from their descriptors. React state inside them is lost. Does nothing before the first `configure`. |
 | `restartOnNextTurn()` | Swift only. The same restart, always on the next main run-loop turn and never inside the current call. |
-| `handleMemoryPressure()` | Asks the JavaScript engine to collect garbage. Call it from your memory warning handler if you want to. |
+| `handleMemoryPressure()` | Asks the JavaScript engine to collect garbage. Call it from your memory warning handler (`applicationDidReceiveMemoryWarning`, `onTrimMemory`): the library does not listen for memory warnings itself. See [memory after `close()`](#memory-after-close). |
 
 ## BootPolicy
 
@@ -430,7 +430,26 @@ var listener: SurfaceHostListener?
 | `fallbackViewFactory` | Kotlin. Builds the view shown while the surface is `failed`, from a `Context` and the [`SurfaceFailure`](/reference/native-types/#surfacefailure-and-surfacefailurereason). | `null` leaves the container empty. Not restored when the system re-creates a host; set it again. |
 | `updateProps(props)` | Replaces the props of the surface. A live surface renders again with them and stays `live`. Pass the result of the generated `props(...)`. | Validated at once: invalid props throw `SurfaceDescriptorError` (Swift) or `IllegalArgumentException` (Kotlin) and nothing changes. A failed surface keeps valid props for its next `retry()`. A closed surface ignores the call. |
 | `retry()` | Mounts the same descriptor again: same id, latest props. Moves `failed` to `mounting`. | Does nothing unless the surface is `failed`. After a boot cause, the failed runtime is discarded and a new one boots. After a duplicate id, it succeeds once the other host has closed. |
-| `close()` | Unmounts the surface and moves it to `closed`. | Safe to call more than once. Final: a closed host never opens again. |
+| `close()` | Unmounts the surface and moves it to `closed`. | Safe to call more than once. Final: a closed host never opens again. Its memory comes back later: see [memory after `close()`](#memory-after-close). |
+
+### Memory after `close()`
+
+`close()` unmounts the React tree and takes the surface's views out of your view hierarchy. It does not free their
+memory at that moment. The JavaScript objects of the closed tree are garbage, and the native views they wrap live until
+the JavaScript engine collects those objects. The engine collects when its own heap has grown enough, not after each
+close.
+
+So the memory of a process that opens and closes surfaces goes up for a while, then drops when the engine collects, and
+stays in a band after that. In a test that mounted and closed one small surface 2,200 times on an iOS simulator, the
+footprint rose from 26 MB to 63 MB over the first 700 cycles, fell back when the engine collected, and stayed between
+36 and 40 MB from cycle 1,200 on. These figures come from a simulator: the shape is what to expect, not the numbers.
+
+The runtime itself stays between surfaces: the JavaScript engine, your bundle and the modules it loaded. Closing
+every surface does not destroy it.
+
+To get the memory back sooner, call `BrownfieldRuntime.handleMemoryPressure()`. Call it from your memory warning
+handler, and you can also call it after closing a large surface. To measure what a surface leaves behind, call it
+before you read the process memory; a reading taken without it counts garbage that is waiting for a collection.
 
 ## Threading
 

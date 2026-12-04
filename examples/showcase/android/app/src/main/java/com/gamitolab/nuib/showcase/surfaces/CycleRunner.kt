@@ -13,14 +13,20 @@ import com.gamitolab.showcaseui.TrailCard
 import java.lang.ref.WeakReference
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import nitroui.brownfield.BrownfieldRuntime
 import nitroui.brownfield.SurfaceState
 
 /**
  * Mount and unmount cycles. Before cycle 1 it samples the baseline footprint (after a GC
- * hint). One cycle: create a `TrailCard` host in the tray, wait for `live`, wait 500 ms, `close()` and remove it, wait
- * 500 ms, give the garbage collector a hint, sample the process memory (`totalPss`, off the main thread). After each
- * cycle it also records the hosts still `live` (must be 0) and the host objects still reachable (weak references that
- * are not cleared, after the GC hint).
+ * hint). One cycle: create a `TrailCard` host in the tray, wait for `live`, wait 500 ms, `close()` and remove it, ask
+ * the JavaScript engine to collect, wait 500 ms, give the garbage collector a hint, sample the process memory
+ * (`totalPss`, off the main thread). After each cycle it also records the hosts still `live` (must be 0) and the host
+ * objects still reachable (weak references that are not cleared, after the GC hint).
+ *
+ * The JavaScript collection is what makes the sample mean "memory the cycle left behind". A closed surface's React
+ * tree and its native views are garbage, but they stay in memory until the JavaScript engine collects them, and the
+ * engine collects by its own heap thresholds, not after each close. Without the request the chart draws that garbage
+ * piling up (issue #18).
  *
  * The run in progress and the finished run go to [CycleStore], which the lifecycle inspector and the memory chart
  * both read; only one run happens at a time in the process.
@@ -100,6 +106,8 @@ class CycleRunner(private val tray: FrameLayout) {
       later(500, run) {
         ref.get()?.let { it.close(); tray.removeView(it) }
         SurfaceRegistry.sweep()
+        // The collection runs on the JavaScript queue, after the unmount `close()` asked for.
+        BrownfieldRuntime.handleMemoryPressure()
         CycleStore.progress = CycleStore.Progress(index, total, CycleStore.Phase.CLOSED)
         later(500, run) {
           Runtime.getRuntime().gc()

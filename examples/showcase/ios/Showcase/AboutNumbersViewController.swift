@@ -41,9 +41,11 @@ final class AboutNumbersViewController: StackScreen {
         + "kept with their conditions. Warm: one sample each time a surface opens on a ready runtime."),
     Sheet(
       key: "cycles", tab: "cycles", title: "Mount and unmount, 20 times",
-      what: "Create a surface, wait for live, wait 500 ms, close it, wait 500 ms, then sample memory. The runtime "
-        + "stays alive by design.",
-      source: "phys_footprint after each cycle, with the hosts still live and the host objects still reachable",
+      what: "Create a surface, wait for live, wait 500 ms, close it, ask the JavaScript engine to collect, wait "
+        + "500 ms, then sample memory. Without the request, closed surfaces wait in memory until the engine collects "
+        + "on its own. The runtime stays alive by design.",
+      source: "phys_footprint after each cycle and a JavaScript collection, with the hosts still live and the host "
+        + "objects still reachable",
       unit: "KB per cycle, least-squares slope over cycles 5 to 20",
       sampling: "20 cycles, one sample per cycle."),
   ]
