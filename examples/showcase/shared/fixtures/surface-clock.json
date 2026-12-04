@@ -1,0 +1,64 @@
+{
+  "samples": [
+    { "name": "cold: the surface booted the runtime",
+      "t0Ns": 1000000000, "t1Ns": 1820000000, "t2Ns": 1836500000,
+      "boot": [
+        { "stage": "createHermes", "outcome": "ran", "ms": 120.5 },
+        { "stage": "prepareBytecode", "outcome": "ran", "ms": 40.0 },
+        { "stage": "evaluate", "outcome": "ran", "ms": 300.25 }
+      ],
+      "mount": { "stage": "mount", "outcome": "ran", "ms": 210.0 },
+      "expected": { "kind": "cold", "total": "836.5", "waitForFrame": "16.5", "unattributed": "149.3",
+        "stages": ["createHermes", "prepareBytecode", "evaluate", "mount"] } },
+    { "name": "cold on Android: prepareBytecode is merged into evaluate",
+      "t0Ns": 2000000000, "t1Ns": 2600000000, "t2Ns": 2610000000,
+      "boot": [
+        { "stage": "createHermes", "outcome": "ran", "ms": 100.0 },
+        { "stage": "prepareBytecode", "outcome": "mergedInto", "into": "evaluate" },
+        { "stage": "evaluate", "outcome": "ran", "ms": 250.0 }
+      ],
+      "mount": { "stage": "mount", "outcome": "ran", "ms": 150.0 },
+      "expected": { "kind": "cold", "total": "610.0", "waitForFrame": "10.0", "unattributed": "100.0",
+        "stages": ["createHermes", "evaluate", "mount"] } },
+    { "name": "warm: the runtime was ready",
+      "t0Ns": 5000000000, "t1Ns": 5040000000, "t2Ns": 5048400000,
+      "boot": [
+        { "stage": "createHermes", "outcome": "alreadyDone" },
+        { "stage": "prepareBytecode", "outcome": "alreadyDone" },
+        { "stage": "evaluate", "outcome": "alreadyDone" }
+      ],
+      "mount": { "stage": "mount", "outcome": "ran", "ms": 35.5 },
+      "expected": { "kind": "warm", "total": "48.4", "waitForFrame": "8.4", "unattributed": "4.5",
+        "stages": ["mount"] } },
+    { "name": "a mount that did not run gives no sample",
+      "t0Ns": 1000000000, "t1Ns": 1100000000, "t2Ns": 1116000000,
+      "boot": [
+        { "stage": "createHermes", "outcome": "alreadyDone" },
+        { "stage": "prepareBytecode", "outcome": "alreadyDone" },
+        { "stage": "evaluate", "outcome": "alreadyDone" }
+      ],
+      "mount": { "stage": "mount", "outcome": "failed", "ms": 12.0 },
+      "expected": null },
+    { "name": "marks out of order give no sample",
+      "t0Ns": 1000000000, "t1Ns": 900000000, "t2Ns": 1116000000,
+      "boot": [],
+      "mount": { "stage": "mount", "outcome": "ran", "ms": 12.0 },
+      "expected": null }
+  ],
+  "medians": [
+    { "values": [836.5, 610.0, 48.4], "text": "610.0" },
+    { "values": [10, 20, 30, 40], "text": "25.0" },
+    { "values": [], "text": null }
+  ],
+  "coldLog": {
+    "capacity": 10,
+    "name": "keeps the last 10 samples of one build; a new build starts over",
+    "appends": [
+      ["build-a", 1], ["build-a", 2], ["build-a", 3], ["build-a", 4], ["build-a", 5], ["build-a", 6],
+      ["build-a", 7], ["build-a", 8], ["build-a", 9], ["build-a", 10], ["build-a", 11], ["build-a", 12]
+    ],
+    "afterAppends": { "buildKey": "build-a", "totals": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
+    "thenAppend": ["build-b", 13],
+    "afterNewBuild": { "buildKey": "build-b", "totals": [13] }
+  }
+}

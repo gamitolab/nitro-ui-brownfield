@@ -1,0 +1,19 @@
+<resources>
+  <!-- DayNight: the night colours in values-night switch with the system appearance. -->
+  <style name="ShowcaseTheme" parent="Theme.Material3.DayNight.NoActionBar">
+    <item name="colorPrimary">@color/nuib_host</item>
+    <item name="colorOnPrimary">@color/nuib_on</item>
+    <item name="colorPrimaryContainer">@color/nuib_host_fill</item>
+    <item name="colorOnPrimaryContainer">@color/nuib_host_deep</item>
+    <item name="colorSecondaryContainer">@color/nuib_host_fill</item>
+    <item name="colorOnSecondaryContainer">@color/nuib_host_deep</item>
+    <item name="colorSurface">@color/nuib_paper</item>
+    <item name="colorOnSurface">@color/nuib_ink</item>
+    <item name="colorOnSurfaceVariant">@color/nuib_muted</item>
+    <item name="colorOutline">@color/nuib_line</item>
+    <item name="colorOutlineVariant">@color/nuib_hairline</item>
+    <item name="colorError">@color/nuib_risk</item>
+    <item name="android:colorBackground">@color/nuib_page</item>
+    <item name="android:windowBackground">@color/nuib_page</item>
+  </style>
+</resources>

@@ -1,0 +1,194 @@
+{
+  "about": "Android only. The frame rule with a period per frame and lateness charged to the late frame (FrameDeadline). Per frame: VSYNC_TIMESTAMP (vsyncMs), INTENDED_VSYNC_TIMESTAMP (intendedVsyncMs), TOTAL_DURATION (totalsMs), the deadline (DEADLINE from API 31, else the period) and that frame's own refresh period (periodsMs). A frame is late when total > deadline and drops ceil((total - deadline) / its own period) frames. The interval ending at frame k is late when frame k is late; otherwise it is idle (no frame was due) when frame k's intended vsync came more than (1 + dropped of frame k-1) x period(k) + period(k) / 2 after frame k-1's vsync. Late and due intervals are kept; idle ones are left out of the percentiles and break the chart line. With framesDue true (a scripted solo run: a frame is asked for on every refresh), no interval is idle: one ending at a late frame is late, any other is due and kept, however long. framesDue is false when not given.",
+  "cases": [
+    {
+      "name": "the refresh rate changes from 120 Hz to 60 Hz mid-run: 16.7 ms intervals at 60 Hz are frames, not idle gaps",
+      "vsyncMs": [
+        0,
+        8.3,
+        16.6,
+        24.9,
+        41.6,
+        58.3,
+        75,
+        91.7
+      ],
+      "intendedVsyncMs": [
+        0,
+        8.3,
+        16.6,
+        24.9,
+        41.6,
+        58.3,
+        75,
+        91.7
+      ],
+      "totalsMs": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "deadlinesMs": [
+        8.3,
+        8.3,
+        8.3,
+        8.3,
+        16.7,
+        16.7,
+        16.7,
+        16.7
+      ],
+      "periodsMs": [
+        8.3,
+        8.3,
+        8.3,
+        8.3,
+        16.7,
+        16.7,
+        16.7,
+        16.7
+      ],
+      "expected": {
+        "frames": 8,
+        "late": 0,
+        "dropped": 0,
+        "idleGaps": 0,
+        "intervals": 7,
+        "max": "16.7",
+        "chartGaps": 0
+      }
+    },
+    {
+      "name": "a late frame preceded by a long interval: the interval is late, never idle, and the frame alone drops ceil((90 - 16) / 16) = 5",
+      "vsyncMs": [
+        0,
+        16,
+        116,
+        132
+      ],
+      "intendedVsyncMs": [
+        0,
+        16,
+        32,
+        132
+      ],
+      "totalsMs": [
+        4,
+        4,
+        90,
+        4
+      ],
+      "deadlinesMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "periodsMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "expected": {
+        "frames": 4,
+        "late": 1,
+        "dropped": 5,
+        "idleGaps": 0,
+        "intervals": 3,
+        "max": "100.0",
+        "chartGaps": 0
+      }
+    },
+    {
+      "name": "a still screen with a frame due only now and then still reads 0 dropped, and its gaps are idle",
+      "vsyncMs": [
+        0,
+        16,
+        516,
+        1016
+      ],
+      "intendedVsyncMs": [
+        0,
+        16,
+        516,
+        1016
+      ],
+      "totalsMs": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "deadlinesMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "periodsMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "expected": {
+        "frames": 4,
+        "late": 0,
+        "dropped": 0,
+        "idleGaps": 2,
+        "intervals": 1,
+        "max": "16.0",
+        "chartGaps": 2
+      }
+    },
+    {
+      "name": "a scripted scroll (framesDue): the main thread missed vsyncs and the frame was rescheduled; the 100 ms interval is kept, never idle, and drops nothing since the frame is on time",
+      "framesDue": true,
+      "vsyncMs": [
+        0,
+        16,
+        116,
+        132
+      ],
+      "intendedVsyncMs": [
+        0,
+        16,
+        100,
+        132
+      ],
+      "totalsMs": [
+        4,
+        4,
+        10,
+        4
+      ],
+      "deadlinesMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "periodsMs": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "expected": {
+        "frames": 4,
+        "late": 0,
+        "dropped": 0,
+        "idleGaps": 0,
+        "intervals": 3,
+        "max": "100.0",
+        "chartGaps": 0
+      }
+    }
+  ]
+}

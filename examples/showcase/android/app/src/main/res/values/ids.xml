@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <item name="main_content" type="id" />
+  <item name="bottom_nav" type="id" />
+  <item name="home_trail_card" type="id" />
+  <item name="stack_content" type="id" />
+  <item name="slot_host" type="id" />
+  <item name="pushed_surface" type="id" />
+  <item name="planner_surface" type="id" />
+</resources>

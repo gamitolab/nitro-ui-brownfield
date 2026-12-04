@@ -1,0 +1,12 @@
+node_modules/
+.nuib/
+.nitro/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+project.xcworkspace/
+.gradle/
+.kotlin/
+local.properties
+.DS_Store

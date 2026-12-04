@@ -1,10 +1,20 @@
 # Nitro UI Brownfield
 
+![Nitro UI Brownfield: React surfaces inside an existing native iOS or Android app](website/public/social-card.png)
+
 Nitro UI Brownfield embeds React surfaces inside an existing native iOS or Android app. The native app keeps every screen and every container; a surface is a React component the app opens by name, as a full screen or as a block inside a native screen.
 
 **Preview, and independent.** This is a preview release, version 0.1.1. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
 
 It supports Nitro UI 0.3.0, exactly. To work, it patches five Nitro UI packages inside your project. Read [What this library patches in Nitro UI, and why](#what-this-library-patches-in-nitro-ui-and-why) before you adopt it.
+
+## Showcase app
+
+[`examples/showcase`](examples/showcase) is a trail guide with native screens on iOS and Android that hosts React
+surfaces: a native list next to a Nitro UI list with live frame and memory readouts, charts of what it measures, and
+a surface embedded, pushed, in a sheet and driven by native controls. It builds on the published npm packages.
+
+<img src="examples/showcase/readme-images/ios-compare.png" width="240" alt="The showcase's Compare screen on iOS: a native list next to a Nitro UI list">
 
 ## What you need
 
@@ -216,6 +226,7 @@ All of these are known and left as they are in this preview. The full entries (w
 | `packages/nitro-ui-brownfield-cli` | The `nuib` command, the Nitro UI 0.3.0 patch set and the viewer apps |
 | `examples/surfaces` | The React project both example apps consume |
 | `examples/ios`, `examples/android` | An existing UIKit app and an existing Views app that consume it |
+| `examples/showcase` | A larger app on the published packages: native and Nitro UI lists side by side, measured |
 | `website` | The documentation site |
 | `scripts` | The local registry rig and the names check |
 

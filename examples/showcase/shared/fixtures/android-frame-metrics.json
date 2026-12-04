@@ -1,0 +1,65 @@
+{
+  "about": "Android only. Per frame from FrameMetrics: VSYNC_TIMESTAMP (vsyncMs), TOTAL_DURATION (totalsMs), DEADLINE (deadlinesMs; 1 / refresh rate below API 31) and the display refresh period (periodsMs). A frame is late when total > deadline and drops ceil((total - deadline) / period) frames. 'skipIdleGaps' is the Compare readout and the timeline: an interval longer than (1 + dropped of the earlier frame) x period + period / 2 is an idle gap and is left out. 'allIntervals' is a scripted solo run: every interval is kept.",
+  "cases": [
+    {
+      "name": "still screen: a few frames far apart, none late, reports 0 dropped",
+      "vsyncMs": [0, 16, 516, 1016, 1516],
+      "totalsMs": [4, 5, 3, 6, 4],
+      "deadlinesMs": [16, 16, 16, 16, 16],
+      "periodsMs": [16, 16, 16, 16, 16],
+      "expected": {
+        "frames": 5, "late": 0, "dropped": 0, "droppedSharePercent": "0.0",
+        "skipIdleGaps": { "intervals": 1, "idleGaps": 3, "p50": "16.0", "p90": "16.0", "p99": "16.0", "max": "16.0" },
+        "allIntervals": { "intervals": 4, "idleGaps": 0, "p50": "500.0", "p90": "500.0", "p99": "500.0", "max": "500.0" }
+      }
+    },
+    {
+      "name": "known late frames at a 10 ms period: 25 ms drops 2, 31 ms drops 3, 10 ms exactly is on time, 10.5 ms drops 1; the last gap is idle",
+      "vsyncMs": [0, 10, 40, 50, 90, 100, 600],
+      "totalsMs": [5, 25, 8, 31, 10, 10.5, 4],
+      "deadlinesMs": [10, 10, 10, 10, 10, 10, 10],
+      "periodsMs": [10, 10, 10, 10, 10, 10, 10],
+      "expected": {
+        "frames": 7, "late": 3, "dropped": 6, "droppedSharePercent": "85.7",
+        "skipIdleGaps": { "intervals": 5, "idleGaps": 1, "p50": "10.0", "p90": "40.0", "p99": "40.0", "max": "40.0" },
+        "allIntervals": { "intervals": 6, "idleGaps": 0, "p50": "10.0", "p90": "500.0", "p99": "500.0", "max": "500.0" }
+      }
+    },
+    {
+      "name": "API 31 and up: DEADLINE shorter than the refresh period; lateness is divided by the period",
+      "vsyncMs": [0, 16, 32, 48],
+      "totalsMs": [10, 13, 30, 12],
+      "deadlinesMs": [12, 12, 12, 12],
+      "periodsMs": [16, 16, 16, 16],
+      "expected": {
+        "frames": 4, "late": 2, "dropped": 3, "droppedSharePercent": "75.0",
+        "skipIdleGaps": { "intervals": 3, "idleGaps": 0, "p50": "16.0", "p90": "16.0", "p99": "16.0", "max": "16.0" },
+        "allIntervals": { "intervals": 3, "idleGaps": 0, "p50": "16.0", "p90": "16.0", "p99": "16.0", "max": "16.0" }
+      }
+    },
+    {
+      "name": "below API 31: the deadline is 1 / refresh rate; a frame of exactly one period is on time",
+      "vsyncMs": [0, 16.7, 33.4, 66.8],
+      "totalsMs": [16.7, 16.8, 40, 5],
+      "deadlinesMs": [16.7, 16.7, 16.7, 16.7],
+      "periodsMs": [16.7, 16.7, 16.7, 16.7],
+      "expected": {
+        "frames": 4, "late": 2, "dropped": 3, "droppedSharePercent": "75.0",
+        "skipIdleGaps": { "intervals": 3, "idleGaps": 0, "p50": "16.7", "p90": "33.4", "p99": "33.4", "max": "33.4" },
+        "allIntervals": { "intervals": 3, "idleGaps": 0, "p50": "16.7", "p90": "33.4", "p99": "33.4", "max": "33.4" }
+      }
+    },
+    {
+      "name": "one late frame has dropped frames but no interval",
+      "vsyncMs": [0],
+      "totalsMs": [30],
+      "deadlinesMs": [16],
+      "periodsMs": [16],
+      "expected": {
+        "frames": 1, "late": 1, "dropped": 1, "droppedSharePercent": "100.0",
+        "skipIdleGaps": { "intervals": 0, "idleGaps": 0, "p50": null, "p90": null, "p99": null, "max": null },
+        "allIntervals": { "intervals": 0, "idleGaps": 0, "p50": null, "p90": null, "p99": null, "max": null }
+      }
+    }
+  ]
+}

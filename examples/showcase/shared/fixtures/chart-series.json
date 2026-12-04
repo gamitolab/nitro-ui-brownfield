@@ -1,0 +1,14 @@
+{
+  "rule": "The frame interval line of one run: one point per interval, x = seconds from the first frame of the run to the frame that ends the interval, y = the interval in ms. No smoothing, no averaging. The run drawn is the middle one of a side: index (count - 1) / 2, rounded down.",
+  "series": [
+    { "name": "three frames", "timestampsMs": [1000, 1016.7, 1050],
+      "expected": [[0.0167, 16.7], [0.05, 33.3]] },
+    { "name": "one frame has no interval", "timestampsMs": [500], "expected": [] }
+  ],
+  "middleRun": [
+    { "count": 3, "index": 1 },
+    { "count": 1, "index": 0 },
+    { "count": 4, "index": 1 },
+    { "count": 0, "index": null }
+  ]
+}

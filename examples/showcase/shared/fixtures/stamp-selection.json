@@ -1,0 +1,9 @@
+{
+  "rule": "A chart draws one set: the items whose Not representative stamp equals the stamp of the last (most recent) item. Order is kept.",
+  "cases": [
+    { "name": "all representative", "representative": [true, true, true], "kept": [0, 1, 2] },
+    { "name": "latest stamped keeps the stamped ones", "representative": [true, false, true, false], "kept": [1, 3] },
+    { "name": "latest representative drops the stamped ones", "representative": [false, true, false, true], "kept": [1, 3] },
+    { "name": "empty", "representative": [], "kept": [] }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "about": "Android only. The frame interval line of one solo run with FrameMetrics frames: the points of chart-series.json, except that an interval which FrameDeadline counts as an idle gap (longer than (1 + dropped of the earlier frame) x period + period / 2) is not drawn: the line breaks there. Times in seconds from the run's first frame, intervals in ms.",
+  "cases": [
+    {
+      "name": "a still second inside the run breaks the line in two",
+      "vsyncMs": [0, 10, 20, 520, 530, 540],
+      "totalsMs": [5, 5, 5, 5, 5, 5],
+      "deadlinesMs": [10, 10, 10, 10, 10, 10],
+      "periodsMs": [10, 10, 10, 10, 10, 10],
+      "expected": { "gaps": 1, "segments": [[[0.01, 10], [0.02, 10]], [[0.53, 10], [0.54, 10]]] }
+    },
+    {
+      "name": "the interval after a late frame that dropped 2 frames is drawn, not a gap",
+      "vsyncMs": [0, 10, 40, 50],
+      "totalsMs": [5, 25, 5, 5],
+      "deadlinesMs": [10, 10, 10, 10],
+      "periodsMs": [10, 10, 10, 10],
+      "expected": { "gaps": 0, "segments": [[[0.01, 10], [0.04, 30], [0.05, 10]]] }
+    },
+    {
+      "name": "a gap first: the line starts at the frame after it",
+      "vsyncMs": [0, 500, 510],
+      "totalsMs": [4, 4, 4],
+      "deadlinesMs": [10, 10, 10],
+      "periodsMs": [10, 10, 10],
+      "expected": { "gaps": 1, "segments": [[[0.51, 10]]] }
+    },
+    {
+      "name": "one frame has no interval",
+      "vsyncMs": [100],
+      "totalsMs": [4],
+      "deadlinesMs": [10],
+      "periodsMs": [10],
+      "expected": { "gaps": 0, "segments": [] }
+    }
+  ]
+}
