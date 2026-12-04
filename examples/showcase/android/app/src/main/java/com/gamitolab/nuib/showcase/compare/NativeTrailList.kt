@@ -134,8 +134,8 @@ class TrailCellView(context: Context, private val full: Boolean = false) : Linea
 }
 
 /**
- * The trail photos decoded once at the tile's size in pixels and shared by every row, as the React `Image` with
- * `decodeSize="view"` decodes to its measured frame and shares one loader per trail.
+ * The trail photos decoded once at the tile's size in pixels and shared by every row, as the Nitro UI list is given
+ * each photo decoded once and shared (see `trailImage` in the surfaces project).
  */
 private object TileImages {
   private val cache = LruCache<String, Bitmap>(16)

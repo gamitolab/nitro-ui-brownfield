@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Image, Text, View } from 'nitro-ui-renderer'
-import { compactSubtitle, subtitle, trailImage, type Trail, type Units } from '../data/trails'
+import { compactSubtitle, subtitle, trailImage, useDecodedTrailImages, type Trail, type Units } from '../data/trails'
 import type { Palette } from '../theme/tokens'
 
 export type CellKind = 'image' | 'text'
@@ -21,6 +21,7 @@ export function TrailCell(props: {
   palette: Palette
   size?: CellSize
 }): ReactElement {
+  useDecodedTrailImages()
   const { trail, palette } = props
   const compact = props.size === 'compact'
   const tile = compact ? 40 : 48

@@ -1,7 +1,7 @@
 import { useCallback, type ReactElement } from 'react'
 import { Image, Text, View } from 'nitro-ui-renderer'
 import { toggleSaved, useSaved } from '../data/savedStore'
-import { formatAscent, formatDistance, trailById, trailImage, type Units } from '../data/trails'
+import { formatAscent, formatDistance, trailById, trailImage, useDecodedTrailImages, type Units } from '../data/trails'
 import { Button } from '../theme/Button'
 import { usePalette, type ColorScheme } from '../theme/tokens'
 
@@ -18,6 +18,7 @@ export interface TrailCardProps {
 
 /** The embedded block: one trail as a card inside a native screen. Native code changes its props while it is on screen. */
 export function TrailCard(props: TrailCardProps): ReactElement {
+  useDecodedTrailImages()
   if (props.fail === true) throw new Error('TrailCard was asked to fail')
   const palette = usePalette(props.colorScheme)
   const saved = useSaved()

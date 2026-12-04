@@ -148,8 +148,8 @@ final class PillLabel: UILabel {
   override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
 }
 
-/// Trail photos decoded once at the tile's size in pixels (40 pt times the screen scale), the size the React side
-/// decodes at (`decodeSize="view"`), and kept for reuse while the list scrolls.
+/// Trail photos decoded once at the tile's size in pixels (40 pt times the screen scale) and kept for reuse while the
+/// list scrolls, as the Nitro UI list is given each photo decoded once (see `trailImage` in the surfaces project).
 @MainActor
 enum Thumbnails {
   private static var cache: [String: UIImage] = [:]
