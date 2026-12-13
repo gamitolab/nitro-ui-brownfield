@@ -59,10 +59,10 @@ index 966099e5009c7ce54400ac0f9667ba36beb393a3..9b37892f7a7a3228ea8a920c42c43515
        root.orientation = LinearLayout.HORIZONTAL
        root.isBaselineAligned = false
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ec3365c7d29eeca663cac495497f564d96c3eb40 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..3e035cfbe4aa89c83bb109fbcc2201b70b3102dc 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -213,7 +213,7 @@ private constructor(
+@@ -212,7 +212,7 @@ private constructor(
    }
  
    init {
@@ -71,7 +71,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ec3365c7d29eeca663cac495497f564d
      nativeState.bind(this)
      // A split moves a screen to another of its stacks by removing its fragment and adding it again. A stack inside that screen then starts over with it.
      content.addOnAttachStateChangeListener(
-@@ -560,7 +560,7 @@ private constructor(
+@@ -559,7 +559,7 @@ private constructor(
  
    companion object : HybridNavigationStackSpec.Companion {
      override fun constructor(): HybridNavigationStack {
@@ -81,10 +81,10 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ec3365c7d29eeca663cac495497f564d
        return HybridNavigationStack(content, ViewState(content))
      }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..ef23d6222e9bd73093fa4f5149b2fd45c4502d21 100644
+index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..e3deb48c1d3fb0dff06a0972682825ca283acc21 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-@@ -46,7 +46,7 @@ private constructor(
+@@ -48,7 +48,7 @@ private constructor(
      }
  
    init {
@@ -93,7 +93,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..ef23d6222e9bd73093fa4f5149b2fd45
      nativeState.bind(this)
      listenToBar()
      // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
-@@ -95,7 +95,7 @@ private constructor(
+@@ -97,7 +97,7 @@ private constructor(
  
    // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
    override fun onActivityAttached(activity: FragmentActivity) {
@@ -102,7 +102,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..ef23d6222e9bd73093fa4f5149b2fd45
      container.removeView(bar)
      container.addView(replacement, bar.layoutParams)
      bar = replacement
-@@ -233,7 +233,7 @@ private constructor(
+@@ -235,7 +235,7 @@ private constructor(
  
    companion object : HybridNavigationTabsSpec.Companion {
      override fun constructor(): HybridNavigationTabs {

@@ -34,10 +34,10 @@ describe('shipped patch set', () => {
     }
   })
 
-  test('the set supports exactly one Nitro UI version, 0.3.0, for the five patched packages', async () => {
+  test('the set supports exactly one Nitro UI version, 0.6.1, for the five patched packages', async () => {
     const manifest = await loadManifest(DEFAULT_PATCH_SET)
-    expect(manifest.label).toBe('Nitro UI 0.3.0')
-    expect(manifest.patches.map((p) => `${p.name}@${p.version}`)).toEqual(['nitro-ui-bundler', 'nitro-ui-dev', 'nitro-ui-navigation', 'nitro-ui-renderer', 'nitro-ui-runtime'].map((n) => `${n}@0.3.0`))
+    expect(manifest.label).toBe('Nitro UI 0.6.1')
+    expect(manifest.patches.map((p) => `${p.name}@${p.version}`)).toEqual(['nitro-ui-bundler', 'nitro-ui-dev', 'nitro-ui-navigation', 'nitro-ui-renderer', 'nitro-ui-runtime'].map((n) => `${n}@0.6.1`))
   })
 
   test('no shipped patch adds a test file to a package', () => {

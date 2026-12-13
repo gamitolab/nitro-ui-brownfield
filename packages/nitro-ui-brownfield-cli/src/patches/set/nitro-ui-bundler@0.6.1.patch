@@ -109,11 +109,11 @@ index 0000000000000000000000000000000000000000..9e63ad85153677e5a3ff89acdca2a398
 +  return [`${clients.length} ${clients.length === 1 ? 'app' : 'apps'} connected:`, ...rows].join('\n')
 +}
 diff --git a/src/dev.ts b/src/dev.ts
-index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0ba42ec9d2 100644
+index d06942cd55affc3c4050870fb138fee4557a2bed..b53d53128102880a6257e0dbce492283a1b6a2c6 100644
 --- a/src/dev.ts
 +++ b/src/dev.ts
-@@ -14,10 +14,11 @@ import { refreshPlugin } from './refreshPlugin'
- import { basename, dirname, resolve } from 'node:path'
+@@ -16,10 +16,11 @@ import { refreshPlugin } from './refreshPlugin'
+ import { basename, resolve } from 'node:path'
  import { parseArgs } from 'node:util'
  import { SourceMaps } from './sourceMaps'
 +import { clientIdentity, describeClients, describeOpening, openHint, type ClientIdentity } from './clients'
@@ -125,7 +125,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
  
  const { values, positionals } = parseArgs({
    allowPositionals: true,
-@@ -37,6 +38,7 @@ const assets: DevServerAssets = { images: new Map() }
+@@ -52,6 +53,7 @@ const assets: DevServerAssets = { images: new Map() }
  // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
  const bundles = new Map<BundlePlatform, PlatformBundle>()
  const fullReload: Update = { type: 'FullReload' }
@@ -133,7 +133,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
  
  // Queue patches until the client has finished loading its first bundle.
  function sendUpdate(socket: ServerWebSocket<Client>, update: Update) {
-@@ -177,7 +179,8 @@ const server = serve<Client>({
+@@ -198,7 +200,8 @@ const server = serve<Client>({
        const engine = await bundle.engine
        const id = crypto.randomUUID()
        await engine.registerClient(id)
@@ -143,7 +143,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
        await engine.removeClient(id)
        return new Response('WebSocket upgrade failed', { status: 400 })
      }
-@@ -220,6 +223,7 @@ const server = serve<Client>({
+@@ -241,6 +244,7 @@ const server = serve<Client>({
      idleTimeout: 0,
      open(socket) {
        socket.data.bundle.clients.set(socket.data.id, socket)
@@ -151,7 +151,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
        const connected: Connected = { type: 'Connected', clientId: socket.data.id }
        const payload = JSON.stringify(connected)
        socket.send(payload)
-@@ -242,6 +246,7 @@ const server = serve<Client>({
+@@ -263,6 +267,7 @@ const server = serve<Client>({
      async close(socket) {
        const bundle = socket.data.bundle
        bundle.clients.delete(socket.data.id)
@@ -159,7 +159,7 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
        const engine = await bundle.engine
        await engine.removeClient(socket.data.id)
      },
-@@ -262,8 +267,20 @@ async function buildFailure(error: BundleError): Promise<BuildError> {
+@@ -283,8 +288,20 @@ async function buildFailure(error: BundleError): Promise<BuildError> {
    return { type: 'BuildError', title, message: await sourceMaps.buildError(error) }
  }
  
@@ -180,8 +180,8 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
 +  return count
  }
  
- startTerminal(entry, { project: iosProject, scheme: iosScheme }, {
-@@ -285,3 +302,7 @@ startTerminal(entry, { project: iosProject, scheme: iosScheme }, {
+ startTerminal(project, { project: iosProject, scheme: iosScheme }, {
+@@ -306,3 +323,7 @@ startTerminal(project, { project: iosProject, scheme: iosScheme }, {
      }
    },
  })
@@ -190,19 +190,19 @@ index 7628312c03e7dc44cde53bda8f23678b2960ab02..8ec0dfd8053f17a36cb4bac0a8e71e0b
 +if (opening) console.log(describeOpening(opening))
 +else showClients()
 diff --git a/src/terminal.ts b/src/terminal.ts
-index 86ad462257819616759e72f39ef2f763fa96da0e..8bc6b8427ba7eda1b1e957c90b8bbec6bc7b9b89 100644
+index e82aae2f57628a7018784fd53c28b92e4ef53d38..1de1367a0648f0bc0571856eb5f4784ddfd6ee65 100644
 --- a/src/terminal.ts
 +++ b/src/terminal.ts
-@@ -8,7 +8,7 @@ import { devServerURL } from './config'
+@@ -29,7 +29,7 @@ function logo() {
  export function startTerminal(
-   entry: string,
+   root: string,
    ios: IOSProject,
 -  actions: { reload(): void; toggleDevMenu(): void; close(): Promise<void> },
 +  actions: { reload(): number; toggleDevMenu(): void; close(): Promise<void> },
  ) {
    const controller = new AbortController()
    let building = false
-@@ -51,8 +51,7 @@ export function startTerminal(
+@@ -68,8 +68,7 @@ ${logo()}
      if (text === 'c') console.clear()
      if (text === '?' || text === 'c') return help()
      if (text === 'r') {

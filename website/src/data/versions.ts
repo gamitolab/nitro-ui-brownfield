@@ -2,7 +2,7 @@
 // Change the Nitro UI version here and every page that imports it follows.
 
 /** The one Nitro UI version Nitro UI Brownfield supports. */
-export const NITRO_UI_VERSION = '0.3.0';
+export const NITRO_UI_VERSION = '0.6.1';
 
 /** Toolchain requirements, as declared by Nitro UI and by this library's build files. */
 export const TOOLCHAIN = {

@@ -18,8 +18,8 @@
   "dependencies": {
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "react": "19.3.0",
-    "nitro-ui-renderer": "0.3.0",
-    "nitro-ui-runtime": "0.3.0"
+    "nitro-ui-renderer": "0.6.1",
+    "nitro-ui-runtime": "0.6.1"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

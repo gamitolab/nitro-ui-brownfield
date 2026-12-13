@@ -37,7 +37,7 @@ export interface PatchEntry {
 
 export interface Manifest {
   schema: typeof MANIFEST_SCHEMA
-  /** How messages name the patch set, for example "Nitro UI 0.3.0". */
+  /** How messages name the patch set, for example "Nitro UI 0.6.1". */
   label: string
   /** Provenance is the exact versions, the tarball checksums and the sha256 of each patch file: no commit id. */
   patches: PatchEntry[]
