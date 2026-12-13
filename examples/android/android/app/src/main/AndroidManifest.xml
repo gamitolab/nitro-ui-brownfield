@@ -14,5 +14,15 @@
       </intent-filter>
     </activity>
     <activity android:name=".EmbeddedBlockActivity" android:exported="false" />
+    <!-- What the surfaces' "Open link" control opens (nitro-links, Linking.openURL): this app handles the scheme
+         itself, so the example needs no browser. Exported, as a URL handler has to be: since Android 14 an
+         implicit intent does not reach a component that is not exported, even inside its own app. -->
+    <activity android:name=".LinkTargetActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="nuib-example" />
+      </intent-filter>
+    </activity>
   </application>
 </manifest>

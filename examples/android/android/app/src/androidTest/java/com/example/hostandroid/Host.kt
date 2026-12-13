@@ -49,6 +49,12 @@ object Host {
 
   fun isShown(text: String): Boolean = device.hasObject(By.text(text))
 
+  /** Waits for a view whose text is exactly [text] and says whether it appeared. */
+  fun appears(text: String): Boolean = device.wait(Until.hasObject(By.text(text)), TIMEOUT_MS) == true
+
+  /** The text of the first view whose text starts with [prefix], or null. */
+  fun textStartingWith(prefix: String): String? = device.findObject(By.textStartsWith(prefix))?.text
+
   fun click(text: String) {
     waitText(text).click()
     device.waitForIdle()

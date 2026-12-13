@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { useSurface } from 'nitro-ui-brownfield'
 import { Text, View } from 'nitro-ui-renderer'
+import { OpenLink } from './OpenLink'
 
 export interface ProfileProps {
   userName: string
@@ -14,6 +15,7 @@ export function Profile(props: ProfileProps): ReactElement {
       <Text fontSize={26} fontWeight="bold">{`Profile of ${props.userName}`}</Text>
       <Text fontSize={15}>React full-screen surface</Text>
       <Text fontSize={11} color="#555555">{`${surface.name} ${surface.id}`}</Text>
+      <OpenLink />
     </View>
   )
 }
