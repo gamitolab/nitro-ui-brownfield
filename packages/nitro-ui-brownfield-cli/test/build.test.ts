@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkS
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { BUN_LOADERS, BUN_ONLY_ALLOW_LIST, build, check, COMMAND_MODULES, PACKAGE_ROOT, rewriteSpecifiers } from '../scripts/build'
-import { BUN_RUNTIME_COMMANDS, bunRequired } from '../src/runtime'
+import { BUN_RUNTIME_COMMANDS, bunRequired, rerunOnBun } from '../src/runtime'
 
 const SRC = join(PACKAGE_ROOT, 'src')
 const BIN = join(PACKAGE_ROOT, 'dist', 'cli.js')
@@ -99,10 +99,38 @@ describe('bunRequired', () => {
     const lines: string[] = []
     expect(bunRequired('package', false, (line) => lines.push(line))).toBe(true)
     expect(lines).toEqual([
-      'nuib package: Bun is required (https://bun.sh): it runs the Nitro UI CLI and bundler, which run only on Bun. Run it as: bunx --bun nuib package',
+      'nuib package: Bun is required (https://bun.sh): it runs the Nitro UI CLI and bundler, which run only on Bun, and bun is not on PATH.',
     ])
     expect(bunRequired('package', true, () => {})).toBe(false)
     expect(bunRequired('check', false, () => {})).toBe(false)
+  })
+})
+
+describe('rerunOnBun', () => {
+  const argv = ['/usr/bin/node', '/app/node_modules/.bin/nuib', 'package', '--platform', 'ios']
+
+  test('under Node, a Bun-runtime command runs again on Bun with the same arguments and its exit code is returned', () => {
+    const calls: { file: string; args: string[] }[] = []
+    const status = rerunOnBun('package', argv, false, (file, args) => {
+      calls.push({ file, args })
+      return { status: 7 }
+    })
+    expect(status).toBe(7)
+    expect(calls).toEqual([{ file: 'bun', args: ['/app/node_modules/.bin/nuib', 'package', '--platform', 'ios'] }])
+  })
+
+  test('a run ended by a signal counts as a failure', () => {
+    expect(rerunOnBun('package', argv, false, () => ({ status: null }))).toBe(1)
+  })
+
+  test('the process goes on when it is Bun already, the command runs on Node, or bun is not on PATH', () => {
+    const never = () => {
+      throw new Error('must not spawn')
+    }
+    expect(rerunOnBun('package', argv, true, never)).toBeUndefined()
+    expect(rerunOnBun('check', argv, false, never)).toBeUndefined()
+    expect(rerunOnBun(undefined, argv, false, never)).toBeUndefined()
+    expect(rerunOnBun('package', argv, false, () => ({ status: null, error: new Error('spawn bun ENOENT') }))).toBeUndefined()
   })
 })
 
@@ -173,8 +201,25 @@ describe('the built bin under plain Node, without Bun on PATH', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toBe('')
     expect(result.stderr).toBe(
-      'nuib package: Bun is required (https://bun.sh): it runs the Nitro UI CLI and bundler, which run only on Bun. Run it as: bunx --bun nuib package\n',
+      'nuib package: Bun is required (https://bun.sh): it runs the Nitro UI CLI and bundler, which run only on Bun, and bun is not on PATH.\n',
     )
     expect(existsSync(join(app, '.nuib'))).toBe(false)
+  })
+})
+
+describe('the built bin under Node, with Bun on PATH', () => {
+  beforeAll(async () => {
+    await build()
+  })
+
+  test('a command that needs Bun runs again on Bun instead of refusing', () => {
+    const app = mkdtempSync(join(tmpdir(), 'nuib-node-bun-app-'))
+    const node = spawnSync('sh', ['-c', 'command -v node'], { encoding: 'utf8' }).stdout.trim()
+    const path = `${dirname(process.execPath)}:${dirname(node)}:/usr/bin:/bin`
+    const result = spawnSync(node, [BIN, 'package'], { cwd: app, encoding: 'utf8', env: { PATH: path, HOME: process.env.HOME } })
+    // The Bun process got as far as reading the project: the refusal is about the project, not about the runtime.
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('No package.json in')
+    expect(result.stderr).not.toContain('Bun is required')
   })
 })
