@@ -24,6 +24,8 @@ export const BUN_ONLY_ALLOW_LIST: Record<string, string> = {}
  * that reach the allow list. Not temporary: it is what the code does. A computed import elsewhere fails the build.
  */
 export const BUN_LOADERS: Record<string, string> = {
+  'platform/module-setup.ts':
+    "imports scripts/android/module-setup.mjs from the installed nitro-ui-brownfield, the generator the library's Gradle build also runs: plain JavaScript, loaded by path because the CLI does not depend on the library",
   'publish/sourcemap.ts':
     "imports the TypeScript sources of nitro-ui-bundler, nitro-hermes and nitro-ui-cli from node_modules: Node does not strip types under node_modules, and that code uses Bun's APIs",
 }

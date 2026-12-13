@@ -1,0 +1,26 @@
+// Generates `GeneratedModuleSetup.kt` (scripts/android/module-setup.mjs) and adds it to the sources of the project
+// that applies this file: the Gradle project that compiles the library's Kotlin. That is the library's own module
+// (`library/build.gradle.kts`) when the build includes it, and Nitro UI's `:runtime` project otherwise
+// (`build.gradle`, the hook). The object must compile next to `ModuleSetup.kt`, which it implements.
+//
+// It runs at configuration time: the output is a few lines derived from the package.json of each Nitro module,
+// and a source directory that exists before the compile tasks are created needs no task wiring.
+def androidDirectory = buildscript.sourceFile.parentFile
+def generator = new File(androidDirectory, '../scripts/android/module-setup.mjs').canonicalFile
+def configDirectory = file(extensions.extraProperties.get('nitroUIConfigDirectory'))
+// `nitro-ui prepare` records the bun it ran with; Nitro UI's own Gradle plugin runs the bundler with the same one.
+def bun = new groovy.json.JsonSlurper().parse(new File(configDirectory, 'packages.json')).bun
+def output = layout.buildDirectory.dir('generated/nitroUIBrownfield/moduleSetup').get().asFile
+
+def run = providers.exec {
+  commandLine(bun, generator.path, configDirectory.path, output.path)
+  ignoreExitValue = true
+}
+def messages = run.standardError.asText.get().readLines().findAll { !it.isBlank() }
+if (run.result.get().exitValue != 0) {
+  throw new GradleException("nitro-ui-brownfield: ${generator.name} failed:\n${messages.join('\n')}")
+}
+// A module whose setup the library does not know (the docs page for surfaces says what a host can do).
+messages.each { logger.warn("nitro-ui-brownfield: ${it}") }
+
+android.sourceSets.main.java.srcDir(output)

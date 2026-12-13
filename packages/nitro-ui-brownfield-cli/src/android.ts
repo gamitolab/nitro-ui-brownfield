@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, relative } from 'node:path'
 import { formatReport, type LayerReport, readJson, writeJson } from './cache'
 import type { Contract } from './contract'
-import { type ActivityInitializer, emitKotlin, emitKotlinModuleSetup, kotlinPackage } from './emit'
+import { emitKotlin, kotlinPackage } from './emit'
 import { engineHash, type EngineSpec, readFingerprint, sha256 } from './hash'
 import type { AndroidOutput, AndroidSymbols } from './manifest'
 import { run, versionOf } from './process'
@@ -12,6 +12,7 @@ import { type Context, prepare, projectModule, requirePreparedPlatform } from '.
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
+import { moduleSetupOf } from './platform/module-setup'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
 import type { Variant } from './variant'
 
@@ -37,7 +38,8 @@ import type { Variant } from './variant'
  *   fingerprint per ABI: one framework object per engine entry, not one per fingerprint as on iOS.
  * - facade: the Kotlin generated from the contract (emit.ts) in package `<group>.<name in lower case>`, written to
  *   `<cache>/facade/android/src` and compiled into the library module by the packaging build. Its key is the
- *   SHA-256 of the generated source; the source is rewritten only when it changes, so Gradle's Kotlin compile stays
+ *   SHA-256 of the generated source and of the module setup the library's Gradle build generates into the same
+ *   module (platform/module-setup.ts); the source is rewritten only when it changes, so Gradle's Kotlin compile stays
  *   up to date otherwise. It never touches the native build tree.
  * - content: main.js (Hermes bytecode) and images, rebuilt every run (the script deletes Gradle's bundle output).
  *
@@ -227,19 +229,6 @@ export function androidPackagingInvocation(input: {
   }
 }
 
-/** The modules that declare `nitroUI.android.activityInitializer` in their package.json, as nitro-ui prepare reads it. */
-export async function activityInitializers(modules: readonly { directory: string; name: string }[]): Promise<ActivityInitializer[]> {
-  const found: ActivityInitializer[] = []
-  for (const module of modules) {
-    const manifestPath = join(module.directory, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as { name?: string; nitroUI?: { android?: { activityInitializer?: unknown } } }
-    const initializer = manifest.nitroUI?.android?.activityInitializer
-    if (typeof initializer === 'string') found.push({ module: manifest.name ?? module.name, initializer })
-  }
-  return found
-}
-
 /** nitro-ui-cli's directory: `context.cli` is its `src/cli.ts`. */
 export const cliDirectoryOf = (context: Context) => dirname(dirname(context.cli))
 
@@ -260,14 +249,10 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
     modules: { directory: string; name: string }[]
   }
 
-  // Modules that Nitro UI sets up from NitroActivity.onCreate: the packaged library does that setup itself.
-  const moduleSetup = emitKotlinModuleSetup(await activityInitializers(packages.modules))
-  for (const entry of moduleSetup.unknown) {
-    context.log(`android: WARNING ${entry.module} sets itself up from NitroActivity.onCreate (${entry.initializer}), which an app that embeds surfaces does not run, and nuib does not know this module: it may not work inside a surface on Android`)
-  }
-  const generatedFiles = [generated, moduleSetup.file]
-  const facadeKey = sha256(generatedFiles.map((file) => `${file.path}\n${file.text}`).join('\n'))
-
+  // Modules that Nitro UI sets up from NitroActivity.onCreate: the library's Gradle build generates that setup.
+  const moduleSetup = await moduleSetupOf(library, configDirectory)
+  for (const warning of moduleSetup.warnings) context.log(`android: ${warning}`)
+  const facadeKey = sha256([`${generated.path}\n${generated.text}`, `module setup\n${moduleSetup.text}`].join('\n'))
   const wrapperProperties = gradleWrapper(cliDirectoryOf(context)).properties
   const runtimeGradle = await readFile(join(paths.runtimeDirectory, 'build.gradle.kts'), 'utf8')
   const packagingGradle = await readFile(join(library, 'android/packaging/build.gradle.kts'), 'utf8')
@@ -303,19 +288,19 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const marker = await useEngineTree({ cache, trees: [cxx, runtimeBuild], key: engine.hash, project, log: context.log })
   const engineHit = marker !== undefined
 
-  // The generated sources (the facade and the module setup): one source directory holding only the current files.
+  // The generated facade: one source directory holding only the current files.
   const facadeDirectory = join(cache, 'facade/android')
   const sources = join(facadeDirectory, 'src')
   const facadeMarkerFile = join(facadeDirectory, 'facade.json')
   const facadeMarker = await readJson<{ key: string }>(facadeMarkerFile)
   let facadeHit = facadeMarker?.key === facadeKey
-  for (const file of generatedFiles) {
+  for (const file of [generated]) {
     const path = join(sources, file.path)
     facadeHit = facadeHit && existsSync(path) && (await readFile(path, 'utf8')) === file.text
   }
   if (!facadeHit) {
     await rm(sources, { recursive: true, force: true })
-    for (const file of generatedFiles) {
+    for (const file of [generated]) {
       const path = join(sources, file.path)
       await mkdir(dirname(path), { recursive: true })
       await writeFile(path, file.text)

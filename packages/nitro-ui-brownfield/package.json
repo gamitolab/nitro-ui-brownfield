@@ -67,6 +67,7 @@
     "scripts/check-facade-interface.sh",
     "scripts/ios/binary-package.swift",
     "scripts/android/api-dump.sh",
+    "scripts/android/module-setup.mjs",
     "scripts/android/check-api-leaks.sh",
     "scripts/android/api-leak-allowlist.txt",
     "scripts/android/generated-api-allowlist.txt",

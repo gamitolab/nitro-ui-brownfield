@@ -44,6 +44,10 @@ android {
   testOptions { unitTests.isReturnDefaultValues = true }
 }
 
+// The setup of the Nitro modules that Nitro UI ties to NitroActivity (`GeneratedModuleSetup`), generated from the
+// project's modules. A build without this module applies the same file to `:runtime` (`../build.gradle`).
+apply(from = "../module-setup.gradle")
+
 kotlin {
   compilerOptions {
     jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
