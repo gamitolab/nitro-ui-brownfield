@@ -388,7 +388,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const modules = []
   for (const module of packages.modules) modules.push(await projectModule(module.directory, 'android'))
   context.log('android: source map of main.js (Hermes bytecode)')
-  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: cliDirectoryOf(context), platform: 'android', bytecode, out: context.out })
+  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: cliDirectoryOf(context), platform: 'android', bytecode, bundlerMap: join(configDirectory, 'runtime-build/generated/nitroUI/sourcemaps/release/main.hbc.map'), out: context.out })
   context.log(sourceMap.status === 'written' ? `android: wrote ${sourceMap.path} and ${sourceMap.bundle}` : `android: no source map: ${sourceMap.reason}`)
   const output: AndroidOutput = {
     engine: engine.hash,

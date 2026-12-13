@@ -481,7 +481,7 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     modules.push(await projectModule(directory, 'ios'))
   }
   context.log('ios: source map of main.hbc')
-  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: dirname(dirname(context.cli)), platform: 'ios', bytecode: await readFile(bytecode), out: context.out })
+  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: dirname(dirname(context.cli)), platform: 'ios', bytecode: await readFile(bytecode), bundlerMap: join(content, 'derived/main.hbc.map'), out: context.out })
   context.log(sourceMap.status === 'written' ? `ios: wrote ${sourceMap.path} and ${sourceMap.bundle}` : `ios: no source map: ${sourceMap.reason}`)
   const output: IOSOutput = {
     engine: engine.hash,

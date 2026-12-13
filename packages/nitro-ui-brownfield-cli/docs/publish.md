@@ -154,6 +154,10 @@ documents.
 The React framework is compiled to C: its frames are native and are read with the dSYM or the `.so` above. The app's
 own code is Hermes bytecode compiled without debug info (`-g0`), so a JS stack trace shows bytecode offsets, for
 example `at Crasher (address at main.hbc:1:4711)`. `main.hbc.map` maps such an offset (line 1, column = offset) to a
-line and column of `main.js`, the bundled JS beside it; the `//#region <file>` line above it names the source file.
-`src/publish/sourcemap.ts` has `originalPosition` and `originalFile` for that lookup. The exact line in the original source file is not recoverable yet: the bundler does not emit a
-rolldown map for the app chunk.
+source position. `nuib package` keeps the bundler's own map when it can prove that it describes the packaged bytecode:
+its `sources` are then the original files, relative to the project (`../src/surfaces/Crasher.tsx`), with their text in
+`sourcesContent`, and the offset resolves to the line and column in that file. When it cannot, it writes a map of
+`main.js`, the bundled JS beside it: `sources` is `["main.js"]`, the offset resolves to a line and column of the
+bundle, and the `//#region <file>` line above that line names the source file. `main.js` is written in both cases.
+`src/publish/sourcemap.ts` has `originalPosition` for the lookup in either map and `originalFile` for the region
+lookup in `main.js`.
