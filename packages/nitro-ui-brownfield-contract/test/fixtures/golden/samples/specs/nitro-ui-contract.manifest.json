@@ -1,0 +1,139 @@
+{
+  "generator": "nitro-ui-contract",
+  "version": {
+    "canonicalForm": 1,
+    "emitter": 7
+  },
+  "contracts": [
+    {
+      "name": "BackHandler",
+      "source": "../../../../generator/samples/back-handler.contract.ts",
+      "hash": "23a5bdf9ae9735b83839e5510fef6f05afcfcac11a5e24ae340fb81b458a1fa2"
+    },
+    {
+      "name": "Loyalty",
+      "source": "../../../../generator/samples/loyalty.contract.ts",
+      "hash": "dfae46a49962faf0c0cedf2c83ac659a570d53a5221d4eb43840d68dd7838741"
+    },
+    {
+      "name": "Orders",
+      "source": "../../../../generator/samples/orders.contract.ts",
+      "hash": "6d3c4f692523df5b368793fdeb6858ad3a514401be2528cebbec4f89b06cc66d"
+    },
+    {
+      "name": "Shop",
+      "source": "../../../../generator/samples/shop.contract.ts",
+      "hash": "bb7457c5da80e4deba18e7e65f5dd11b7d54aa953e505a06ccac52927fb8147a"
+    }
+  ],
+  "files": [
+    {
+      "path": "../js/back-handler.contract.generated.ts",
+      "sha256": "536d1a9b2743d0a0df29b9b87f90fd64090f68ecf8a6c7aec8c3389997508763"
+    },
+    {
+      "path": "../js/loyalty.contract.generated.ts",
+      "sha256": "64fa3e33c4eaf529463bd66d155a47d542f546cc65f6c3bd6be31fddd4d24313"
+    },
+    {
+      "path": "../js/orders.contract.generated.ts",
+      "sha256": "99558038a4f01e8ba53156f518cd331eb9b2443bf231676838aeb7dc2dd09d73"
+    },
+    {
+      "path": "../js/shop.contract.generated.ts",
+      "sha256": "a68ecbca38a9fc6e546f5feb7f8234f4e1dca5edff21628c6d009d4c3d179677"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridBackHandler.kt",
+      "sha256": "b3b7c05592ef1b3a733eba58bb05fa7dbba476028255d3097349efc961c58ab2"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridContracts.kt",
+      "sha256": "3aa2bc45fd3fd380672f99804cb4c5d18e3b3992061beb11b3e3b8d9eb65f547"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridLoyalty.kt",
+      "sha256": "dbfea4dc29f34501b6cfbb568ef0eb1ffcb6629d1ddf17e8213addc207a3b1f4"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridOrders.kt",
+      "sha256": "ceaea5e861846431cf07fce5c27b333b486280d5b91b150987d1d79841ac6985"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridShop.kt",
+      "sha256": "919e90973e88837639b74860214ff337b7143d2409e47397fe9efc47f747c636"
+    },
+    {
+      "path": "../kotlin/facade/nitroui/brownfield/contract/BackHandler.kt",
+      "sha256": "3c3af4d98f58477b6dc61509746b07b6c5a2f6bd6c5f652bc0b4159e89ec9d8f"
+    },
+    {
+      "path": "../kotlin/facade/nitroui/brownfield/contract/Loyalty.kt",
+      "sha256": "1e07c1d6e43b90365a8696def9d66ff7bcc30ef2faca5131309317a8469e9039"
+    },
+    {
+      "path": "../kotlin/facade/nitroui/brownfield/contract/Orders.kt",
+      "sha256": "6320ae1de3e72f937960368ac688687b162b32ddad004d5d90c4d2e3be326192"
+    },
+    {
+      "path": "../kotlin/facade/nitroui/brownfield/contract/Shop.kt",
+      "sha256": "9b09ea8c230f2b4b5b6bbcac08559c6ef8d31f1af541c692bc56f0e7a2ec3fff"
+    },
+    {
+      "path": "../swift/core/HybridBackHandler.swift",
+      "sha256": "d7b83db49d01523559846bfd9fa2b42bd74cedee8e6111c34eab822dac5545d9"
+    },
+    {
+      "path": "../swift/core/HybridContracts.swift",
+      "sha256": "16fac28184b36e9e09cf25f1c48942a2a891cbd0b6ea26d8eb07538f1f2a9429"
+    },
+    {
+      "path": "../swift/core/HybridLoyalty.swift",
+      "sha256": "5244852813e5dd502f494bf02f5f7554e617e905c99e8ea0de8ca9aec15cc15b"
+    },
+    {
+      "path": "../swift/core/HybridOrders.swift",
+      "sha256": "1823e1737a2dc11bc35ca718ea4827dbf802df2702b02f5fbfbd73acd0dcae79"
+    },
+    {
+      "path": "../swift/core/HybridShop.swift",
+      "sha256": "f8d8d62ae5e27e0dd36386211e9278e4753563e379d4db1aeaf06d342431bc75"
+    },
+    {
+      "path": "../swift/facade/BackHandler.swift",
+      "sha256": "3aaf78f2ac55c19205c61b96cc7c713ec517b249f06d294c53ae86cc0c5e7bba"
+    },
+    {
+      "path": "../swift/facade/Loyalty.swift",
+      "sha256": "4798a7388c1b63abcb161ea1b5b9c9006975fb59cda8e299c9ac2a2f478a630e"
+    },
+    {
+      "path": "../swift/facade/Orders.swift",
+      "sha256": "82100b7b3f4a2931dcef8a94244ce989d1d40c36f769f0baef8dc6328e9786cc"
+    },
+    {
+      "path": "../swift/facade/Shop.swift",
+      "sha256": "14efcafffacff248c6f99ad5d085a21df0f55ddd8e4f3cb06eb66530d1031bb7"
+    },
+    {
+      "path": "BackHandler.nitro.ts",
+      "sha256": "163d4d0978268731e43241876c17c6c2f6ea8d7f213cb75f0d66512acb68d957"
+    },
+    {
+      "path": "Contracts.nitro.ts",
+      "sha256": "eeaffbd4bcebf0e5c3b6f5d3c0350d0206453d30eebfdeec48a6c0e8c09c6e7b"
+    },
+    {
+      "path": "Loyalty.nitro.ts",
+      "sha256": "678e80c5d706c43ea85f26234871933fc40784233aa3e66c2670fd6118b1cc27"
+    },
+    {
+      "path": "Orders.nitro.ts",
+      "sha256": "13c5957ad29d4185b5ffffa48ebd7b3d590c5f24d39b309fa313b6d0e43dd78b"
+    },
+    {
+      "path": "Shop.nitro.ts",
+      "sha256": "fcb705ba01e8a13b6f58a2a1a540f09c43ac45a8c3e894ad767c2f480f415cf7"
+    }
+  ]
+}

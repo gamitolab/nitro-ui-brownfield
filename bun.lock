@@ -53,6 +53,30 @@
         "typescript": "6.0.3",
       },
     },
+    "packages/nitro-ui-brownfield-contract": {
+      "name": "nitro-ui-brownfield-contract",
+      "version": "0.1.1",
+      "bin": {
+        "nitro-ui-contract": "dist/cli/bin.js",
+      },
+      "dependencies": {
+        "@ts-morph/common": "0.29.1",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-brownfield": "0.1.1",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "@types/node": "26.6.11",
+        "@types/react": "19.3.0",
+        "@types/react-reconciler": "0.34.1",
+        "react": "19.3.0",
+        "react-reconciler": "0.34.0",
+        "typescript": "6.0.3",
+      },
+      "peerDependencies": {
+        "react": "19.3.0",
+      },
+    },
   },
   "patchedDependencies": {
     "nitro-ui-navigation@0.6.1": "packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-navigation@0.6.1.patch",
@@ -305,6 +329,8 @@
     "nitro-ui-brownfield": ["nitro-ui-brownfield@workspace:packages/nitro-ui-brownfield"],
 
     "nitro-ui-brownfield-cli": ["nitro-ui-brownfield-cli@workspace:packages/nitro-ui-brownfield-cli"],
+
+    "nitro-ui-brownfield-contract": ["nitro-ui-brownfield-contract@workspace:packages/nitro-ui-brownfield-contract"],
 
     "nitro-ui-brownfield-example-surfaces": ["nitro-ui-brownfield-example-surfaces@workspace:examples/surfaces"],
 

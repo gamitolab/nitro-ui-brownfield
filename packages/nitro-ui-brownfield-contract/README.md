@@ -1,0 +1,242 @@
+# nitro-ui-brownfield-contract
+
+Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.
+
+This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command), the React side of the runtime and the native runtimes (Swift and Kotlin), bound to the base `nitro-ui-brownfield`.
+
+It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
+
+## Writing a contract
+
+```ts
+// shop.contract.ts
+import type { Contract, Value } from 'nitro-ui-brownfield-contract'
+
+export type Session = { userId: string; signedIn: boolean }
+
+export interface Shop extends Contract {
+  translate(key: string): string        // sync call
+  getAccessToken(): Promise<string>     // async call
+  trackEvent(name: string): void        // call without an answer
+  session: Value<Session>               // value that can change
+}
+```
+
+The return type decides the kind of a member. A property must be `Value<T>`.
+
+Supported types: `string`, `number` (a double), `boolean`, `Int64`, `UInt64`, `ArrayBuffer`, `T[]`, `Record<string, T>`, `T | undefined` and `name?: T` (in a parameter, a result, a struct field or a value), and named types: structs (`type` or `interface`), unions of at least two string literals, numeric `enum`s, and named unions of distinct primitive types.
+
+Everything else is refused with a diagnostic that names the file, line, contract, member and what to write instead. Examples: `null`, bare `bigint`, `Error`, `Date`, `Map`, `Set`, tuples, inline unions, unions of structs, anonymous object types, callbacks, generics other than `Value<T>`, recursive structs, names that are keywords in C++, Swift, Kotlin or TypeScript. The full list is `DIAGNOSTICS` in `src/generator/diagnostics.ts`; the keyword lists are in `src/generator/keywords.ts`.
+
+## API
+
+Contract files import only the vocabulary types (`Contract`, `Value`, `Int64`, `UInt64`) from the root entry, `nitro-ui-brownfield-contract`; type imports pull in no runtime code. The root also holds the React side (next section). The generator front half is the `nitro-ui-brownfield-contract/generator` entry.
+
+```ts
+import { readContracts, hashContract, formatDiagnostic } from 'nitro-ui-brownfield-contract/generator'
+
+const { model, diagnostics } = readContracts(['src/shop.contract.ts'])
+if (diagnostics.length > 0) throw new Error(diagnostics.map(formatDiagnostic).join('\n'))
+for (const contract of model.contracts) console.log(contract.name, hashContract(contract))
+```
+
+- `readContracts(files)` takes paths or `{ path, text }` objects. Every interface in those files that extends `Contract` is a contract. Types are read when a contract reaches them, from those files or from files they import. `model` is plain JSON-safe data and holds only the contracts that read cleanly. Emit nothing unless `diagnostics` is empty.
+- `hashContract(contract)` returns the contract hash. `canonicalForm(contract)` returns the text it hashes.
+
+## Using it from React
+
+```tsx
+import { useContract, useValue, useProvide, provide, providedValue } from 'nitro-ui-brownfield-contract'
+import { Shop } from './shop.contract.generated'
+import { Orders } from './orders.contract.generated'
+import { BackHandler } from './back-handler.contract.generated'
+import { Loyalty } from './loyalty.contract.generated'
+
+function Cart({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
+  const shop = useContract(Shop)                  // whoever provides Shop now
+  const session = useValue(shop.session)          // undefined until someone provides it
+  useProvide(Orders, { showOrder(id) { openOrder(id); return true } })
+  useProvide(BackHandler, { handleBack: () => discardDraft() }, { enabled: hasUnsavedChanges })
+  return <Text>{shop.translate('cart.title')} {session?.userId}</Text>
+}
+
+const points = providedValue(0)
+provide(Loyalty, { points, redeem: async (code) => redeemCode(code) })
+points.set(120)
+```
+
+- `useContract(C)` and `consume(C)` return one reference per contract. Each call goes to whoever provides `C` at that moment. A sync or `void` call throws `ContractError` when nobody provides it. A `Promise` call rejects with it instead.
+- `useValue(ref)` re-renders when the value changes. While the screen that renders the component is covered, it does not re-render; when that screen is shown again, it renders once with the latest value.
+- `useProvide(C, implementation, { enabled })` provides `C` while the component is mounted. Native always calls the latest `implementation`. State changes made inside a synchronous call from native are on screen when the call returns, and app code never flushes.
+- `provide(C, implementation)` provides `C` outside components and returns a handle with `withdraw()` and `setEnabled(enabled)`. A later `provide` of the same contract replaces it. A value there is a constant or a `providedValue(initial)`, whose `set` reaches native at once.
+- `ContractError` has `reason` (`'no-provider'`, `'not-provided-here'`, `'contract-mismatch'`, `'runtime-gone'`, `'wrong-thread'`, `'provider-failed'` or `'unknown-contract'`), `contract`, `member`, `bundleHash` and `binaryHash` (for a mismatch), and `raw`.
+
+A host's `void` call to a React provider runs like a sync call: on the main thread, the React provider runs before
+the call returns, in order with the host's other calls, and a failure inside it throws `ContractError`
+(`provider-failed`) at the call. From another thread, the call returns at once and the provider runs on a later
+main-thread turn, in the order the calls were made; a failure there is dropped, because nobody waits for it.
+
+Only component providers (`useProvide`) are flushed in the same call. A module-level `provide` belongs to no screen,
+so its functions run unwrapped: state it changes through a store is on screen in a later frame, not when the native
+call returns. This is by design; a React state change that native must see in the same call belongs in a
+component provider.
+
+Calling `BrownfieldRuntime.restart()` or `configure(bundle:bootPolicy:)` from host code that JavaScript is running is safe: a host provider that React calls, or a listener of a value React provides. The base never destroys the runtime under that JavaScript call: the restart is applied on the next main-thread turn, after the call returns. Outside JavaScript, both still run before they return.
+
+The runtime reaches the base and native only through `src/runtime/ports.ts`. Importing the package binds them to the base's internal API (`nitro-ui-brownfield/internal`): the package entry loads `src/runtime/base.ts` first, so app code never meets an unbound runtime. Imported without the entry (the unit tests), every call fails with `ContractError` (`runtime-gone`, "not bound").
+
+## Canonical form
+
+Each contract has one exact hash. The hash is the SHA-256 of the canonical form, UTF-8 encoded, written as 64 lower-case hexadecimal characters with no truncation.
+
+The canonical form is built from the model, never from the source text. It has these lines, joined by `\n`:
+
+1. `nitro-ui-brownfield-contract canonical form <version>`
+2. `contract <ContractName>`
+3. One line per member, in declaration order:
+   - a call: `name(p1:T1,p2?:T2):R`. Parameter names are kept, and `?` marks a parameter written `p?: T`. `R` is the type, `void`, or `Promise<T>` (`Promise<void>` for a Promise with no value).
+   - a value: `name:Value<T>`
+
+Types are written as follows:
+
+| Model | Written |
+| --- | --- |
+| primitives | `string`, `number`, `boolean`, `Int64`, `UInt64`, `ArrayBuffer` |
+| optional | `T\|undefined` |
+| array, record | `T[]`, `Record<string,T>` |
+| struct | `Name=struct{f1:T1,f2?:T2\|undefined}`, with fields in declaration order |
+| string union | `Name=enum("a"\|"b")`, with values in declaration order, JSON-quoted |
+| numeric enum | `Name=enum{A=0,B=5}`, with members in declaration order |
+| union of primitives | `Name=union(string\|number)`, with cases in declaration order |
+
+Each named type is written out in full wherever it is used, so a change to a struct changes the hash of every contract that reaches it.
+
+These edits change the hash:
+
+- a parameter, result or value type
+- sync call to Promise call
+- an added, removed or renamed member
+- members reordered
+- a renamed parameter
+- a parameter made optional, and `p?: T` against `p: T | undefined`
+- a struct field added, renamed, retyped, reordered or made optional
+- a struct or enum renamed
+- an enum value added or reordered
+- the contract renamed
+
+These edits do not change the hash:
+
+- comments, whitespace, line breaks and line endings
+- separators (`;` or `,`) and parentheses
+- quote style
+- `readonly`
+- `interface` against `type` for a struct
+- where in the file, or in which file, a type is declared
+- unused types
+- the path of the contract file
+
+All of this is pinned by `test/generator/hash.test.ts`.
+
+**Why this form.** Member order, parameter names, field order and case order are all part of the generated Swift and Kotlin API: argument labels, memberwise initialisers, and positional variant cases. Two contracts that differ in any of them give a different binary API, so the hash tells them apart. Formatting does not reach the model, so it cannot reach the hash.
+
+`CANONICAL_FORM` in `src/generator/canonical.ts` is the one constant to change. It holds `version`, `memberOrder` (`'declaration'` or `'name'`) and `parameterNames`.
+
+## Generating
+
+```sh
+nitro-ui-contract generate 'src/**/*.contract.ts' \
+  --js src/generated --specs contracts-module/src --swift ios/Contracts --kotlin android/contracts
+```
+
+The command reads the contracts, checks them and writes the generated code. When any contract has a diagnostic, it prints every diagnostic (`file:line:column: CODE (rule N) contract "C", member "m": message`), exits 1 and writes nothing. Patterns are expanded by the command; input order does not matter. The command runs on Node 24 or later.
+
+| Option | What goes there |
+| --- | --- |
+| `--js <dir>` | The TypeScript half: `<file>.generated.ts` per contract file, with one token per contract (name, hash, member kinds, the `consume` and `provide` statics) and the contract's types re-exported. |
+| `--specs <dir>` | The Nitro specs: `<Contract>.nitro.ts` per contract (its structs and enums, the class JS consumes, the struct of functions JS provides) and `Contracts.nitro.ts` (one `consume<C>` and one `provide<C>` static per contract, the `Registration` handle, `ValueSubscription`). This is the `src` folder of a Nitro module whose `nitro.json` is `nitroConfig()` from `nitro-ui-brownfield-contract/generator`. |
+| `--swift <dir>` | `facade/<Contract>.swift`: what the app imports, pure Swift (token, value types, `<Contract>Provider` protocol with `async throws` for Promise members, `<Contract>Consumer`). `core/Hybrid<Contract>.swift` and `core/HybridContracts.swift`: adapters to nitrogen's code. |
+| `--kotlin <dir>` | `facade/nitroui/brownfield/contract/<Contract>.kt`: what the app imports, pure Kotlin (`suspend fun` for Promise members). `core/<nitrogen package>/Hybrid<Contract>.kt` and `HybridContracts.kt`: adapters. |
+| `--manifest <file>` | Every written file with its SHA-256, and every contract with its hash. Default `<specs>/nitro-ui-contract.manifest.json`. |
+| `--check` | Write nothing; exit 1 and name each file that is missing, stale or left over. Use it in CI. |
+
+A second run with the same inputs writes nothing and says so. When a contract is removed, the files the previous manifest lists for it are removed; files the manifest does not list are never touched.
+
+The generated code calls the library's fixed runtime and declares none of it; the symbols it needs per language are `FIXED_RUNTIME` in `src/generator/emit/names.ts`. Every name the emitters write is in that file, one table per language.
+
+Limits of nitrogen (observed with 1.0.0-alpha.nightly.137):
+
+- nitrogen names one Swift file after the whole type of each function JavaScript provides (and of each callback and Promise type), and fails with `ENAMETOOLONG` past 255 bytes. So the wire shape of a member provided from JavaScript is not always its parameter list:
+  - two or more parameters: one generated struct `<Contract><Member>Arguments` with a field per parameter, passed as the single parameter `args`;
+  - one parameter, a result, or a `Value<T>`: a generated struct (`<Contract><Member>Arguments`, `<Contract><Member>Result` or `<Contract><Member>Value`, one field `value` for the last two) only when the predicted file name of the direct shape passes 160 bytes.
+
+  What a component writes (`useProvide(Orders, { showOrder(id) { … } })`) and the Swift and Kotlin API keep the contract's own parameters; the adapters and the generated TypeScript half pack and unpack. These struct names are reserved for every member: a contract type or another member that takes one is refused (`GENERATED_NAME_CONFLICT`). The shape is not part of the contract hash.
+- What stays long after that (deeply nested types, very long names, mostly in a `Promise<…>` or `Value<…>` the host provides) is refused before nitrogen runs: `FILE_NAME_TOO_LONG` names the member and the file, when a predicted name passes 230 bytes (255 less a 25-byte margin for names the builds derive).
+- An optional named union (`amount?: Amount`, `Promise<Amount | undefined>`) is a `Variant_…` type in nitrogen's code; the app-facing API keeps `Amount`.
+
+## The package as a Nitro module
+
+The package root is a Nitro module (`nitro.json`).
+
+> **How the library reaches a host today.** The host app compiles this library from source: `nitro-ui prepare`
+> runs nitrogen on the package, and the host's own Xcode and Gradle builds compile the library's Swift, Kotlin and
+> C++ next to Nitro UI, which the host also builds from source. There is no prebuilt binary of this library yet.
+> This may change in a later version.
+
+Its native code is built from three parts:
+
+- the fixed runtime: `ios/Sources/NitroBrownfieldContract` (Swift) and `android/src/main/kotlin` (Kotlin), and its binding to the base: `ios/Base` and `android/nitro/kotlin`;
+- the app's generated code under `generated/` (`specs`, `swift`, `kotlin`, `js`), written by `nitro-ui-contract generate`;
+- nitrogen's output for `generated/specs`, under `nitrogen/generated`, written by `nitro-ui prepare`.
+
+On iOS, `Package.swift` builds the facade `NitroBrownfieldContract` (pure Swift, what the app imports) and the core
+`NitroBrownfieldContractCore` (nitrogen's code and the adapters) in one SwiftPM package. On Android,
+`android/library` is the Gradle project `:nitro-ui-brownfield-contract`, and `android/nitro-ui.gradle` keeps Nitro UI's
+`:runtime` from compiling the same Kotlin twice. `ios/Package.swift` and `android/build.gradle.kts` build the fixed
+runtime alone, for the unit tests.
+
+The package ships no contract code: `generated/` holds only its README and a placeholder
+`generated/specs/Contracts.nitro.ts`, and `nitrogen/generated` is empty. Until `nitro-ui-contract generate` has run
+into the package, each build step stops with a message that names the command:
+
+- `nitro-ui prepare`: nitrogen stops on the placeholder and prints its line, `not generated: run nitro-ui-contract
+  generate before building the app`. The command replaces the placeholder.
+- Xcode or SwiftPM, without `prepare`: the facade compiles `ios/NotGenerated`, whose `#error` names the command, and
+  the package declares no other target.
+- Gradle: `android/library/build.gradle.kts` throws a `GradleException` that names the command.
+
+### In an app
+
+- The app lists both `nitro-ui-brownfield` and `nitro-ui-brownfield-contract` as direct dependencies: `nitro-ui prepare`
+  discovers native modules among the app's own dependencies only, and the library's native code depends on the base's.
+- The library binds itself to the base; an app never calls a setup function. JavaScript binds when the package is
+  imported. iOS binds at the first call into the library (`Contracts`, a generated consumer or a React provider): a
+  statically linked Swift library has no initializer that runs earlier without a reference. Android binds at process
+  start, before `Application.onCreate`, through a provider in the library's manifest. An app may register its host
+  providers at launch, before it configures the runtime.
+- The explicit form takes the base's hosts directly: `screen.consume(Orders.self)` on a `SurfaceViewController` or a
+  `SurfaceHostView` (iOS), `fragment.consume(Orders)` on any `SurfaceHost` (Android).
+
+### Where an app's generated native half lives
+
+The native half (`generated/specs`, `generated/swift`, `generated/kotlin` and nitrogen's `nitrogen/generated`) must sit
+inside the library's own folder:
+
+- `nitro-ui prepare` runs nitrogen in the module's folder and writes its output to `<module>/nitrogen/generated`, and
+  the Android build reads that folder from the module's path (Nitro UI CLI, `generateModules` and `prepareAndroid`).
+- The generated adapters use the runtime's package-internal Swift and internal Kotlin symbols, so they compile in the
+  library's own SwiftPM package and Gradle module.
+
+So the folder cannot be chosen by the app without a change to Nitro UI's CLI. An app installed from a registry has its
+own copy of the library in `node_modules`, and `nitro-ui-contract generate` writes into it, before `nitro-ui prepare`
+and every native build (a `postinstall` script is a good place):
+
+```sh
+nitro-ui-contract generate 'src/**/*.contract.ts' --js src/contracts/generated \
+  --specs node_modules/nitro-ui-brownfield-contract/generated/specs \
+  --swift node_modules/nitro-ui-brownfield-contract/generated/swift \
+  --kotlin node_modules/nitro-ui-brownfield-contract/generated/kotlin
+```
+
+A reinstall of the package puts back the empty folders, so the command runs again after every install. Where the library is a
+workspace source package shared by several apps, each app stages its own copy of the library and links
+`node_modules/nitro-ui-brownfield-contract` to it. Example apps will be added under `examples/`.

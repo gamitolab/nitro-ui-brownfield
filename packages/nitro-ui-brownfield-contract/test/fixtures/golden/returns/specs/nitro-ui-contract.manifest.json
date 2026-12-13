@@ -1,0 +1,52 @@
+{
+  "generator": "nitro-ui-contract",
+  "version": {
+    "canonicalForm": 1,
+    "emitter": 7
+  },
+  "contracts": [
+    {
+      "name": "Returns",
+      "source": "../../../returns/returns.contract.ts",
+      "hash": "ab50cc67a4a5a04b9f387ed30934473339a56f1a7ce581df02864f18f356956d"
+    }
+  ],
+  "files": [
+    {
+      "path": "../js/returns.contract.generated.ts",
+      "sha256": "3cf39cee1b25c9cb77e894f2bf03aae6e4d2c0135032c0b399ba758d2c992713"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridContracts.kt",
+      "sha256": "a8897df5bb838cf1db219d0e5e7a1313049d5150f096dd1cff0c4d67e40481e9"
+    },
+    {
+      "path": "../kotlin/core/com/margelo/nitro/nitrouibrownfieldcontract/HybridReturns.kt",
+      "sha256": "e0602b46ce333185a82ef5149942723676f9ad133fb7af0a272ef77d3c56d699"
+    },
+    {
+      "path": "../kotlin/facade/nitroui/brownfield/contract/Returns.kt",
+      "sha256": "0625cbdb6d4a81b3394440266505efc59484b4f28f9669c5594ce52955a4ae10"
+    },
+    {
+      "path": "../swift/core/HybridContracts.swift",
+      "sha256": "ce7788e852eea7369ae1d8078803f26809a4ba8a6b4551ac1b3c43715484534c"
+    },
+    {
+      "path": "../swift/core/HybridReturns.swift",
+      "sha256": "1c2271b102a4bd0d7014ce7dcd95381b8ed57da5c7061a8d9ed163ff041b5212"
+    },
+    {
+      "path": "../swift/facade/Returns.swift",
+      "sha256": "69bc0ea25881522d02aa4e546fef4367f6c8335c59dd115b0eea66d10a12260f"
+    },
+    {
+      "path": "Contracts.nitro.ts",
+      "sha256": "4195d958634cbb35647a2452741ed724641824b83d66adcef3c424ff081c790a"
+    },
+    {
+      "path": "Returns.nitro.ts",
+      "sha256": "f4375ed0b0070a5f67c15f808445b0d67ae9613ace9e5937ed0f60fcdb178c87"
+    }
+  ]
+}
