@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from 'react'
-import { createListDataSource, List, Text, View } from 'nitro-ui-renderer'
+import { List, ListDataSource, Text, View } from 'nitro-ui-renderer'
 import { trails, type Trail, type Units } from '../data/trails'
 import { usePalette, type ColorScheme } from '../theme/tokens'
 import { TrailCell, type CellKind, type CellSize } from './TrailCell'
@@ -37,7 +37,7 @@ export function TrailList(props: TrailListProps): ReactElement {
     return Array.from({ length: count }, (_, index) => trails[index % trails.length]!)
   }, [filtered, props.items, props.maxKm, props.easyOnly])
   const source = useMemo(() => {
-    const data = createListDataSource<Rows>()
+    const data = new ListDataSource<Rows>()
     data.replaceData(rows.map((trail, index) => ({ key: String(index), type: 'trail' as const, data: trail, height: 72 })))
     return data
   }, [rows])
