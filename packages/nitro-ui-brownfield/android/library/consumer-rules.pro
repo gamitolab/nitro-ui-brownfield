@@ -2,3 +2,5 @@
 -keep class com.margelo.nitro.brownfield.** { *; }
 # Development loading is found by name (nitroui.brownfield.Development); only development builds contain it.
 -keep class nitroui.brownfield.development.DevelopmentLoader { public static ** INSTANCE; }
+# The module setup nuib package generates is found by name (nitroui.brownfield.ModuleSetup).
+-keep class nitroui.brownfield.generated.GeneratedModuleSetup { public static ** INSTANCE; }
