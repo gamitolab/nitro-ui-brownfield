@@ -23,6 +23,8 @@ starts at [its native integration page](../nitro-ui-brownfield-cli/docs/native-i
 - `src/specs/SurfaceRegistry.nitro.ts`: the native-JavaScript contract; `nitrogen/generated/` holds the Swift, Kotlin
   and C++ bindings Nitrogen generates from it (never edited by hand).
 - The package is discovered as an app module through `nitro.json` by `nitro-ui prepare`.
+- `nitro-ui-brownfield/internal` (`src/internal.ts`): for libraries built on this package, not for apps; it may change
+  between versions.
 
 ## iOS: a public facade over an unpublished core
 

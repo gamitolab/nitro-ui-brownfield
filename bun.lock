@@ -35,6 +35,7 @@
       },
       "devDependencies": {
         "@types/bun": "1.4.4",
+        "react-reconciler": "0.34.0",
         "typescript": "6.0.3",
       },
     },

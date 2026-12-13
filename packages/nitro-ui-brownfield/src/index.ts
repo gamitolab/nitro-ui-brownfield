@@ -1,9 +1,7 @@
 import 'nitro-ui-runtime'
 import type { ComponentType } from 'react'
-import { renderRoot, type ViewController } from 'nitro-ui-renderer'
-import { createSurfaceHandlers } from './handlers'
-import { createSurfaceRegistry, type JsonProps, type SurfaceComponent } from './registry'
-import { SurfaceRegistry } from './specs/SurfaceRegistry.nitro'
+import { registry } from './host'
+import type { JsonProps, SurfaceComponent } from './registry'
 
 export { setAppScope } from './appScope'
 export {
@@ -23,8 +21,6 @@ export type { SurfaceFailureCause } from './handlers'
 export { SURFACE_NAME_PATTERN, type JsonCompatible, type JsonProps } from './registry'
 export { useSurface, type SurfaceIdentity } from './SurfaceContext'
 
-const registry = createSurfaceRegistry()
-
 /**
  * Registers the component rendered when native opens a surface called `name`.
  * Call it at module top level so the name exists once bundle evaluation ends.
@@ -39,18 +35,3 @@ const registry = createSurfaceRegistry()
 export function registerSurface<P extends JsonProps<P>>(name: string, Component: ComponentType<P>): void {
   registry.register(name, Component as SurfaceComponent)
 }
-
-const handlers = createSurfaceHandlers<ViewController>({
-  registry,
-  renderRoot,
-  // Commit the first render inside the mount call: native views exist and are laid out when mount returns.
-  rootOptions: { syncFirstRender: true },
-  reportReady: (surfaceId) => SurfaceRegistry.reportReady(surfaceId),
-  reportFailed: (report) => SurfaceRegistry.reportFailed(report),
-})
-
-SurfaceRegistry.installHandlers(
-  (request, controller) => handlers.mount(request, controller),
-  (surfaceId, propsJson) => handlers.update(surfaceId, propsJson),
-  (surfaceId) => handlers.unmount(surfaceId),
-)

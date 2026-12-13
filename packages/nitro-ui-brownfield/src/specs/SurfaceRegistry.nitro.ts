@@ -47,6 +47,17 @@ export declare class SurfaceRegistry extends HybridObject {
     unmount: (surfaceId: string) => void,
   ): void
 
+  /**
+   * Installs the functions native calls about the runtime and its surfaces. Called once when `nitro-ui-brownfield`
+   * is evaluated, right after `installHandlers`. Native forgets them when it creates or destroys a runtime.
+   * - `activityChanged`: a mounted surface's activity; sent right after each mount and after each change while mounted.
+   * - `runtimeWillDestroy`: called synchronously, while JavaScript is alive, before native drops the handlers.
+   */
+  static installObservers(
+    activityChanged: (surfaceId: string, isActive: boolean) => void,
+    runtimeWillDestroy: () => void,
+  ): void
+
   /** The root of `surfaceId` committed for the first time. Later calls for the same id are ignored. */
   static reportReady(surfaceId: string): void
 
