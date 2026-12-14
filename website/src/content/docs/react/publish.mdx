@@ -62,7 +62,7 @@ symbols/<platform>/main.hbc.map, main.js   source map of the app code
 The first run compiles the native engine and takes a few minutes. After that, caches skip every layer that did not change. A change to your React code rebuilds only the bundled content, as long as the contract stays the same and the code uses the same parts of the framework. The command prints `HIT` or `MISS` for each layer. While you try things, `--ios-slices simulator` builds only the iOS simulator slice, so the first iOS run builds one slice instead of two. The dev variant (`--variant dev`, also used by `nuib dev` and `nuib link --dev`) has its own engine build, so its first run is slow too.
 
 <Aside type="caution" title="Bundled images are not packaged on iOS yet.">
-When the project has bundled image assets, `nuib package` stops with an error for iOS. On Android, images are packaged.
+When the project has bundled image assets, `nuib package` stops with an error for iOS. On Android, images are packaged. [Known limits](/start/known-limits/#on-ios-nuib-package-stops-when-the-project-has-bundled-images) shows how to load an image that ships inside the native app instead.
 </Aside>
 
 ## Variants: `release` and `dev`

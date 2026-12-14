@@ -323,7 +323,9 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     throw new Error(
       `The project has ${images.length} image asset(s) (${images.slice(0, 3).join(', ')}). They cannot go into the XCFramework yet: ` +
         "the renderer loads bundled images with UIImage(named:in: nil), that is from the app's main bundle only " +
-        '(nitro-ui-renderer/Sources/NitroUIRenderer/Components/Image/BundledImage.swift), so a catalog inside the framework would never be found.',
+        '(nitro-ui-renderer/Sources/NitroUIRenderer/Components/Image/BundledImage.swift), so a catalog inside the framework would never be found. ' +
+        "What works today: ship the images inside the native apps (the main bundle on iOS, a drawable resource on Android) and load them by name with " +
+        "new ImageLoader(async () => ({ resourceName: '<name>' })) from nitro-ui-renderer/hybrids. The docs page Known limits has an example.",
     )
   }
   const frameworkSourceBytes = await readFile(frameworkSource)

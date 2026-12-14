@@ -205,6 +205,13 @@ block.listener = object : SurfaceHostListener {
 - **Callbacks arrive on the main thread, in order.**
 - **Commands from a callback run a moment later.** If you call `retry()`, `close()` or `updateProps` from inside a callback, the command runs on the next turn of the main loop, not inside the callback. So `host.state` has not changed yet on the next line. `updateProps` still checks the props and throws at once.
 
+## Back and navigation inside a surface
+
+A surface can have its own stack of screens, made with Nitro UI's stack navigator. The library adds no back handling of its own on either platform. What follows is what Nitro UI's navigator and each platform do.
+
+- **Android.** The navigator registers an `OnBackPressedCallback` on the back dispatcher of the Activity the surface is in, and enables it while its stack can go back. The system back then goes back inside the surface first, and reaches your app when the surface is at its first screen. AndroidX asks the callback that was added last first, so an enabled callback that your app adds after the surface mounted gets back before the surface. Add your own callback before you mount the surface if the surface should go first.
+- **iOS.** The back button of your navigation bar and the edge swipe belong to your `UINavigationController`: they pop your whole screen, at whatever step the surface's own stack is. The surface's own stack is not asked, and the library has no API that asks it first.
+
 ## Handle a failure
 
 When a surface cannot load or its React code throws while rendering, the host moves to `failed`. Your app keeps running, and surfaces that are already `live` are not affected. You decide what the user sees and whether to try again.
@@ -233,6 +240,11 @@ block.fallbackViewFactory = { context, failure ->
 </Tabs>
 
 The host shows the fallback when it enters `failed` and removes it when it leaves that state. On Android you give a factory instead of a view, and it receives the failure so the view can show a message that fits the cause.
+
+The fallback is placed inside the host and sized to it, and it follows the host's size.
+
+- **iOS.** The host adds the view you gave, the same instance every time it fails. The view does not receive the failure: read it in the delegate's `surfaceHost(_:didChange:)` and update the view there. Setting `fallbackView` while the host is failed shows the new view at once.
+- **Android.** The host calls the factory once each time it enters `failed`, with the context of its container and the failure, and drops the view when it leaves. Setting `fallbackViewFactory` while the host is failed calls the new factory at once.
 
 ### Retry, with a limit
 

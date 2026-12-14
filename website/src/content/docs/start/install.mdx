@@ -78,6 +78,25 @@ Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports o
 
 </Steps>
 
+## What a project that only provides surfaces keeps from the starter
+
+`create-nitro-ui` writes a complete standalone app: native projects in `ios/` and `android/`, an app component, image assets and `app.json`. A project that only provides surfaces to native apps needs part of it.
+
+| From the starter | In a surfaces-only project |
+| --- | --- |
+| `app.json` | Keep it. `nitro-ui prepare` reads it, and `nuib package` runs `nitro-ui prepare`. `name` is required. |
+| `ios.project` and `android.project` in `app.json` | They decide which platforms are prepared. `nitro-ui prepare` prepares a platform only when the directory the key names exists. Without the keys it looks for `ios/NitroUI.xcodeproj` and `android`, the starter's own projects. |
+| `ios/` and `android/` | `nuib package` does not build them; they only have to exist for the rule above. Keep them, or delete them and point `ios.project` and `android.project` at the native apps' projects, as the [example project](/start/examples/) does. |
+| `modules` in `app.json` | Only for Nitro modules kept in the project's own directories (the default pattern is `Modules/*`). Nitro modules installed as dependencies are found through `package.json` and need no entry. |
+| The entry file | `app.json` `entry`, `src/index.tsx` when the key is absent. It is the file that calls `registerSurface` ([Your first surface](/react/first-surface/)). |
+| The starter's app component and its image assets | Not needed. Delete them, or at least stop importing them from the entry: an image the entry still reaches is bundled, and bundled images stop `nuib package` on iOS ([Known limits](/start/known-limits/#on-ios-nuib-package-stops-when-the-project-has-bundled-images)). |
+
+When a platform's project directory does not exist, `nuib package` stops for that platform and names the key:
+
+```text
+nuib: nitro-ui prepare did not prepare Android: it prepares a platform only when app.json's android.project names an existing directory, and <project>/android does not exist. Point android.project at your Android app's Gradle project (or create that directory), then run nuib package again.
+```
+
 ## Check that the patches are applied
 
 Two read-only commands report the state.
