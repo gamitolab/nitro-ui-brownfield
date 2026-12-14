@@ -199,10 +199,10 @@ Some Nitro modules need a setup step on Android before their first call. Nitro U
 
 For the modules it knows, the library runs the same setup itself when the native app configures the runtime. It uses the application context, so it holds no Activity. Nobody adds code for it, in the React project or in the native app.
 
-| Module | What works inside a surface |
-| --- | --- |
-| `nitro-links` | `Linking.openURL` |
-| `nitro-mmkv` | Storage |
+| Module | What the setup is for | Run on a device |
+| --- | --- | --- |
+| `nitro-links` | `Linking.openURL` | Yes: the Android example opens a link from an embedded and a full screen surface. |
+| `nitro-mmkv` | Storage | Not yet. It is set up by the same generated code; nobody has run it inside a surface. |
 
 For any other module that declares an activity initializer, `nuib package --platform android` prints one line per module:
 
