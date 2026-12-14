@@ -2,10 +2,6 @@
  * A minimal, self-contained React root for tests. Real `react-reconciler` 0.34.0, the version `nitro-ui-renderer`
  * uses, with a host config that keeps plain objects. Like `renderRoot` in the renderer, each root gets its own
  * reconciler instance.
- *
- * `flushSync` on the handle is this file's own copy of the member `flushSurface` expects on the renderer's
- * `RootHandle` (`src/renderRoot.ts` of `nitro-ui-renderer`), so the mechanism is tested whether or not the installed
- * renderer has the member. Keep the two bodies in step.
  */
 import type { ReactNode } from 'react'
 // @ts-expect-error: `react-reconciler` ships no declarations and this package does not install its types; the
@@ -94,8 +90,6 @@ export interface TestRootHandle {
   render(node: ReactNode): void
   /** Unmounts and commits before returning. Calling it again does nothing. */
   unmount(): void
-  /** Same contract as `flushSync` on the renderer's `RootHandle`. */
-  flushSync<T>(fn: () => T): T
   /** The text of the committed tree. */
   text(): string
 }
@@ -119,20 +113,6 @@ export function createTestRootHandle(): TestRootHandle {
       NitroUIRenderer.updateContainerSync(null, root, null, null)
       NitroUIRenderer.flushSyncWork()
     },
-    // --- the body of RootHandle.flushSync, as the renderer's renderRoot.ts has it once its root handle can flush ---
-    flushSync(fn) {
-      if (isUnmounted || NitroUIRenderer.isAlreadyRendering()) {
-        return fn();
-      }
-      // Like react-dom's flushSync(fn): updates that fn schedules in this root are committed before this returns.
-      return NitroUIRenderer.flushSyncFromReconciler(fn);
-    },
-    // --- end ---
     text: () => container.children.map(textOf).join(''),
   }
-}
-
-/** Lets React commit updates scheduled from outside a render (microtasks and the scheduler's timers). */
-export async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0))
 }

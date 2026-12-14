@@ -24,6 +24,7 @@ import XCTest
   func mount(surfaceId: String, name: String, propsJson: String, in controller: any EngineSurfaceController) throws {}
   func update(surfaceId: String, propsJson: String) throws {}
   func unmount(surfaceId: String) throws {}
+  func sendSurfaceActivity(surfaceId: String, isActive: Bool) {}
 }
 
 @MainActor final class MemoryWarningTests: XCTestCase {

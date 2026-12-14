@@ -141,6 +141,15 @@ public final class HybridSurfaceRegistrySpec_cxx {
     }
   }
 
+  public class func installObservers(activityChanged: UnsafeRawPointer, runtimeWillDestroy: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try HybridSurfaceRegistry.installObservers(activityChanged: activityChanged.load(as: margelo.nitro.brownfield.swift_bridge.Callback_void_swift__String_bool.self), runtimeWillDestroy: runtimeWillDestroy.load(as: margelo.nitro.brownfield.swift_bridge.Callback_void.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public class func reportReady(surfaceId: String) -> bridge.Result_void {
     do {
       try HybridSurfaceRegistry.reportReady(surfaceId: surfaceId)

@@ -121,4 +121,50 @@ namespace margelo::nitro::brownfield::swift_bridge {
       }
     });
   }
+
+  Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag> callSync_Callback_void_swift__String_bool(const Callback_void_swift__String_bool& callback, const void* NON_NULL param0, bool param1) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), param1);
+      return Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String_bool(const Callback_void_swift__String_bool& callback, const void* NON_NULL param0, bool param1) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), param1);
+  }
+
+  void callAndForget_Callback_void_swift__String_bool(const Callback_void_swift__String_bool& callback, const void* NON_NULL param0, bool param1) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), param1);
+  }
+
+  Callback_void_swift__String_bool create_Callback_void_swift__String_bool(std::function<Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>(const void* NON_NULL param0, bool param1)> closure) {
+    return Callback_void_swift__String_bool::make([closure = std::move(closure)](const swift::String& param0, bool param1) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0, param1);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
+    try {
+      callback.callSync();
+      return Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::brownfield::swift_bridge::ResultTag>()> closure) {
+    return Callback_void::make([closure = std::move(closure)]() -> void {
+      auto __result = closure();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
 } // namespace margelo::nitro::brownfield::swift_bridge

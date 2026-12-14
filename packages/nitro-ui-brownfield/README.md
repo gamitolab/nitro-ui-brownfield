@@ -20,8 +20,9 @@ starts at [its native integration page](../nitro-ui-brownfield-cli/docs/native-i
 
 - `src/`: the JavaScript API (`registerSurface`, the surface registry, descriptor validation and the mount, update and
   unmount handlers).
-- `src/specs/SurfaceRegistry.nitro.ts`: the native-JavaScript contract; `nitrogen/generated/` holds the Swift, Kotlin
-  and C++ bindings Nitrogen generates from it (never edited by hand).
+- `src/specs/SurfaceRegistry.nitro.ts`: the native-JavaScript contract (the surface handlers, the observers of surface
+  activity and of the runtime's teardown, and the ready and failure reports); `nitrogen/generated/` holds the Swift,
+  Kotlin and C++ bindings Nitrogen generates from it (never edited by hand).
 - The package is discovered as an app module through `nitro.json` by `nitro-ui prepare`.
 - `nitro-ui-brownfield/internal` (`src/internal.ts`): for libraries built on this package, not for apps; it may change
   between versions.

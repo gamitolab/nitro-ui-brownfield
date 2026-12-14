@@ -24,6 +24,7 @@ public protocol HybridSurfaceRegistrySpec_protocol: HybridSurfaceRegistrySpec_ba
 
   // Static Methods
   static func installHandlers(mount: any Callback<(/* request */ SurfaceMountRequest, /* controller */ (any HybridViewControllerSpec)), Void>, update: any Callback<(/* surfaceId */ String, /* propsJson */ String), Void>, unmount: any Callback<(/* surfaceId */ String), Void>) throws -> Void
+  static func installObservers(activityChanged: any Callback<(/* surfaceId */ String, /* isActive */ Bool), Void>, runtimeWillDestroy: any Callback<(), Void>) throws -> Void
   static func reportReady(surfaceId: String) throws -> Void
   static func reportFailed(report: SurfaceFailureReport) throws -> Void
 }

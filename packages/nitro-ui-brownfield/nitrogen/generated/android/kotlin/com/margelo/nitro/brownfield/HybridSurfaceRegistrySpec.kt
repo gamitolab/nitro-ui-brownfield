@@ -65,6 +65,8 @@ abstract class HybridSurfaceRegistrySpec: HybridObject() {
     // Static Methods
     fun installHandlers(mount: Callback<(request: SurfaceMountRequest, controller: com.margelo.nitro.renderer.HybridViewControllerSpec) -> Unit>, update: Callback<(surfaceId: String, propsJson: String) -> Unit>, unmount: Callback<(surfaceId: String) -> Unit>): Unit
 
+    fun installObservers(activityChanged: Callback<(surfaceId: String, isActive: Boolean) -> Unit>, runtimeWillDestroy: Callback<() -> Unit>): Unit
+
     fun reportReady(surfaceId: String): Unit
 
     fun reportFailed(report: SurfaceFailureReport): Unit
@@ -82,6 +84,13 @@ abstract class HybridSurfaceRegistrySpec: HybridObject() {
     @Keep
     private fun installHandlers_cxx(mount: Callback<(request: SurfaceMountRequest, controller: com.margelo.nitro.renderer.HybridViewControllerSpec) -> Unit>, update: Callback<(surfaceId: String, propsJson: String) -> Unit>, unmount: Callback<(surfaceId: String) -> Unit>): Unit {
       HybridSurfaceRegistry.installHandlers(mount, update, unmount)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun installObservers_cxx(activityChanged: Callback<(surfaceId: String, isActive: Boolean) -> Unit>, runtimeWillDestroy: Callback<() -> Unit>): Unit {
+      HybridSurfaceRegistry.installObservers(activityChanged, runtimeWillDestroy)
     }
 
     @JvmStatic

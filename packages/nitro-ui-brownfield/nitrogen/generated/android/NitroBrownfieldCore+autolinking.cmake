@@ -13,8 +13,10 @@ target_include_directories(NitroBrownfieldCore PRIVATE
 )
 target_sources(NitroBrownfieldCore PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroBrownfieldCoreOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string_bool.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string_std__string.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridSurfaceRegistrySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSurfaceFailureCause.cpp"

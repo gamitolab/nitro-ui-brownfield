@@ -15,6 +15,15 @@ final class HybridSurfaceRegistry: HybridSurfaceRegistrySpec {
     }
   }
 
+  static func installObservers(
+    activityChanged: any Callback<(String, Bool), Void>,
+    runtimeWillDestroy: any Callback<(), Void>
+  ) throws {
+    MainActor.assumeIsolated {
+      EngineImpl.shared.install(RuntimeObservers(activityChanged: activityChanged, runtimeWillDestroy: runtimeWillDestroy))
+    }
+  }
+
   static func reportReady(surfaceId: String) throws {
     MainActor.assumeIsolated {
       EngineImpl.shared.reportReady(surfaceId)

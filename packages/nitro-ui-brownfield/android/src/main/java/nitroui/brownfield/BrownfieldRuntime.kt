@@ -288,8 +288,13 @@ object BrownfieldRuntime {
   private fun activeSessions(): List<SurfaceSession> =
     sessions.values.mapNotNull { it.get() }.filter { it.state == SurfaceState.Mounting || it.state == SurfaceState.Live }
 
-  /** Drops the handlers, then closes the runtime, like `NitroSession.close()`. */
+  /**
+   * Tells JavaScript that the runtime will be destroyed (only when one exists), drops the handlers, then closes the
+   * runtime, like `NitroSession.close()`.
+   */
   private fun tearDown(resetState: Boolean = true) {
+    // Synchronously, while JavaScript is alive and before the handlers are dropped.
+    if (jsRuntime != null) JavaScriptObservers.runtimeWillDestroy()
     handlers = null
     val runtime = jsRuntime
     jsRuntime = null
@@ -357,6 +362,7 @@ object BrownfieldRuntime {
       return finish(SurfaceFailure(SurfaceFailureReason.EvaluationError, CONFIGURE_MESSAGE, BootStage.CREATE_HERMES))
     }
     handlers = null
+    JavaScriptObservers.clear()
 
     // Stage 1: create Hermes, install Nitro and, in release builds, evaluate the static framework.
     state = RuntimeState.Booting(BootStage.CREATE_HERMES)

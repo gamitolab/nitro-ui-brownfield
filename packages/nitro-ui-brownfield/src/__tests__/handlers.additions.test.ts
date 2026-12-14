@@ -128,7 +128,7 @@ describe('flushSurface while the root handle has no flush member', () => {
     registry.register('Points', Points as never)
     const handlers = createSurfaceHandlers<string>({
       registry,
-      // The renderer's RootHandle today: render and unmount only.
+      // A root handle with render and unmount only, as a renderer without the flush member has.
       renderRoot: (): SurfaceRootHandle => ({ render: () => {}, unmount: () => {} }),
       reportReady: () => {},
       reportFailed: () => {},
