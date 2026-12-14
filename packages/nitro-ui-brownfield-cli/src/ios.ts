@@ -14,6 +14,7 @@ import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
+import { modulesList, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
 /**
@@ -238,7 +239,7 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
       nitrogen: join(library, 'nitrogen'),
       facade: join(library, 'facade'),
     },
-    stagedFromProject: engine.entries.filter((name) => !name.startsWith('app-')).map((name) => join(engine.native, name)),
+    stagedFromProject: engine.entries.filter((name) => name !== OWN_MODULE_PACKAGE).map((name) => join(engine.native, name)),
     bundle: iosBundleInvocation(context, content),
     xcodebuild: slices.map((slice) => ({ slice, ...xcodebuildInvocation({ module, slice, derivedData: engine.derivedData, pkg: engine.pkg, variant, prefixMaps }) })),
     createXcframework: {
@@ -270,9 +271,17 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     await rm(entry, { recursive: true, force: true })
     await mkdir(staging, { recursive: true })
     for (const name of entries) {
-      if (name.startsWith('app-')) continue // the library's own wrapper: the staging package builds it instead
+      if (name === OWN_MODULE_PACKAGE) continue // the library's own wrapper: the staging package builds it instead
       await run(['cp', '-RP', join(native, name), staging])
     }
+    // The project's other Nitro modules: linked by the binary manifest and registered when the binary loads.
+    const modules = projectModules(
+      await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
+      await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
+    )
+    await mkdir(join(pkg, 'modules'), { recursive: true })
+    await writeFile(join(pkg, 'modules/modules.txt'), modulesList(modules))
+    await writeFile(join(pkg, 'modules/ProjectModules.cpp'), modules.source)
     await mkdir(join(pkg, 'content'), { recursive: true })
     await mkdir(join(pkg, 'interface'), { recursive: true })
     await copyFile(join(library, 'scripts/ios/binary-package.swift'), join(pkg, 'Package.swift'))
