@@ -250,6 +250,8 @@ object BrownfieldRuntime {
 | `restartOnNextTurn()` | Swift only. The same restart, always on the next main run-loop turn and never inside the current call. |
 | `handleMemoryPressure()` | Asks the JavaScript engine to collect garbage. In versions after 0.1.1 the library calls it itself when the system warns about memory, so you do not forward the warning; on 0.1.1, call it from your memory warning handler. Call it when you want a collection sooner. See [memory after `close()`](#memory-after-close). |
 
+`booting(stage)` (Kotlin `Booting(stage)`) means that stage is starting; the time each stage took is in the boot report. The observer (Swift) and the listeners (Kotlin) are called on the main thread, inside the call that changed the state. A boot runs all its stages in one main-thread call, so the app draws no frame between two stages: a progress view that follows the stages only shows the last one.
+
 ## BootPolicy
 
 *Base API*
@@ -375,6 +377,8 @@ The height of an embedded view comes from your own layout. `init(coder:)` is una
 A `SurfaceFragment` keeps the latest descriptor in its arguments, and a `SurfaceHostView` saves it in its view state, so it needs a view id. After process death both come back with the same id and the latest props and mount again. Keep the descriptor when you re-create a `SurfaceHostView` yourself: a view built with a new descriptor is a new surface.
 
 </Aside>
+
+The views and view controllers under a host belong to the library and to Nitro UI. Which views are there, their classes and their order are not part of the API and can change in any version: do not look for them, keep references to them or drive them from your app.
 
 ## Host members
 

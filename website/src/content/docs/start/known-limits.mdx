@@ -38,8 +38,25 @@ These limits are known and left as they are in this preview. Each entry says wha
 ## On iOS, `nuib package` stops when the project has bundled images
 
 - **What you see:** `nuib package` stops with an error on iOS. Android packages the same images.
-- **When it happens:** The project has bundled images.
-- **What to do:** No workaround is documented in this preview.
+- **When it happens:** The project has bundled images: images that the React code imports from a file, such as `import photo from './photo.png'`.
+- **What to do:** Ship the images inside each native app and load them in React by name. The native app owns the files:
+
+- iOS: an image in the app's main bundle, in an asset catalog or as a file. Nitro UI loads it with `UIImage(named:)`.
+- Android: a drawable resource of the app (`res/drawable`, `res/drawable-nodpi` and so on), named without its extension.
+
+```tsx
+import { Image } from 'nitro-ui-renderer'
+import { ImageLoader } from 'nitro-ui-renderer/hybrids'
+
+// One loader per image. Keep it outside the component, so it is not created again on every render.
+const photo = new ImageLoader(async () => ({ resourceName: 'trail_01' }))
+
+export function Photo() {
+  return <Image image={photo} layout={{ width: 120, height: 80 }} />
+}
+```
+
+The same code runs on both platforms when both apps use the same name. A name that the app does not have fails when the image loads: `Failed to load image resource <name>.` on iOS, `No Android drawable named <name> exists.` on Android. The showcase in this repository loads all its photos this way.
 
 ## The patch step was exercised on one toolchain only
 
