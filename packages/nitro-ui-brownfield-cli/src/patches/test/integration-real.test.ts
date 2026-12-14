@@ -10,7 +10,7 @@ import { installedCopies } from '../tree'
 // Integration suite with the patch set this CLI ships (src/patches/set/), the real `bun install` and the real Nitro
 // UI packages from the public npm registry (read-only downloads). Skipped unless NUIB_PATCHES_INTEGRATION=1.
 // The scratch app has the dependencies of the create-nitro-ui starter plus the five patched packages as direct
-// dependencies, all at exactly the supported version (0.3.0); it leaves out the starter's
+// dependencies, all at exactly the supported version (0.6.1); it leaves out the starter's
 // `postinstall: nitro-ui prepare` and its workspaces. The wrong-version app has every package at 0.2.0, a real older
 // release, with one patched package as a dev dependency. The reference trees are rebuilt here from the tarballs, checked
 // against the hashes the manifest records, with git apply. Scratch directories are kept and printed.
@@ -44,7 +44,7 @@ function tree(dir: string): Record<string, string> {
 
 const bunTags = (dir: string) => [...new Bun.Glob('.bun-tag-*').scanSync({ cwd: dir, dot: true })]
 
-const SUPPORTED = '0.3.0'
+const SUPPORTED = '0.6.1'
 /** A real older release of the same packages, for the wrong-version case. */
 const WRONG = '0.2.0'
 const NITRO_UI = ['nitro-ui-core', 'nitro-ui-renderer', 'nitro-ui-navigation', 'nitro-ui-glass', 'nitro-ui-cli', 'nitro-ui-bundler', 'nitro-ui-runtime', 'nitro-ui-dev']
@@ -65,7 +65,7 @@ function appPackageJson(version: string, devNames: string[] = [], names = NITRO_
 
 const KOTLIN = { name: 'nitro-ui-renderer', path: 'android/src/main/java/com/margelo/nitro/renderer/NitroHost.kt' }
 
-describe.skipIf(!enabled)('integration: the shipped Nitro UI 0.3.0 patch set with real bun install', () => {
+describe.skipIf(!enabled)('integration: the shipped Nitro UI 0.6.1 patch set with real bun install', () => {
   let trees: Trees
   const out: string[] = []
   const context = (app: string): PatchContext => ({ app, patchSet: DEFAULT_PATCH_SET, runner, print: (l) => out.push(l) })

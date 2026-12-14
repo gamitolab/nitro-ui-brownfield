@@ -169,10 +169,10 @@ index 1155b6d1f0e0ffda507cec12d92b679ed1e14bd6..ab02ce75144c1eba1f9d68c71f642168
      lifecycle = activity.lifecycle
      Toast.hide()
 diff --git a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
-index dda37960acd454fbb3097c8195135aa0ddcf2c20..f0e59a0ff4cbfaf471b37ddcc3837cdceb9a0e38 100644
+index 8b65cf1fa8a5dfb7cb428064179151992133a519..0fabbdb12e08acadba8b2fd40a6bdefb357e85ea 100644
 --- a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
 +++ b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
-@@ -44,7 +44,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
+@@ -45,7 +45,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
  import androidx.lifecycle.Lifecycle
  import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.LifecycleOwner
@@ -181,7 +181,7 @@ index dda37960acd454fbb3097c8195135aa0ddcf2c20..f0e59a0ff4cbfaf471b37ddcc3837cdc
  import java.nio.ByteBuffer
  import java.nio.ByteOrder
  import java.util.concurrent.CountDownLatch
-@@ -86,8 +86,15 @@ internal object ReloadAnimation {
+@@ -100,8 +100,15 @@ internal object ReloadAnimation {
      hideRequested = false
      if (this.mode == mode && finishing == false) return
      remove()

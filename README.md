@@ -6,7 +6,7 @@ Nitro UI Brownfield embeds React surfaces inside an existing native iOS or Andro
 
 **Preview, and independent.** This is a preview release, version 0.1.1. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
 
-It supports Nitro UI 0.3.0, exactly. To work, it patches five Nitro UI packages inside your project. Read [What this library patches in Nitro UI, and why](#what-this-library-patches-in-nitro-ui-and-why) before you adopt it.
+The published version, 0.1.1, supports Nitro UI 0.3.0, exactly. Versions after 0.1.1 support Nitro UI 0.6.1, exactly; the commands below move to it with the next release. To work, it patches five Nitro UI packages inside your project. Read [What this library patches in Nitro UI, and why](#what-this-library-patches-in-nitro-ui-and-why) before you adopt it.
 
 ## Showcase app
 
@@ -223,7 +223,7 @@ All of these are known and left as they are in this preview. The full entries (w
 | Path | What it is |
 | --- | --- |
 | `packages/nitro-ui-brownfield` | The library: Swift facade, Kotlin, Nitro bindings, the JavaScript surface registry |
-| `packages/nitro-ui-brownfield-cli` | The `nuib` command, the Nitro UI 0.3.0 patch set and the viewer apps |
+| `packages/nitro-ui-brownfield-cli` | The `nuib` command, the Nitro UI patch set and the viewer apps |
 | `examples/surfaces` | The React project both example apps consume |
 | `examples/ios`, `examples/android` | An existing UIKit app and an existing Views app that consume it |
 | `examples/showcase` | A larger app on the published packages: native and Nitro UI lists side by side, measured |

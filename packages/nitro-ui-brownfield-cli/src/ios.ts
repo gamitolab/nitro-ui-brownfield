@@ -14,6 +14,8 @@ import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
+import { patchFiles } from './platform/patch-files'
+import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
 /**
@@ -188,7 +190,7 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
       { label: 'package/nitro-ui-brownfield', path: library },
       { label: 'package/nitro-ui-cli', path: dirname(dirname(context.cli)) },
     ],
-    files: [],
+    files: await patchFiles(project),
     settings: iosEngineSettings({ minimum: config.ios!.minimum, module: config.name, exportList, variant, toolchain }),
     normalize: context.normalize,
   }
@@ -238,7 +240,7 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
       nitrogen: join(library, 'nitrogen'),
       facade: join(library, 'facade'),
     },
-    stagedFromProject: engine.entries.filter((name) => !name.startsWith('app-')).map((name) => join(engine.native, name)),
+    stagedFromProject: engine.entries.filter((name) => name !== OWN_MODULE_PACKAGE).map((name) => join(engine.native, name)),
     bundle: iosBundleInvocation(context, content),
     xcodebuild: slices.map((slice) => ({ slice, ...xcodebuildInvocation({ module, slice, derivedData: engine.derivedData, pkg: engine.pkg, variant, prefixMaps }) })),
     createXcframework: {
@@ -270,8 +272,17 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     await rm(entry, { recursive: true, force: true })
     await mkdir(staging, { recursive: true })
     for (const name of entries) {
-      if (name.startsWith('app-')) continue // the library's own wrapper: the staging package builds it instead
+      if (name === OWN_MODULE_PACKAGE) continue // the library's own wrapper: the staging package builds it instead
       await run(['cp', '-RP', join(native, name), staging])
+    }
+    // The project's other Nitro modules: linked by the binary manifest and registered when the binary loads.
+    const modules = projectModules(
+      await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
+      await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
+    )
+    for (const file of stagedModuleFiles(modules)) {
+      await mkdir(dirname(join(pkg, file.path)), { recursive: true })
+      await writeFile(join(pkg, file.path), file.text)
     }
     await mkdir(join(pkg, 'content'), { recursive: true })
     await mkdir(join(pkg, 'interface'), { recursive: true })
@@ -481,7 +492,7 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     modules.push(await projectModule(directory, 'ios'))
   }
   context.log('ios: source map of main.hbc')
-  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: dirname(dirname(context.cli)), platform: 'ios', bytecode: await readFile(bytecode), out: context.out })
+  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: dirname(dirname(context.cli)), platform: 'ios', bytecode: await readFile(bytecode), bundlerMap: join(content, 'derived/main.hbc.map'), out: context.out })
   context.log(sourceMap.status === 'written' ? `ios: wrote ${sourceMap.path} and ${sourceMap.bundle}` : `ios: no source map: ${sourceMap.reason}`)
   const output: IOSOutput = {
     engine: engine.hash,

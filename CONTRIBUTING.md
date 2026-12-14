@@ -47,7 +47,7 @@ bun scripts/names/check.ts README.md INSTALL.md packages examples
 
 ## Patches against Nitro UI
 
-This library needs changes that Nitro UI 0.3.0 does not contain. They are kept as patch files against the exact npm tarballs of Nitro UI 0.3.0, in `packages/nitro-ui-brownfield-cli/src/patches/set`, and our CLI applies them in the user's app. This repository does not carry copies of Nitro UI packages.
+This library needs changes that Nitro UI 0.6.1 does not contain. They are kept as patch files against the exact npm tarballs of Nitro UI 0.6.1, in `packages/nitro-ui-brownfield-cli/src/patches/set`, and our CLI applies them in the user's app. This repository does not carry copies of Nitro UI packages.
 
 - A fix that belongs in Nitro UI itself goes to Nitro UI first, as an issue or pull request in its repository. Only after that do we carry it as a patch, with a link to the upstream report.
 - A patch file is a derivative work of Nitro UI. New or changed patch files keep the notice in [NOTICE](NOTICE).

@@ -4,7 +4,7 @@ This is the complete procedure to get a React surface of Nitro UI Brownfield on 
 
 Nitro UI Brownfield is an independent, third-party preview library built on Nitro UI by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo. It supports Nitro UI 0.3.0, exactly, and its install step patches five Nitro UI packages inside your project: read [the patching section of the README](README.md#what-this-library-patches-in-nitro-ui-and-why) first.
 
-Versions in this guide: Nitro UI Brownfield packages `0.1.1`, Nitro UI `0.3.0`.
+Versions in this guide: Nitro UI Brownfield packages `0.1.1`, Nitro UI `0.3.0`, the published pair. Versions after 0.1.1 support Nitro UI 0.6.1, exactly; this guide moves to it with the next release.
 
 ## 0. Check your machine
 

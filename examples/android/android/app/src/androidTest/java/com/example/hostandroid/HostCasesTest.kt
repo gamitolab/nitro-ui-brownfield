@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +102,38 @@ class HostCasesTest {
       val saved = Host.onMainValue { SurfaceDescriptor.fromBundle(surface!!.requireArguments()) }
       assertEquals(surface!!.descriptor, saved)
       assertEquals("Grace", saved.props["userName"])
+    }
+  }
+
+  /** Taps the surface's "Open link" control: the native link target opens, and back in the surface the call has resolved. */
+  private fun openLinkAndReturn() {
+    Host.click("Open link")
+    if (!Host.appears("Link target: nuib-example://link")) {
+      fail("The link target did not open; the surface shows \"${Host.textStartingWith("Link: ")}\".")
+    }
+    Host.device.pressBack()
+    Host.waitText("Link: opened")
+  }
+
+  /**
+   * A surface opens a URL with `Linking.openURL` (nitro-links) in an Activity that is not a NitroActivity: from the
+   * embedded block, again after that Activity is re-created, and from a surface in a second Activity.
+   */
+  @Test
+  fun surfaceOpensLink() {
+    ActivityScenario.launch(EmbeddedBlockActivity::class.java).use { scenario ->
+      Host.waitText("Block: live")
+      openLinkAndReturn()
+      // The runtime outlives the Activity, so the re-created block still shows "Link: opened"; the link target
+      // opening again is what proves the call works from the new Activity.
+      scenario.recreate()
+      Host.waitText("Block: live")
+      openLinkAndReturn()
+    }
+    ActivityScenario.launch(MainActivity::class.java).use {
+      Host.click("Full-screen React surface")
+      Host.waitText("Profile of Ada")
+      openLinkAndReturn()
     }
   }
 }

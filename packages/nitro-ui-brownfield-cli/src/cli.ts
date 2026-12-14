@@ -9,7 +9,7 @@ import { linkCommand, parseLinkArguments, unlinkCommand, usage as linkUsage } fr
 import { packageCommand, packagePlan, parsePackageArguments, usage as packageUsage } from './commands/package'
 import { parsePublishArguments, publishCommand, usage as publishUsage } from './commands/publish'
 import { patchesCommand } from './patches/commands'
-import { bunRequired, cliVersion } from './runtime'
+import { bunRequired, cliVersion, rerunOnBun } from './runtime'
 
 const help = `nuib <command> [options]
 
@@ -40,6 +40,8 @@ async function main(args: string[]): Promise<number> {
     console.log(await cliVersion())
     return 0
   }
+  const rerun = rerunOnBun(command)
+  if (rerun !== undefined) return rerun
   if (command === 'package') {
     const options = parsePackageArguments(rest, process.cwd())
     if (options === 'help') {

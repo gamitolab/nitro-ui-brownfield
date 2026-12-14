@@ -25,7 +25,7 @@ If nobody has made an artifact for you yet, this is the full path from an empty 
 3. **Package it.** In the React project run:
 
    ```sh
-   bun run nuib package --platform ios
+   bunx --bun nuib package --platform ios
    ```
 
    It writes a Swift package to `<project>/.nuib/out/ios/ShopReact`. The first run builds the engine and takes a few minutes; later runs reuse the cache in `<project>/.nuib/cache`. Add `--ios-slices simulator` to build only the simulator slice while you try things.
@@ -48,7 +48,7 @@ If nobody has made an artifact for you yet, this is the full path from an empty 
 3. **Package it.** In the React project run:
 
    ```sh
-   bun run nuib package --platform android
+   bunx --bun nuib package --platform android
    ```
 
    It writes a local Maven repository to `<project>/.nuib/out/android/maven`, with the AAR under the coordinate `<group>:<artifact>:<version>` from your `brownfield` key.
@@ -62,7 +62,7 @@ If nobody has made an artifact for you yet, this is the full path from an empty 
 </TabItem>
 </Tabs>
 
-For day-to-day work the React team does not repackage for every change: `bun run nuib dev ios` or `bun run nuib dev android` opens your app with the React project live in it. See [Run and develop](/react/develop/).
+For day-to-day work the React team does not repackage for every change: `bunx --bun nuib dev ios` or `bunx --bun nuib dev android` opens your app with the React project live in it. See [Run and develop](/react/develop/).
 
 ## Before you start
 

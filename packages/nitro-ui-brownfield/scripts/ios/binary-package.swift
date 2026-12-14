@@ -12,6 +12,9 @@
 // - the core: the library's own targets, unchanged from Package.swift, plus the generated autolinking that
 //   registers its Nitro module when the binary loads;
 // - the layout provider, which a source build gets from the app's generated NitroUIApp package;
+// - the project's own Nitro modules (`modules/modules.txt`, one `<package> <product>` per line) and the file that
+//   registers their hybrid classes when the binary loads (`modules/ProjectModules.cpp`), both written by
+//   `nuib package`. A source build gets them from the same NitroUIApp package;
 // - the app's compiled React framework (`content/NitroUIFramework.c`), from the same bundler run as `main.hbc`;
 // - the Nitro, renderer, runtime and Hermes code, linked statically because their products are automatic;
 // - in the dev variant only (`variant.txt`), NitroUIDev: the dev client's native side, developer menu and error sheet.
@@ -65,20 +68,46 @@ let bridgeSources = [
 ]
 let cxxSources = ["\(generated)/shared/c++"]
 
+// The project's own Nitro modules. A staging package without the list (scripts/package-ios.sh) links none.
+let projectModules: [(package: String, product: String)] =
+  ((try? String(contentsOfFile: root + "/modules/modules.txt", encoding: .utf8)) ?? "")
+  .split(separator: "\n")
+  .compactMap { line in
+    let parts = line.split(separator: " ")
+    return parts.count == 2 ? (String(parts[0]), String(parts[1])) : nil
+  }
+let registersProjectModules = FileManager.default.fileExists(atPath: root + "/modules/ProjectModules.cpp")
+let projectModuleTargets: [Target] =
+  registersProjectModules
+  ? [
+    .target(
+      name: "\(facade)Modules",
+      dependencies: projectModules.map { .product(name: $0.product, package: $0.package) } + [
+        .product(name: "NitroModules", package: "nitro-core")
+      ],
+      path: "modules",
+      exclude: ["modules.txt"],
+      sources: ["ProjectModules.cpp"],
+      publicHeadersPath: ".",
+      cxxSettings: cxxSettings
+    )
+  ] : []
+
 let package = Package(
   name: facade,
   platforms: platforms,
   products: [
     .library(
       name: facade, type: .dynamic,
-      targets: [facade, "\(name)Cxx", name, "\(name)SwiftBridge", "\(facade)Content"])
+      targets: [facade, "\(name)Cxx", name, "\(name)SwiftBridge", "\(facade)Content"]
+        + projectModuleTargets.map(\.name))
   ],
   dependencies: [
     .package(path: "../nitro-core"),
     .package(path: "../nitro-ui-renderer"),
     .package(path: "../nitro-ui-runtime"),
     .package(path: "../layout-provider"),
-  ] + developmentPackages,
+  ] + developmentPackages + projectModules.map { .package(path: "../\($0.package)") },
   targets: [
     .target(
       name: facade,
@@ -159,7 +188,7 @@ let package = Package(
       ],
       linkerSettings: exportList()
     ),
-  ],
+  ] + projectModuleTargets,
   cxxLanguageStandard: .cxx20
 )
 

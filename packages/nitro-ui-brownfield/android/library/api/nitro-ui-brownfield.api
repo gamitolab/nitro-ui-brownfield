@@ -288,6 +288,15 @@ public final class nitroui.brownfield.MemoryPressureCallbacks implements android
   public void onLowMemory();
   public void onConfigurationChanged(android.content.res.Configuration);
 }
+public interface nitroui.brownfield.ModuleSetup {
+  public static final nitroui.brownfield.ModuleSetup$Companion Companion;
+  public static final java.lang.String IMPLEMENTATION;
+  public abstract void initialize(android.app.Application);
+}
+public final class nitroui.brownfield.ModuleSetup$Companion {
+  public static final java.lang.String IMPLEMENTATION;
+  public final nitroui.brownfield.ModuleSetup find();
+}
 public final class nitroui.brownfield.RestoredRendererFragment extends androidx.fragment.app.Fragment {
   public nitroui.brownfield.RestoredRendererFragment();
 }
@@ -676,4 +685,8 @@ public final class nitroui.brownfield.SurfaceTimings {
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.generated.GeneratedModuleSetup implements nitroui.brownfield.ModuleSetup {
+  public static final nitroui.brownfield.generated.GeneratedModuleSetup INSTANCE;
+  public void initialize(android.app.Application);
 }

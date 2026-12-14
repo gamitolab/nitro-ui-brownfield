@@ -1,8 +1,9 @@
 # iOS example
 
 An existing UIKit app with a native list. One row pushes a React surface as a full screen (`Profile`) on the app's own
-navigation stack; the other opens a native screen that embeds a React block (`Counter`) and changes its props from a
-native stepper. Everything else is UIKit.
+navigation stack; another opens a native screen that embeds a React block (`Counter`) and changes its props from a
+native stepper; the third embeds a block with a text field (`Note`), resizes it, and takes it out of the screen and
+puts it back. Everything else is UIKit.
 
 The app consumes the React project in [`../surfaces`](../surfaces) as **one binary**: the Swift package
 `HostUI` that `nuib package` writes to `examples/surfaces/.nuib/out/ios/HostUI` (one `binaryTarget`,
@@ -13,7 +14,7 @@ JavaScript, no `package.json`, no C++ interop setting, no search path into the r
 ## Prerequisites
 
 See [the requirements page](https://nuib.gamitolab.com/start/requirements/). In short: a Mac with Apple silicon, Xcode, and Bun.
-The binary has arm64 slices only (iOS simulator and device), so build for an arm64 simulator. It runs on Nitro UI 0.3.0, the only supported version; the `nuib patches install` step below applies the library's patches to it.
+The binary has arm64 slices only (iOS simulator and device), so build for an arm64 simulator. It runs on Nitro UI 0.6.1, the version the library in this repository supports; the `nuib patches install` step below applies the library's patches to it.
 
 ## From a clean clone to the surface on screen
 
@@ -67,7 +68,8 @@ xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
   -destination "platform=iOS Simulator,name=$SIMULATOR" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO test
 ```
 
-`HostIOSUITests` opens both screens. `VariantUITests` checks that the release artifact ignores a dev server pairing;
+`HostIOSUITests` opens the three screens: it opens a link from a surface, shows the keyboard over the `Note` block,
+resizes that block and re-attaches it. `VariantUITests` checks that the release artifact ignores a dev server pairing;
 its dev cases run against the dev variant (after `nuib link --dev ../ios`, build with
 `-workspace ios/HostIOSBinary.xcodeproj/project.xcworkspace` and set `TEST_RUNNER_NUIB_VARIANT=dev`; add
 `TEST_RUNNER_HOST_DEV_SERVER=<url>` for the server-up case, and `TEST_RUNNER_NUIB_RECORDED_SERVER=<host:port>` when

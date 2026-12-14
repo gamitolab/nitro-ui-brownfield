@@ -9,7 +9,7 @@ CLI reference for the React team and CI: commands for development and checks. Ev
 
 Run every command in the React project directory, or pass `--project <dir>`. Each command accepts `-h` or `--help`, which prints its options and exits with 0. An option that takes a value needs one: a missing value, or an unknown option, stops the command with exit code 1.
 
-`nuib` is not on your `PATH`. The `nitro-ui-brownfield-cli` package puts it in the project's `node_modules/.bin`, and it runs with Bun. Run it inside the project as `bun run nuib <command>`. The synopses on this page write `nuib` for short; the examples write the full form.
+`nuib` is not on your `PATH`. The `nitro-ui-brownfield-cli` package puts it in the project's `node_modules/.bin`, and it runs with Bun. Run it inside the project as `bunx --bun nuib <command>`. The synopses on this page write `nuib` for short; the examples write the full form.
 
 ## All commands
 
@@ -48,7 +48,7 @@ If a dev server already answers on the port, the command uses it and exits with 
 The exit code of the dev server when it ends. `0` when a server that was already running is used. `1` on a usage or configuration error. `130`, `143` or `129` when the command is stopped by SIGINT (Ctrl-C), SIGTERM or SIGHUP.
 
 ```sh
-bun run nuib dev --port 8090
+bunx --bun nuib dev --port 8090
 ```
 
 ## `nuib dev ios` and `nuib dev android`
@@ -95,14 +95,14 @@ The exit code of the dev server when it ends. `0` when a server that was already
 <TabItem label="iOS">
 
 ```sh
-bun run nuib dev ios --device "iPhone 16"
+bunx --bun nuib dev ios --device "iPhone 16"
 ```
 
 </TabItem>
 <TabItem label="Android">
 
 ```sh
-bun run nuib dev android --device emulator-5554
+bunx --bun nuib dev android --device emulator-5554
 ```
 
 </TabItem>
@@ -148,7 +148,7 @@ A file named `<Surface>.presets.json` gives the viewer named sets of props for t
 The same as [`nuib dev`](#nuib-dev). When the viewer does not open and the dev server was already running, the command exits with `1`.
 
 ```sh
-bun run nuib dev ios --viewer --port 8090
+bunx --bun nuib dev ios --viewer --port 8090
 ```
 
 ## `nuib check`
@@ -214,15 +214,15 @@ The document also has `schema` (`nuib.check/1`), `project` and `artifact` (`name
 `0` when every check passed; warnings do not fail. `1` on a usage or configuration error, or a manifest that cannot be read. Otherwise the sum of the failing checks: `4` types, `8` contract, `16` version policy, `32` size threshold. Types and contract failing together give `12`.
 
 ```sh
-bun run nuib check
+bunx --bun nuib check
 ```
 
 ```sh
-bun run nuib check --against last/manifest.json --max-size-increase 500KB
+bunx --bun nuib check --against last/manifest.json --max-size-increase 500KB
 ```
 
 ```sh
-bun run nuib check --json > check.json
+bunx --bun nuib check --json > check.json
 ```
 
 ## More of the CLI reference

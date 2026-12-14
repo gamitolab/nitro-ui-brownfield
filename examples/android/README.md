@@ -14,7 +14,7 @@ library's API is in `nitroui.brownfield`. The app has no JavaScript, no Node or 
 
 See [the requirements page](https://nuib.gamitolab.com/start/requirements/). In short: Bun, JDK 17, the Android SDK with platform 36,
 the NDK and CMake versions the requirements page lists (packaging compiles the native engine), and an arm64-v8a
-emulator or device: the AAR's native libraries are arm64-v8a only. It runs on Nitro UI 0.3.0, the only supported version; the `nuib patches install` step below applies the library's patches to it.
+emulator or device: the AAR's native libraries are arm64-v8a only. It runs on Nitro UI 0.6.1, the version the library in this repository supports; the `nuib patches install` step below applies the library's patches to it.
 
 ## From a clean clone to the surface on screen
 

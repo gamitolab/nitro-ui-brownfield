@@ -1,6 +1,6 @@
 # Nitro UI patches: `nuib patches`
 
-This preview supports one Nitro UI version: 0.3.0, exactly. It needs changes that Nitro UI 0.3.0 does not have yet. They ship as patch files against the exact npm
+This preview supports one Nitro UI version: 0.6.1, exactly. It needs changes that Nitro UI 0.6.1 does not have yet. They ship as patch files against the exact npm
 tarballs, and this module applies them to your app. Bun applies them at `bun install` through `patchedDependencies`
 in your root `package.json`. This module adds what Bun does not do on its own:
 
@@ -28,10 +28,17 @@ nuib patches status  [--app <dir>]
 | `status` | Prints the same report as `verify` and always exits 0. |
 
 After `install` or `undo`, run `nitro-ui prepare --clean`. The Nitro UI CLI copies `Package.swift` into
-`.nitro/native/` instead of linking it, and it keeps native build caches that `--clean` removes. The Nitro UI 0.3.0
-patches touch only files under `src/` and `android/`: no `Package.swift`, no `*.nitro.ts` spec, no iOS source, no file
-mode and no new top-level entry. So plain `nitro-ui prepare` may well be enough, but a native rebuild without `--clean`
-has not been verified on 0.3.0, so `--clean` stays the step.
+`.nitro/native/` instead of linking it, and it keeps native build caches that `--clean` removes. The Nitro UI 0.6.1
+patches touch files under `src/` and `android/`, and one iOS source file
+(`Sources/NitroUIRenderer/KeyboardInsets.swift` in `nitro-ui-renderer`): no `Package.swift`, no `*.nitro.ts` spec, no
+file mode and no new top-level entry. So plain `nitro-ui prepare` may well be enough, but a native rebuild without
+`--clean` has not been verified on 0.6.1, so `--clean` stays the step.
+
+The iOS change is the fix proposed upstream in
+[margelo/nitro-ui#1170](https://github.com/margelo/nitro-ui/issues/1170), which is open: without it, a surface that
+reads the keyboard inset (`useKeyboardInset`, or a component that uses it) moves or squeezes the native views around
+an embedded block. `nuib package` counts the patch files of your `patchedDependencies` in its engine cache key, so a
+changed patch rebuilds the engine.
 
 Commit `package.json`, `bun.lock` and `patches/nuib/`. A teammate's plain `bun install` then applies the same patches.
 
@@ -57,23 +64,23 @@ Every expected failure prints one message that says what to do, without a stack 
 
 - **Wrong version** (nothing is written): every package not at the supported version, and one command for all of them:
   ```
-  nuib patches: this release of nuib supports Nitro UI 0.3.0 only. These packages are not at the supported version:
-    nitro-ui-bundler: installed 0.2.0, supported 0.3.0
-    nitro-ui-dev: installed 0.2.0, supported 0.3.0
-    nitro-ui-navigation: installed 0.2.0, supported 0.3.0
-    nitro-ui-renderer: installed 0.2.0, supported 0.3.0
-    nitro-ui-runtime: installed 0.2.0, supported 0.3.0
+  nuib patches: this release of nuib supports Nitro UI 0.6.1 only. These packages are not at the supported version:
+    nitro-ui-bundler: installed 0.3.0, supported 0.6.1
+    nitro-ui-dev: installed 0.3.0, supported 0.6.1
+    nitro-ui-navigation: installed 0.3.0, supported 0.6.1
+    nitro-ui-renderer: installed 0.3.0, supported 0.6.1
+    nitro-ui-runtime: installed 0.3.0, supported 0.6.1
   Nothing was changed. Install the supported versions with this one command (a dev dependency stays a dev dependency):
-    bun add --exact nitro-ui-bundler@0.3.0 nitro-ui-dev@0.3.0 nitro-ui-navigation@0.3.0 nitro-ui-renderer@0.3.0 nitro-ui-runtime@0.3.0 nitro-ui-cli@0.3.0 nitro-ui-core@0.3.0 nitro-ui-glass@0.3.0
-  It also moves nitro-ui-cli, nitro-ui-core and nitro-ui-glass: your app lists them at 0.2.0 and they are published from the same repository, so moving only the packages above can leave 0.2.0 copies of them installed.
+    bun add --exact nitro-ui-bundler@0.6.1 nitro-ui-dev@0.6.1 nitro-ui-navigation@0.6.1 nitro-ui-renderer@0.6.1 nitro-ui-runtime@0.6.1 nitro-ui-cli@0.6.1 nitro-ui-core@0.6.1 nitro-ui-glass@0.6.1
+  It also moves nitro-ui-cli, nitro-ui-core and nitro-ui-glass: your app lists them at 0.3.0 and they are published from the same repository, so moving only the packages above can leave 0.3.0 copies of them installed.
   then run: nuib patches install
   ```
   `bun add` keeps a package that `package.json` lists under `devDependencies` there. The command also moves the other
   packages the app lists directly (dependencies and dev dependencies) that belong to the same release: their installed
   `package.json` names the same repository as the installed patched packages, and their installed version is one of the
   mismatching versions. No list of names is kept. A patched package installed at two versions reads
-  `installed 0.3.0 and 0.2.0 (0.2.0 through <dependency>@<version>)`, naming the dependencies of the app that pull the
-  old copy; one the command does not move gets its own line: upgrade it to a release made for Nitro UI 0.3.0. In Bun's
+  `installed 0.6.1 and 0.3.0 (0.3.0 through <dependency>@<version>)`, naming the dependencies of the app that pull the
+  old copy; one the command does not move gets its own line: upgrade it to a release made for Nitro UI 0.6.1. In Bun's
   isolated layout, a store entry `node_modules/.bun/<name>@<version>+<hash>` that `bun.lock` no longer lists (Bun leaves
   it behind after an upgrade) does not count as installed.
 - **Your patch for the same package version:** `package.json already patches <name>@<version> with <path>. Bun allows one patch per package version, ...`
@@ -91,13 +98,13 @@ timestamps, so a second install leaves it byte-identical.
 ```json
 {
   "schema": "nuib.nitro-ui-patches.state/1",
-  "label": "Nitro UI 0.3.0",
+  "label": "Nitro UI 0.6.1",
   "manifestSha256": "<sha256 of the shipped manifest.json>",
   "phase": "installed",
   "createdBlock": true,
   "createdDirectories": ["patches", "patches/nuib"],
-  "keys": { "nitro-ui-renderer@0.3.0": "patches/nuib/nitro-ui-renderer@0.3.0.patch" },
-  "files": { "patches/nuib/nitro-ui-renderer@0.3.0.patch": "<sha256>" },
+  "keys": { "nitro-ui-renderer@0.6.1": "patches/nuib/nitro-ui-renderer@0.6.1.patch" },
+  "files": { "patches/nuib/nitro-ui-renderer@0.6.1.patch": "<sha256>" },
   "packageJsonSha256Before": "<sha256 of package.json before the first install>"
 }
 ```
@@ -110,19 +117,19 @@ Some fields need more explanation:
 
 ## The patch set: `set/manifest.json` and the patch files
 
-The patch set lives in `src/patches/set/`, next to this README: five patch files for Nitro UI 0.3.0
+The patch set lives in `src/patches/set/`, next to this README: five patch files for Nitro UI 0.6.1
 (`nitro-ui-bundler`, `nitro-ui-dev`, `nitro-ui-navigation`, `nitro-ui-renderer`, `nitro-ui-runtime`) and their
 manifest. A build without `set/manifest.json` fails every command with `this nuib build ships no Nitro UI patch set`.
 
 ```json
 {
   "schema": "nuib.nitro-ui-patches/1",
-  "label": "Nitro UI 0.3.0",
+  "label": "Nitro UI 0.6.1",
   "patches": [
     {
       "name": "nitro-ui-renderer",
-      "version": "0.3.0",
-      "file": "nitro-ui-renderer@0.3.0.patch",
+      "version": "0.6.1",
+      "file": "nitro-ui-renderer@0.6.1.patch",
       "sha256": "<sha256 of the patch file>",
       "tarball": { "sha256": "<of the npm tarball>", "sha1": "<dist.shasum>", "integrity": "<dist.integrity: sha512-...>" },
       "files": {
@@ -140,7 +147,7 @@ Provenance is the exact version, the npm tarball checksums and the sha256 of eac
 commit of any repository: a manifest with a `source` field is refused, and so is one with any other schema id. `tarball` is optional; when present, `verify` and `status` print it, for example:
 
 ```
-  nitro-ui-renderer@0.3.0: made against the npm tarball sha512-12FmDUAehxJqRpDS/GedThOEi7bPbEHWjJ6Lt/BpFXnBPid69xrjPyf04W1c1FohUvnYdCoKHaNsvdF3Comvjg==
+  nitro-ui-renderer@0.6.1: made against the npm tarball sha512-ues6RPe7cGpzV914Rn90s089WmI2gF4zdle1beruZHhfIGOpUQFGPApkDRFMSpR9sBsnZ2Z3p6ZH2RIRQNalUg==
 ```
 
 The integrity is the same string Bun writes for that package in `bun.lock`.
@@ -162,8 +169,9 @@ bun src/patches/regenerate-set.ts --source <delivery directory> [--scratch <dir 
 3. removes from each patch the sections that **add** a test file inside the package (under a `test`, `tests` or
    `__tests__` directory, or named `*.test.*` or `*.spec.*`), and those files from the reference tree. A section that
    changes a test file the package already ships stays, so that file keeps compiling against the patched sources. For
-   0.3.0 this removes `src/dev.test.ts` and `src/socketURL.test.ts` from the `nitro-ui-bundler` patch, and keeps the
-   change to `android/src/test/.../PredictiveBackTest.kt` in the `nitro-ui-runtime` patch;
+   0.6.1 this removes `src/dev.test.ts` and `src/socketURL.test.ts` from the `nitro-ui-bundler` patch, removes
+   `android/src/test/.../EmbeddedHostLayoutTest.kt` from the `nitro-ui-runtime` patch, and keeps the changes to
+   `PredictiveBackTest.kt`, `ScrollViewTest.kt` and `SplashScreenTest.kt` in that patch;
 4. builds the manifest, which checks that each distributed patch applies to the pristine tree with `git apply` and
    gives exactly the reference tree. If removing a test file breaks that, the tool stops and writes nothing.
 
@@ -181,7 +189,7 @@ The block that makes the patches builds the manifest with:
 
 ```
 bun src/patches/build-manifest.ts --patches <dir of <name>@<version>.patch> \
-  --pristine <dir>/<name>/ (unpacked npm tarballs) --patched <dir>/<name>/ (patched trees) --label "Nitro UI 0.3.0" \
+  --pristine <dir>/<name>/ (unpacked npm tarballs) --patched <dir>/<name>/ (patched trees) --label "Nitro UI 0.6.1" \
   [--tarballs <dir of <name>-<version>.tgz>]
 ```
 

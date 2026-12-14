@@ -12,11 +12,11 @@ The native app consumes your React project as one binary dependency per platform
 Run `nuib package` in the React project. It reads the `brownfield` key of `package.json` and packages every platform that has a section there: an XCFramework in a SwiftPM package for iOS, an AAR in a Maven layout for Android.
 
 ```sh
-bun run nuib package                                # every configured platform
+bunx --bun nuib package                                # every configured platform
 ```
 
 ```sh
-bun run nuib package --platform android --out dist  # one platform, another output directory
+bunx --bun nuib package --platform android --out dist  # one platform, another output directory
 ```
 
 The command does three things:
@@ -90,15 +90,15 @@ Set the registry once in the `brownfield` key. The path is relative to the proje
 ```
 
 ```sh
-bun run nuib package
+bunx --bun nuib package
 ```
 
 ```sh
-bun run nuib publish                       # to brownfield.registry
+bunx --bun nuib publish                       # to brownfield.registry
 ```
 
 ```sh
-bun run nuib publish --registry ../other   # to another directory
+bunx --bun nuib publish --registry ../other   # to another directory
 ```
 
 | Option | Default | Use |
@@ -241,15 +241,15 @@ For daily work, `nuib dev ios` and `nuib dev android` put your project in the na
 Run these in the React project:
 
 ```sh
-bun run nuib link ../native-app          # package the release variant and point the app at it
+bunx --bun nuib link ../native-app          # package the release variant and point the app at it
 ```
 
 ```sh
-bun run nuib link --dev ../native-app    # the same with the dev variant
+bunx --bun nuib link --dev ../native-app    # the same with the dev variant
 ```
 
 ```sh
-bun run nuib unlink ../native-app        # undo
+bunx --bun nuib unlink ../native-app        # undo
 ```
 
 `nuib link` runs `nuib package` and then makes the app resolve the artifact from your local output. It does not edit the app's project or build files.
@@ -285,11 +285,11 @@ The report has one row per iOS slice and per Android ABI, with a difference row 
 You can see a size jump before you publish. `nuib check` compares the sizes of the package in `.nuib/out` with the last published version, and can fail on a limit:
 
 ```sh
-bun run nuib package
+bunx --bun nuib package
 ```
 
 ```sh
-bun run nuib check --max-size-increase 500KB
+bunx --bun nuib check --max-size-increase 500KB
 ```
 
 - The limit takes bytes (`2048`), `KB` or `MB`, or a percentage (`5%`).

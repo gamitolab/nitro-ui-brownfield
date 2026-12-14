@@ -4,6 +4,19 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>Native iOS app</string>
+	<!-- What the surfaces' "Open link" control opens (nitro-links, Linking.openURL): this app handles the scheme
+	     itself, so the example needs no browser. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.nitroui.brownfield.example.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nuib-example</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

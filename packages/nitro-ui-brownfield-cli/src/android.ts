@@ -12,6 +12,8 @@ import { type Context, prepare, projectModule, requirePreparedPlatform } from '.
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
+import { moduleSetupOf } from './platform/module-setup'
+import { patchFiles } from './platform/patch-files'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
 import type { Variant } from './variant'
 
@@ -37,7 +39,8 @@ import type { Variant } from './variant'
  *   fingerprint per ABI: one framework object per engine entry, not one per fingerprint as on iOS.
  * - facade: the Kotlin generated from the contract (emit.ts) in package `<group>.<name in lower case>`, written to
  *   `<cache>/facade/android/src` and compiled into the library module by the packaging build. Its key is the
- *   SHA-256 of the generated source; the source is rewritten only when it changes, so Gradle's Kotlin compile stays
+ *   SHA-256 of the generated source and of the module setup the library's Gradle build generates into the same
+ *   module (platform/module-setup.ts); the source is rewritten only when it changes, so Gradle's Kotlin compile stays
  *   up to date otherwise. It never touches the native build tree.
  * - content: main.js (Hermes bytecode) and images, rebuilt every run (the script deletes Gradle's bundle output).
  *
@@ -234,7 +237,6 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const { project, config, cache, library } = context
   const kotlinPackageName = kotlinPackage(config.android!.group, config.name)
   const generated = emitKotlin(contract, config.name, kotlinPackageName)
-  const facadeKey = sha256(generated.text)
   const logs = join(cache, 'logs/android')
   await rm(logs, { recursive: true, force: true })
 
@@ -248,6 +250,10 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
     modules: { directory: string; name: string }[]
   }
 
+  // Modules that Nitro UI sets up from NitroActivity.onCreate: the library's Gradle build generates that setup.
+  const moduleSetup = await moduleSetupOf(library, configDirectory)
+  for (const warning of moduleSetup.warnings) context.log(`android: ${warning}`)
+  const facadeKey = sha256([`${generated.path}\n${generated.text}`, `module setup\n${moduleSetup.text}`].join('\n'))
   const wrapperProperties = gradleWrapper(cliDirectoryOf(context)).properties
   const runtimeGradle = await readFile(join(paths.runtimeDirectory, 'build.gradle.kts'), 'utf8')
   const packagingGradle = await readFile(join(library, 'android/packaging/build.gradle.kts'), 'utf8')
@@ -271,6 +277,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
         .filter((name) => existsSync(join(configDirectory, name)))
         .map((name) => ({ label: `generated/${name}`, path: join(configDirectory, name) })),
       { label: 'gradle-wrapper.properties', path: wrapperProperties },
+      ...(await patchFiles(project)),
     ],
     settings: androidEngineSettings(abis, variant, toolchain),
     normalize: context.normalize,
@@ -283,17 +290,23 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const marker = await useEngineTree({ cache, trees: [cxx, runtimeBuild], key: engine.hash, project, log: context.log })
   const engineHit = marker !== undefined
 
-  // The generated facade: one source directory holding only the current file.
+  // The generated facade: one source directory holding only the current files.
   const facadeDirectory = join(cache, 'facade/android')
   const sources = join(facadeDirectory, 'src')
   const facadeMarkerFile = join(facadeDirectory, 'facade.json')
   const facadeMarker = await readJson<{ key: string }>(facadeMarkerFile)
-  const generatedPath = join(sources, generated.path)
-  const facadeHit = facadeMarker?.key === facadeKey && existsSync(generatedPath) && (await readFile(generatedPath, 'utf8')) === generated.text
+  let facadeHit = facadeMarker?.key === facadeKey
+  for (const file of [generated]) {
+    const path = join(sources, file.path)
+    facadeHit = facadeHit && existsSync(path) && (await readFile(path, 'utf8')) === file.text
+  }
   if (!facadeHit) {
     await rm(sources, { recursive: true, force: true })
-    await mkdir(dirname(generatedPath), { recursive: true })
-    await writeFile(generatedPath, generated.text)
+    for (const file of [generated]) {
+      const path = join(sources, file.path)
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, file.text)
+    }
   }
   context.log(`android: facade ${kotlinPackageName}.${config.name} (key ${facadeKey.slice(0, 16)}, ${facadeHit ? 'source unchanged' : 'source rewritten'})`)
 
@@ -388,7 +401,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const modules = []
   for (const module of packages.modules) modules.push(await projectModule(module.directory, 'android'))
   context.log('android: source map of main.js (Hermes bytecode)')
-  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: cliDirectoryOf(context), platform: 'android', bytecode, out: context.out })
+  const sourceMap = await writeBytecodeSourceMap({ project, cliDirectory: cliDirectoryOf(context), platform: 'android', bytecode, bundlerMap: join(configDirectory, 'runtime-build/generated/nitroUI/sourcemaps/release/main.hbc.map'), out: context.out })
   context.log(sourceMap.status === 'written' ? `android: wrote ${sourceMap.path} and ${sourceMap.bundle}` : `android: no source map: ${sourceMap.reason}`)
   const output: AndroidOutput = {
     engine: engine.hash,

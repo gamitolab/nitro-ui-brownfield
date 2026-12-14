@@ -31,11 +31,11 @@ dist/patches/commands.js
 dist/patches/json-text.js
 dist/patches/manifest.js
 dist/patches/set/manifest.json
-dist/patches/set/nitro-ui-bundler@0.3.0.patch
-dist/patches/set/nitro-ui-dev@0.3.0.patch
-dist/patches/set/nitro-ui-navigation@0.3.0.patch
-dist/patches/set/nitro-ui-renderer@0.3.0.patch
-dist/patches/set/nitro-ui-runtime@0.3.0.patch
+dist/patches/set/nitro-ui-bundler@0.6.1.patch
+dist/patches/set/nitro-ui-dev@0.6.1.patch
+dist/patches/set/nitro-ui-navigation@0.6.1.patch
+dist/patches/set/nitro-ui-renderer@0.6.1.patch
+dist/patches/set/nitro-ui-runtime@0.6.1.patch
 dist/patches/tree.js
 dist/platform/android.js
 dist/platform/dsym.js

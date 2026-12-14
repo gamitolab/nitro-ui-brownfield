@@ -44,7 +44,7 @@ PointsHistory.viewController(userId: "42")
 In the terminal, with the manifest of the published `1.2.0` as the previous one and `brownfield.version` still `1.2.0`:
 
 ```text
-$ bun run nuib check --against previous.json
+$ bunx --bun nuib check --against previous.json
 nuib check: ShopReact 1.2.0 (<project>)
 types     ok (tsc --noEmit -p tsconfig.json --pretty false)
 contract  ok: 1 surfaces (PointsHistory), hash 476b6b5248d6377c

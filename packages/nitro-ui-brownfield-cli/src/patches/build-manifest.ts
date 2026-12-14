@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Builds manifest.json for a Nitro UI patch set. For the block that makes the patches, not for app users.
-//   bun src/patches/build-manifest.ts --patches <dir> --pristine <dir> --patched <dir> --label "Nitro UI 0.3.0" [--out <file>]
+//   bun src/patches/build-manifest.ts --patches <dir> --pristine <dir> --patched <dir> --label "Nitro UI 0.6.1" [--out <file>]
 import { join, resolve } from 'node:path'
 import { buildManifest, writeManifest } from './manifest'
 
@@ -11,7 +11,7 @@ export const usage = `bun src/patches/build-manifest.ts --patches <dir> --pristi
               with git diff --src-prefix=a/ --dst-prefix=b/ against the unpacked npm tarball
   --pristine  directory with the unpacked npm tarball of every patched package at <dir>/<package>/
   --patched   the same layout with the patched trees
-  --label     how messages name the patch set, for example "Nitro UI 0.3.0"
+  --label     how messages name the patch set, for example "Nitro UI 0.6.1"
   --out       where to write the manifest (default: <patches>/manifest.json)
   --tarballs  directory of the npm tarballs, named as npm pack names them (<package>-<version>.tgz, a scoped name
               without "@" and with "/" as "-"); each must unpack to the pristine tree, and its sha256, sha1 and

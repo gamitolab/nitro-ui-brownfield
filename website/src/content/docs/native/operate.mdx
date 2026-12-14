@@ -119,12 +119,12 @@ From the React project, with a simulator booted or an emulator running:
 ```sh
 # builds your app with the dev variant, installs it on the booted simulator,
 # starts the dev server and launches the app
-bun run nuib dev ios
+bunx --bun nuib dev ios
 ```
 
 ```sh
 # the same on the running emulator
-bun run nuib dev android
+bunx --bun nuib dev android
 ```
 
 Your app now shows the surfaces from the dev server. Save a file in the React project and the surface updates. If the server does not answer, the app shows its embedded content instead.
@@ -143,17 +143,17 @@ Your code and your build files stay as they are, and `git status` in your projec
 
 ```sh
 # an unpublished release build of the React project
-bun run nuib link ../native-app
+bunx --bun nuib link ../native-app
 ```
 
 ```sh
 # the dev variant, for live loading
-bun run nuib link --dev ../native-app
+bunx --bun nuib link --dev ../native-app
 ```
 
 ```sh
 # undo
-bun run nuib unlink ../native-app
+bunx --bun nuib unlink ../native-app
 ```
 
 - Build and run your app as usual. On iOS build through the project's workspace: `xcodebuild -project` ignores the override. On Android use `./gradlew :app:installDebug` or Android Studio.

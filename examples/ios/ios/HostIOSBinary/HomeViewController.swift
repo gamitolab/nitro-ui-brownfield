@@ -12,6 +12,7 @@ final class HomeViewController: UITableViewController {
   private let rows: [Row] = [
     Row(id: "home.fullScreen", title: "Full-screen React surface") { $0.push(ProfileScreen.make()) },
     Row(id: "home.embedded", title: "Embedded React block") { $0.push(EmbeddedBlockViewController()) },
+    Row(id: "home.note", title: "Keyboard and resize") { $0.push(EmbeddedNoteViewController()) },
   ]
 
   override func viewDidLoad() {
