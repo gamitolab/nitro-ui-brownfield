@@ -104,6 +104,8 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
   private let stack = UIStackView()
   private var block: SurfaceHostView?
   private var height: NSLayoutConstraint?
+  private var top: NSLayoutConstraint?
+  private var bottom: NSLayoutConstraint?
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -134,7 +136,11 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
     reattach.setTitle("Take out and put back", for: .normal)
     reattach.accessibilityIdentifier = "note.reattach"
     reattach.addAction(UIAction { [weak self] _ in self?.reattach() }, for: .touchUpInside)
-    let controls = UIStackView(arrangedSubviews: [resize, reattach])
+    let move = UIButton(configuration: .bordered())
+    move.setTitle("Move", for: .normal)
+    move.accessibilityIdentifier = "note.move"
+    move.addAction(UIAction { [weak self] _ in self?.move() }, for: .touchUpInside)
+    let controls = UIStackView(arrangedSubviews: [resize, reattach, move])
     controls.spacing = 12
 
     for view in [block, slotLabel, stateLabel, controls] as [UIView] { stack.addArrangedSubview(view) }
@@ -142,8 +148,11 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
     stack.spacing = 12
     stack.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(stack)
+    let top = stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16)
+    self.top = top
+    bottom = stack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16)
     NSLayoutConstraint.activate([
-      stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+      top,
       stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
       stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
     ])
@@ -152,6 +161,14 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
   private func resize() {
     guard let height else { return }
     height.constant = height.constant == Self.heights[0] ? Self.heights[1] : Self.heights[0]
+  }
+
+  /// Pins the stack, block and native views, to the bottom of the screen, or back to the top.
+  private func move() {
+    guard let top, let bottom else { return }
+    let toBottom = top.isActive
+    top.isActive = !toBottom
+    bottom.isActive = toBottom
   }
 
   /// Removes the block from the screen and adds it back in the same place, in one pass of the run loop each.

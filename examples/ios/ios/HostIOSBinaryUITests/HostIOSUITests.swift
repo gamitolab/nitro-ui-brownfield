@@ -111,6 +111,24 @@ final class HostIOSUITests: XCTestCase {
     XCTAssertEqual(slot.frame, slotFrame)
   }
 
+  /// The host pins the block and the native views under it to the bottom of the screen: the block keeps the height
+  /// the host gave it and the native views keep their place under it, on screen.
+  func testBlockAtTheBottomLeavesTheHostViewsInPlace() {
+    let block = openNoteBlock()
+    let slot = app.staticTexts["note.slot"]
+    XCTAssertTrue(app.staticTexts["Keyboard inset: 0"].waitForExistence(timeout: timeout))
+    let height = block.frame.height
+    let gap = slot.frame.minY - block.frame.maxY
+
+    app.buttons["note.move"].tap()
+    let moved = NSPredicate { _, _ in block.frame.minY > 300 }
+    _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: timeout)
+    XCTAssertTrue(slot.exists && app.staticTexts["note.state"].exists && app.buttons["note.move"].isHittable, app.debugDescription)
+    XCTAssertEqual(block.frame.height, height, accuracy: 1, app.debugDescription)
+    XCTAssertEqual(slot.frame.minY - block.frame.maxY, gap, accuracy: 1, app.debugDescription)
+    XCTAssertLessThan(app.buttons["note.move"].frame.maxY, app.windows.firstMatch.frame.maxY)
+  }
+
   /// The host changes the block's height, takes the block out of the screen and puts it back: each time the block
   /// stays live and React lays its content out again in the new frame.
   func testBlockFollowsItsFrameAndComesBackAfterReattach() {
