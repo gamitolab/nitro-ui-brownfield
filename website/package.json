@@ -9,7 +9,7 @@
     "check:links": "python3 -I scripts/check-links.py dist"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/starlight": "^0.43.3",
     "astro": "^7.4.13"
   }
 }
