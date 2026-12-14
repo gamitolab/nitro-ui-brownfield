@@ -13,6 +13,7 @@ import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
 import { moduleSetupOf } from './platform/module-setup'
+import { patchFiles } from './platform/patch-files'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
 import type { Variant } from './variant'
 
@@ -276,6 +277,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
         .filter((name) => existsSync(join(configDirectory, name)))
         .map((name) => ({ label: `generated/${name}`, path: join(configDirectory, name) })),
       { label: 'gradle-wrapper.properties', path: wrapperProperties },
+      ...(await patchFiles(project)),
     ],
     settings: androidEngineSettings(abis, variant, toolchain),
     normalize: context.normalize,

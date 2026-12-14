@@ -14,6 +14,7 @@ import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
+import { patchFiles } from './platform/patch-files'
 import { modulesList, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
@@ -189,7 +190,7 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
       { label: 'package/nitro-ui-brownfield', path: library },
       { label: 'package/nitro-ui-cli', path: dirname(dirname(context.cli)) },
     ],
-    files: [],
+    files: await patchFiles(project),
     settings: iosEngineSettings({ minimum: config.ios!.minimum, module: config.name, exportList, variant, toolchain }),
     normalize: context.normalize,
   }
