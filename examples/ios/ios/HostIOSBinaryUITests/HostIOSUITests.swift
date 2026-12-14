@@ -129,6 +129,22 @@ final class HostIOSUITests: XCTestCase {
     XCTAssertLessThan(app.buttons["note.move"].frame.maxY, app.windows.firstMatch.frame.maxY)
   }
 
+  /// The app's window switches between light and dark while a surface is open: the surface follows, as the native
+  /// views around it do.
+  func testOpenSurfaceFollowsTheWindowAppearance() {
+    _ = openNoteBlock()
+    let native = app.staticTexts["note.style"]
+    XCTAssertEqual(native.label, "Native style: light")
+    XCTAssertTrue(app.staticTexts["Color scheme: light"].waitForExistence(timeout: timeout))
+
+    app.buttons["note.switchStyle"].tap()
+    XCTAssertTrue(native.waitForLabel(equalTo: "Native style: dark", timeout: timeout))
+    XCTAssertTrue(app.staticTexts["Color scheme: dark"].waitForExistence(timeout: timeout), "the open surface stayed light")
+    app.buttons["note.switchStyle"].tap()
+    XCTAssertTrue(native.waitForLabel(equalTo: "Native style: light", timeout: timeout))
+    XCTAssertTrue(app.staticTexts["Color scheme: light"].waitForExistence(timeout: timeout), "the open surface stayed dark")
+  }
+
   /// The host changes the block's height, takes the block out of the screen and puts it back: each time the block
   /// stays live and React lays its content out again in the new frame.
   func testBlockFollowsItsFrameAndComesBackAfterReattach() {

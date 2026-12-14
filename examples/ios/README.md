@@ -69,7 +69,7 @@ xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
 ```
 
 `HostIOSUITests` opens the three screens: it opens a link from a surface, shows the keyboard over the `Note` block,
-resizes that block and re-attaches it. `VariantUITests` checks that the release artifact ignores a dev server pairing;
+resizes that block, re-attaches it, and switches the app's window between light and dark with the block open. `VariantUITests` checks that the release artifact ignores a dev server pairing;
 its dev cases run against the dev variant (after `nuib link --dev ../ios`, build with
 `-workspace ios/HostIOSBinary.xcodeproj/project.xcworkspace` and set `TEST_RUNNER_NUIB_VARIANT=dev`; add
 `TEST_RUNNER_HOST_DEV_SERVER=<url>` for the server-up case, and `TEST_RUNNER_NUIB_RECORDED_SERVER=<host:port>` when
