@@ -39,6 +39,12 @@ val extractClasses = tasks.register<Sync>("extractClasses") {
   from(fbjni.elements.map { files -> zipTree(files.single()) }) { include("classes.jar"); rename { "fbjni.jar" } }
 }
 
+// The library's packages. Its own module compiles them here, and `:runtime` compiles them in a build without that
+// module (`nitro-ui android`). Both builds use one build tree (`<project>/.nitro/android/runtime-build`, fixed by
+// nitro-ui-runtime), and after a Release build of the app Gradle leaves `package-info.class` of the library in
+// `:runtime`'s Java output, though `:runtime` no longer lists that source. Such a leftover is not `:runtime`'s class.
+val libraryPackages = listOf("com/margelo/nitro/brownfield/**", "nitroui/brownfield/**")
+
 // Duplicates fail the build: the three inputs must not share a class.
 val mergeClasses = tasks.register<Jar>("mergeClasses") {
   dependsOn(extractClasses)
@@ -48,7 +54,7 @@ val mergeClasses = tasks.register<Jar>("mergeClasses") {
   isReproducibleFileOrder = true
   duplicatesStrategy = DuplicatesStrategy.FAIL
   val directory = inputDirectory.get().asFile
-  from(zipTree(directory.resolve("runtime.jar")))
+  from(zipTree(directory.resolve("runtime.jar"))) { exclude(libraryPackages) }
   from(zipTree(directory.resolve("library.jar")))
   from(zipTree(directory.resolve("fbjni.jar"))) { exclude("META-INF/**") }
   exclude("META-INF/MANIFEST.MF")
