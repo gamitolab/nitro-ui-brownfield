@@ -117,13 +117,17 @@
       "name": "nitro-ui-renderer",
       "version": "0.6.1",
       "file": "nitro-ui-renderer@0.6.1.patch",
-      "sha256": "92d8d63c19d9f320ba22b904487749a7e447ccd9f22e29f573bfff63e6c70b3c",
+      "sha256": "a77da27a9cdbd569001d15b134ef693012e8b6c629a8234a552a036e43248ae5",
       "tarball": {
         "sha256": "8232d2bf6512ec8f6ba6e0cdf43a935d67d2cceaa6ac6f8b8ec47e19db0a8f24",
         "sha1": "15f434b8b11259cefb2c143a0eec463a12317d88",
         "integrity": "sha512-ues6RPe7cGpzV914Rn90s089WmI2gF4zdle1beruZHhfIGOpUQFGPApkDRFMSpR9sBsnZ2Z3p6ZH2RIRQNalUg=="
       },
       "files": {
+        "Sources/NitroUIRenderer/KeyboardInsets.swift": {
+          "before": "6254cfbb7bcc6bbb0c5931af3478554b89757a46d3bbaf29018f67d6e46e3981",
+          "after": "dae1b8f9e4761b943f35b5ca8a87b40ff4ed7f197df2a41ea6dddcb005f4df89"
+        },
         "android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt": {
           "before": "6e3c972b3a808f0cccd1677caddd92d4173ce95d6757af5bc6d082bcf8a9e858",
           "after": "f13bf3bfa24dfd72698b959e55d7e30f8ed7a54488b61ce9ff80b9e62b617c55"

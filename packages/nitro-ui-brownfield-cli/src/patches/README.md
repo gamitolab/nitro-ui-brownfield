@@ -29,9 +29,16 @@ nuib patches status  [--app <dir>]
 
 After `install` or `undo`, run `nitro-ui prepare --clean`. The Nitro UI CLI copies `Package.swift` into
 `.nitro/native/` instead of linking it, and it keeps native build caches that `--clean` removes. The Nitro UI 0.6.1
-patches touch only files under `src/` and `android/`: no `Package.swift`, no `*.nitro.ts` spec, no iOS source, no file
-mode and no new top-level entry. So plain `nitro-ui prepare` may well be enough, but a native rebuild without `--clean`
-has not been verified on 0.6.1, so `--clean` stays the step.
+patches touch files under `src/` and `android/`, and one iOS source file
+(`Sources/NitroUIRenderer/KeyboardInsets.swift` in `nitro-ui-renderer`): no `Package.swift`, no `*.nitro.ts` spec, no
+file mode and no new top-level entry. So plain `nitro-ui prepare` may well be enough, but a native rebuild without
+`--clean` has not been verified on 0.6.1, so `--clean` stays the step.
+
+The iOS change is the fix proposed upstream in
+[margelo/nitro-ui#1170](https://github.com/margelo/nitro-ui/issues/1170), which is open: without it, a surface that
+reads the keyboard inset (`useKeyboardInset`, or a component that uses it) moves or squeezes the native views around
+an embedded block. `nuib package` counts the patch files of your `patchedDependencies` in its engine cache key, so a
+changed patch rebuilds the engine.
 
 Commit `package.json`, `bun.lock` and `patches/nuib/`. A teammate's plain `bun install` then applies the same patches.
 

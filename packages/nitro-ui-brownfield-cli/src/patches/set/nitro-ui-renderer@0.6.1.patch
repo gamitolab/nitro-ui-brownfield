@@ -1,3 +1,61 @@
+diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
+index f6957208068da0b1cabcc879ae484be5bc60c1e6..1604de276436c171167df869949fa648ec8f41f3 100644
+--- a/Sources/NitroUIRenderer/KeyboardInsets.swift
++++ b/Sources/NitroUIRenderer/KeyboardInsets.swift
+@@ -6,6 +6,9 @@ internal import UIKit
+ // Its presentation layer tracks the docked keyboard while UIKit animates its model position.
+ final class KeyboardInsets: NSObject {
+   private weak var root: UIView?
++  // Owns the keyboard guide in place of the root view. UIKit requires the bottom of a guide's view to reach the
++  // keyboard's top edge, which moves a root view that Auto Layout positions inside another screen.
++  private let tracker = UIView()
+   private let marker = UIView()
+   private var listeners: [UUID: (Double) -> Void] = [:]
+   private var displayLink: CADisplayLink?
+@@ -31,6 +34,20 @@ final class KeyboardInsets: NSObject {
+   init(root: UIView) {
+     self.root = root
+     super.init()
++    tracker.isUserInteractionEnabled = false
++    tracker.isAccessibilityElement = false
++    tracker.translatesAutoresizingMaskIntoConstraints = false
++    root.addSubview(tracker)
++    // The tracker starts at the root view's origin, so its guide is in the root view's coordinate space.
++    // Only its bottom edge is free to follow the keyboard.
++    let collapsed = tracker.heightAnchor.constraint(equalToConstant: 0)
++    collapsed.priority = .fittingSizeLevel
++    NSLayoutConstraint.activate([
++      tracker.leadingAnchor.constraint(equalTo: root.leadingAnchor),
++      tracker.topAnchor.constraint(equalTo: root.topAnchor),
++      tracker.widthAnchor.constraint(equalToConstant: 0),
++      collapsed,
++    ])
+   }
+ 
+   var inset: Double {
+@@ -39,7 +56,7 @@ final class KeyboardInsets: NSObject {
+     if displayLink != nil, let layer = marker.layer.presentation() {
+       top = layer.position.y
+     } else {
+-      let frame = root.keyboardLayoutGuide.layoutFrame
++      let frame = tracker.keyboardLayoutGuide.layoutFrame
+       guard frame.width > 0 else { return 0 }
+       top = frame.minY
+     }
+@@ -52,10 +69,10 @@ final class KeyboardInsets: NSObject {
+       marker.isUserInteractionEnabled = false
+       marker.isAccessibilityElement = false
+       marker.translatesAutoresizingMaskIntoConstraints = false
+-      root.addSubview(marker)
++      tracker.addSubview(marker)
+       NSLayoutConstraint.activate([
+-        marker.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+-        marker.topAnchor.constraint(equalTo: root.keyboardLayoutGuide.topAnchor),
++        marker.leadingAnchor.constraint(equalTo: tracker.leadingAnchor),
++        marker.topAnchor.constraint(equalTo: tracker.keyboardLayoutGuide.topAnchor),
+         marker.widthAnchor.constraint(equalToConstant: 0),
+         marker.heightAnchor.constraint(equalToConstant: 0),
+       ])
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt b/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
 index 16395f284b42a83ece56e7ef0fa5cf12cf1f485e..66744c82015a5bac53bcc9fe45cee600abbd64f8 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/AndroidHost.kt
