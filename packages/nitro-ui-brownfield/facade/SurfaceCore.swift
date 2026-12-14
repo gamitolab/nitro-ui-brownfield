@@ -35,6 +35,8 @@ public import UIKit
 
   func attach(container: UIView) {
     self.container = container
+    // Nitro UI hears of a light or dark switch only through its own window class (AppearanceForwarding).
+    AppearanceForwarding.observe(container)
   }
 
   /// Moves the renderer controller under a new parent view controller (nil detaches it).
@@ -132,6 +134,7 @@ public import UIKit
 
   /// The container was laid out; mounts if a mount was waiting for a size.
   func containerDidLayout() {
+    if let container { AppearanceForwarding.observe(windowOf: container) }
     guard mountPending, let container, !container.bounds.isEmpty else { return }
     mountPending = false
     Commands.transition { mount() }
