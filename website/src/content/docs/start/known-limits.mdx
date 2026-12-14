@@ -29,6 +29,12 @@ These limits are known and left as they are in this preview. Each entry says wha
 - **When it happens:** After you run `install` or `undo` with the patch step.
 - **What to do:** Run `nitro-ui prepare --clean` after `install` and `undo`. For the patch step itself, see [Patches](/start/patches/).
 
+## On iOS, an open surface does not follow a switch between light and dark
+
+- **What you see:** A surface that reads the appearance with `useColorScheme()` keeps the light or dark look it was opened with when the app's window switches while the surface is open. The native views around it switch. A surface opened after the switch is right.
+- **When it happens:** In version 0.1.1, on iOS. Nitro UI hears of the change through its own window class, and an app that shows surfaces has a window of its own. Versions after 0.1.1 tell Nitro UI of the change themselves, so the open surface follows. On Android the system re-creates the Activity on a night-mode change and the surface mounts again with the new appearance.
+- **What to do:** In 0.1.1, pass the appearance as a prop and call `updateProps` when your screen's interface style changes, or close the surface and open it again.
+
 ## Android artifacts carry `arm64-v8a` libraries only, and iOS artifacts carry arm64 slices only
 
 - **What you see:** Android artifacts contain `arm64-v8a` libraries only. iOS artifacts contain arm64 slices only.
