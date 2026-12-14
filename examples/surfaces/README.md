@@ -1,12 +1,13 @@
 # surfaces
 
 The React project both example apps consume: [`../ios`](../ios) (UIKit) and [`../android`](../android) (Views). It
-declares two surfaces in `src/surfaces.tsx`, and each surface's props type is its contract with native code:
+declares three surfaces in `src/surfaces.tsx`, and each surface's props type is its contract with native code:
 
 | Surface | Props | Shown by the apps as |
 | --- | --- | --- |
 | `Profile` | `userName: string` | a full screen on the app's own navigation stack |
 | `Counter` | `count: number` | a block embedded in a native screen, whose props a native control changes |
+| `Note` | `title: string` | a block with a text field, which the iOS app covers with the keyboard, resizes and re-attaches |
 
 `nuib package` turns this project into one binary per platform, with native factories generated from those props
 types. The `brownfield` key in `package.json` configures it:
@@ -19,7 +20,7 @@ types. The `brownfield` key in `package.json` configures it:
 `app.json` names the two apps' native projects so that `nitro-ui prepare` prepares both platforms for packaging; this
 project has no native project of its own.
 
-Every `nitro-ui-*` package in `package.json` is pinned to exactly 0.3.0, the only Nitro UI version the library supports, and `nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are at 0.1.0.
+Every `nitro-ui-*` package in `package.json` is pinned to exactly 0.6.1, the Nitro UI version the library in this repository supports, and `nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are at 0.1.0.
 
 The `*.presets.json` files next to each surface are sample props for the viewer app (`nuib dev ios --viewer`).
 

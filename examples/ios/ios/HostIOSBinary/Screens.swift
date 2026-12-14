@@ -91,3 +91,83 @@ final class EmbeddedBlockViewController: UIViewController, SurfaceHostDelegate {
     SurfaceLogger.shared.surfaceHost(host, didReport: timings)
   }
 }
+
+/// A native screen for the two things a host does to an embedded block besides changing its props: it shows the
+/// keyboard over it, and it changes the block's frame or takes the block out of its view tree and puts it back.
+/// The block is the `Note` surface, which has a text field and shows the keyboard inset it reads.
+final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
+  /// The tall height reaches the part of the screen the keyboard covers: a block reads as its keyboard inset the
+  /// part of itself that the keyboard covers.
+  private static let heights: [CGFloat] = [180, 440]
+  private let stateLabel = UILabel()
+  private let slotLabel = UILabel()
+  private let stack = UIStackView()
+  private var block: SurfaceHostView?
+  private var height: NSLayoutConstraint?
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    title = "Keyboard and resize"
+    view.backgroundColor = .systemBackground
+
+    // `Note.view(title:)` is generated from the surface's props type in examples/surfaces.
+    let block = Note.view(title: "Note block")
+    block.delegate = self
+    block.accessibilityIdentifier = "note.block"
+    let height = block.heightAnchor.constraint(equalToConstant: Self.heights[0])
+    height.isActive = true
+    self.block = block
+    self.height = height
+
+    stateLabel.accessibilityIdentifier = "note.state"
+    stateLabel.font = .preferredFont(forTextStyle: .footnote)
+    // A native view the host places under the block: the keyboard must not move it.
+    slotLabel.accessibilityIdentifier = "note.slot"
+    slotLabel.text = "Native view under the block"
+    slotLabel.font = .preferredFont(forTextStyle: .footnote)
+
+    let resize = UIButton(configuration: .bordered())
+    resize.setTitle("Resize the block", for: .normal)
+    resize.accessibilityIdentifier = "note.resize"
+    resize.addAction(UIAction { [weak self] _ in self?.resize() }, for: .touchUpInside)
+    let reattach = UIButton(configuration: .bordered())
+    reattach.setTitle("Take out and put back", for: .normal)
+    reattach.accessibilityIdentifier = "note.reattach"
+    reattach.addAction(UIAction { [weak self] _ in self?.reattach() }, for: .touchUpInside)
+    let controls = UIStackView(arrangedSubviews: [resize, reattach])
+    controls.spacing = 12
+
+    for view in [block, slotLabel, stateLabel, controls] as [UIView] { stack.addArrangedSubview(view) }
+    stack.axis = .vertical
+    stack.spacing = 12
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+      stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+    ])
+  }
+
+  private func resize() {
+    guard let height else { return }
+    height.constant = height.constant == Self.heights[0] ? Self.heights[1] : Self.heights[0]
+  }
+
+  /// Removes the block from the screen and adds it back in the same place, in one pass of the run loop each.
+  private func reattach() {
+    guard let block else { return }
+    stack.removeArrangedSubview(block)
+    block.removeFromSuperview()
+    DispatchQueue.main.async { [weak self] in self?.stack.insertArrangedSubview(block, at: 0) }
+  }
+
+  func surfaceHost(_ host: any SurfaceHost, didChange state: SurfaceState) {
+    SurfaceLogger.shared.surfaceHost(host, didChange: state)
+    stateLabel.text = "Block state: \(describe(state))"
+  }
+
+  func surfaceHost(_ host: any SurfaceHost, didReport timings: SurfaceTimings) {
+    SurfaceLogger.shared.surfaceHost(host, didReport: timings)
+  }
+}
