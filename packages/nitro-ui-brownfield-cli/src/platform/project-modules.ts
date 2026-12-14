@@ -56,3 +56,15 @@ export function projectModules(appPackage: string, appSource: string): ProjectMo
 export function modulesList(modules: ProjectModules): string {
   return modules.packages.map((entry) => `${entry.package} ${entry.product}\n`).join('')
 }
+
+/**
+ * The files the staging package gets for these modules, relative to it. None for a project with no module but the
+ * library's own: the binary manifest then has no modules target and is the one it was before modules were linked.
+ */
+export function stagedModuleFiles(modules: ProjectModules): { path: string; text: string }[] {
+  if (modules.packages.length === 0) return []
+  return [
+    { path: 'modules/modules.txt', text: modulesList(modules) },
+    { path: 'modules/ProjectModules.cpp', text: modules.source },
+  ]
+}

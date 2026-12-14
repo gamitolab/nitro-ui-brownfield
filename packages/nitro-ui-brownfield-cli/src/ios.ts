@@ -15,7 +15,7 @@ import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symb
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
 import { patchFiles } from './platform/patch-files'
-import { modulesList, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
+import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
 /**
@@ -280,9 +280,10 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
       await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
       await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
     )
-    await mkdir(join(pkg, 'modules'), { recursive: true })
-    await writeFile(join(pkg, 'modules/modules.txt'), modulesList(modules))
-    await writeFile(join(pkg, 'modules/ProjectModules.cpp'), modules.source)
+    for (const file of stagedModuleFiles(modules)) {
+      await mkdir(dirname(join(pkg, file.path)), { recursive: true })
+      await writeFile(join(pkg, file.path), file.text)
+    }
     await mkdir(join(pkg, 'content'), { recursive: true })
     await mkdir(join(pkg, 'interface'), { recursive: true })
     await copyFile(join(library, 'scripts/ios/binary-package.swift'), join(pkg, 'Package.swift'))

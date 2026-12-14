@@ -27,4 +27,16 @@ describe('the module setup nuib package reads from the library', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  test('a library without the generator is refused with the version it has and the one it needs', async () => {
+    const old = mkdtempSync(join(tmpdir(), 'nuib-cli-old-library-'))
+    try {
+      writeFileSync(join(old, 'package.json'), JSON.stringify({ name: 'nitro-ui-brownfield', version: '0.1.1' }))
+      await expect(moduleSetupOf(old, old)).rejects.toThrow(
+        `The installed nitro-ui-brownfield (version 0.1.1, ${old}) has no scripts/android/module-setup.mjs, which this nitro-ui-brownfield-cli needs to package for Android. Versions after 0.1.1 have it: install the nitro-ui-brownfield version with the same number as nitro-ui-brownfield-cli.`,
+      )
+    } finally {
+      rmSync(old, { recursive: true, force: true })
+    }
+  })
 })
