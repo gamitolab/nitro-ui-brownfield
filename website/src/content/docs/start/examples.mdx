@@ -35,10 +35,10 @@ Both apps need the React project packaged first. The steps below are for a clone
 bun run --cwd packages/nitro-ui-brownfield-cli build   # builds the nuib command
 bun install                                            # links nuib now that it exists
 cd ${APPS.surfaces}
-./node_modules/.bin/nuib patches install --app ../..   # applies the Nitro UI patches
+bunx --bun nuib patches install --app ../..            # applies the Nitro UI patches
 cd ../.. && bun run build && cd ${APPS.surfaces}       # builds the library against the patched Nitro UI
-bun run nitro:prepare
-bun run package --platform ios                         # or --platform android`} />
+bunx nitro-ui prepare --clean
+bunx --bun nuib package --platform ios                  # or --platform android`} />
 
 The first packaging run compiles the engine and takes several minutes. It writes the iOS package to <code>{APPS.surfaces}/.nuib/out/ios/HostUI</code> and the Android Maven repository to <code>{APPS.surfaces}/.nuib/out/android/maven</code>. Then build the native app.
 

@@ -10,17 +10,17 @@ Find your symptom, read the cause, apply the fix. Messages are quoted as the too
 ### `command not found: nuib`
 
 - **Cause:** The shell does not find `nuib` (this is the zsh message; bash prints `nuib: command not found`). `nuib` is not on your `PATH`: the `nitro-ui-brownfield-cli` package puts it in the React project's `node_modules/.bin`.
-- **Fix:** Run it inside the React project as `bun run nuib <command>`. See [Run `nuib` through Bun](/react/first-surface/#run-nuib-through-bun).
+- **Fix:** Run it inside the React project as `bunx --bun nuib <command>`. See [Run `nuib` through Bun](/react/first-surface/#run-nuib-through-bun).
 
 ### `error: Script not found "nuib"`
 
-- **Cause:** Bun printed this: the current directory is not a project that lists `nitro-ui-brownfield-cli`, for example the root of a monorepo.
+- **Cause:** `bun run nuib` printed this: the current directory is not a project that lists `nitro-ui-brownfield-cli`, for example the root of a monorepo.
 - **Fix:** Change to the React project directory and run the command there.
 
-### `env: bun: No such file or directory`
+### `nuib package: Bun is required (https://bun.sh)`
 
-- **Cause:** You ran `./node_modules/.bin/nuib` directly. The command starts with `#!/usr/bin/env bun`, and Bun is not on your `PATH`.
-- **Fix:** Install Bun and put it on your `PATH`, or run `bun run nuib <command>`.
+- **Cause:** Node started the command, for example through `bun run nuib package`, `npx nuib package` or `./node_modules/.bin/nuib package`: the command's first line is `#!/usr/bin/env node`. `package`, `dev`, `link` and `unlink` need Bun as their runtime. On 0.1.1 they stop with this message whenever Node starts them. In versions after 0.1.1 they start themselves again on Bun, and the message appears only when `bun` is not on your `PATH`.
+- **Fix:** Run `bunx --bun nuib <command>`. If Bun is missing, install it and put it on your `PATH`.
 
 ### `nuib: No "brownfield" key in …/package.json. Add one, for example: …`
 
@@ -64,7 +64,7 @@ Find your symptom, read the cause, apply the fix. Messages are quoted as the too
 ### `nuib package --variant release refuses while a link is recorded in .nuib/links.json: …` or `nuib publish refuses while a link is recorded …`
 
 - **Cause:** A native app is linked to this machine's artifact with `nuib link`, or a `nuib dev ios|android` that was killed left its link behind. A linked app builds from the local artifact in every build type, so a release package or a publication is refused.
-- **Fix:** Run the command the message ends with, `nuib unlink <app>` (as `bun run nuib unlink <app>`). The next `nuib dev` also clears a link a killed `nuib dev` left.
+- **Fix:** Run the command the message ends with, `nuib unlink <app>` (as `bunx --bun nuib unlink <app>`). The next `nuib dev` also clears a link a killed `nuib dev` left.
 
 ### `nuib check` exits with a number such as 4, 8, 16 or 32
 
@@ -115,4 +115,4 @@ The state is `failed` and carries a cause. Log `failure.cause` and `failure.mess
 ### iOS, dev variant: `The dev server … did not answer: …. Showing the app's embedded content.`
 
 - **Cause:** The app has the dev variant (from `nuib dev ios` or `nuib link --dev`), and no dev server answered at the address it recorded. The app shows its embedded content with this notice.
-- **Fix:** Start the dev server with `bun run nuib dev` in the React project, then press **Retry** in the notice or launch the app again. To leave development, run `bun run nuib unlink <app>` and build the app again.
+- **Fix:** Start the dev server with `bunx --bun nuib dev` in the React project, then press **Retry** in the notice or launch the app again. To leave development, run `bunx --bun nuib unlink <app>` and build the app again.

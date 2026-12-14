@@ -28,7 +28,7 @@ The project also needs the patch step applied: Nitro UI Brownfield does not run 
 Physical devices are not part of this flow. You only need the tools of the platform you work on. [Requirements](/start/requirements/) lists every version.
 
 <Aside type="caution" title="Getting the two Nitro UI Brownfield packages">
-`nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are npm packages, but no version is published yet. Until one is announced, the example projects of the repository, under `examples/`, use them from the repository's own workspace. [Install](/start/install/) has the install steps.
+`nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are npm packages. [Install](/start/install/) has the install steps. The example projects of the repository, under `examples/`, use them from the repository's own workspace.
 </Aside>
 
 ### Run `nuib` through Bun
@@ -36,10 +36,12 @@ Physical devices are not part of this flow. You only need the tools of the platf
 `nuib` is not on your `PATH`; a plain `nuib` in a shell gives `command not found`. Run it inside the React project, where `node_modules/.bin/nuib` exists:
 
 ```sh
-bun run nuib check
+bunx --bun nuib check
 ```
 
-Every command on these pages is written in that form. Run outside a project that lists `nitro-ui-brownfield-cli`, Bun answers `error: Script not found "nuib"`.
+Every command on these pages is written in that form. `--bun` makes Bun the runtime of the command: `package`, `dev`, `link` and `unlink` run Nitro UI's CLI and bundler, which run only on Bun. In versions after 0.1.1, `bun run nuib <command>` works too, because the command starts itself again on Bun.
+
+Run it inside the React project. Outside a project that lists `nitro-ui-brownfield-cli`, `bunx` looks for a package named `nuib` on npm, which is not this tool.
 
 <Aside type="note" title="You do not need the native app yet.">
 You can write a surface and try it in the viewer, a small app that `nuib` builds for you. You need the native app's project only to run the surface inside the real app.
@@ -189,12 +191,41 @@ export function PointsHistory(props: PointsHistoryProps): ReactElement {
 
 You can call `useSurface` in any component below a registered surface. Outside a surface it throws an error.
 
+## Nitro modules that need setup on Android
+
+This section applies to versions after 0.1.1, which support Nitro UI 0.6.1.
+
+Some Nitro modules need a setup step on Android before their first call. Nitro UI 0.6.1 runs that step from `NitroActivity.onCreate`: the module names a Kotlin object in its `package.json`, under `nitroUI.android.activityInitializer`. A native app that shows your surfaces in its own Activity has no `NitroActivity`, so that step does not run there.
+
+For the modules it knows, the library runs the same setup itself when the native app configures the runtime. It uses the application context, so it holds no Activity. Nobody adds code for it, in the React project or in the native app.
+
+| Module | What works inside a surface |
+| --- | --- |
+| `nitro-links` | `Linking.openURL` |
+| `nitro-mmkv` | Storage |
+
+For any other module that declares an activity initializer, `nuib package --platform android` prints one line per module:
+
+```text
+android: WARNING <module> sets itself up from NitroActivity.onCreate (<initializer>), which an app that embeds surfaces does not run, and nitro-ui-brownfield does not know this module: it may not work inside a surface on Android
+```
+
+A Gradle build that compiles the library from source prints the same line. Packaging still succeeds, and the surface still opens. What can fail is the first call into that module from a surface on Android: it reaches a module that was never set up. In `nitro-links` before this change, that was a rejected promise with `lateinit property context has not been initialized`.
+
+What you can do:
+
+- Call the module from a surface on an Android device and see if it works. The warning is about the setup step, not about a call that is known to fail.
+- Until it works, handle the failure where you call the module, so the surface keeps working without that feature.
+- [Open an issue](https://github.com/gamitolab/nitro-ui-brownfield/issues) with the module's name, so the library can learn its setup.
+
+iOS has no such step.
+
 ## Next: run it
 
 Your surface is written and registered. Now open it on a simulator or emulator, edit its props and see your changes with Fast Refresh.
 
 ```sh
-bun run nuib dev ios --viewer
+bunx --bun nuib dev ios --viewer
 ```
 
 - [Run and develop](/react/develop/): the viewer, the real native app in development, what you should see and troubleshooting.

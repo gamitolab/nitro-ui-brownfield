@@ -4,12 +4,14 @@ description: Add Nitro UI Brownfield to a React project, pin the supported Nitro
 ---
 
 import { Code, Steps } from '@astrojs/starlight/components';
-import { NITRO_UI_VERSION } from '../../../data/versions';
+import { NEXT_NITRO_UI_VERSION, NITRO_UI_VERSION } from '../../../data/versions';
 import { NOTICE_URL, NPM_PACKAGES, firstVersion } from '../../../data/distribution';
 
-This page is for the React team. It takes a [Nitro UI](https://github.com/margelo/nitro-ui) project to the point where `bun run nuib` works and the patch step is applied. The native team does not install anything from this page: it receives the artifact the React team builds with `nuib package` (see the [native quickstart](/native/quickstart/)).
+This page is for the React team. It takes a [Nitro UI](https://github.com/margelo/nitro-ui) project to the point where `bunx --bun nuib` works and the patch step is applied. The native team does not install anything from this page: it receives the artifact the React team builds with `nuib package` (see the [native quickstart](/native/quickstart/)).
 
 Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports one Nitro UI version, **{NITRO_UI_VERSION}**, and it needs Bun.
+
+{NEXT_NITRO_UI_VERSION !== NITRO_UI_VERSION && <p>Versions after {firstVersion} support Nitro UI {NEXT_NITRO_UI_VERSION}, exactly. This page moves to it with the next release.</p>}
 
 <Steps>
 
@@ -31,18 +33,16 @@ Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports o
 
    `nitro-ui-brownfield` goes in `dependencies`. It gives you `registerSurface` and `useSurface`. `nitro-ui-brownfield-cli` goes in `devDependencies`. It provides the `nuib` command. Both are npm packages.
 
-   <Code lang="sh" code={`bun add ${NPM_PACKAGES.library}@${firstVersion}\nbun add --dev ${NPM_PACKAGES.cli}@${firstVersion}`} />
+   <Code lang="sh" code={`bun add --exact ${NPM_PACKAGES.library}@${firstVersion}\nbun add --exact --dev ${NPM_PACKAGES.cli}@${firstVersion}`} />
 
-   ```json title="package.json"
-   {
-     "dependencies": {
-       "nitro-ui-brownfield": "<version>"
-     },
-     "devDependencies": {
-       "nitro-ui-brownfield-cli": "<version>"
-     }
-   }
-   ```
+   <Code lang="json" title="package.json" code={`{
+  "dependencies": {
+    "${NPM_PACKAGES.library}": "${firstVersion}"
+  },
+  "devDependencies": {
+    "${NPM_PACKAGES.cli}": "${firstVersion}"
+  }
+}`} />
 
    The library has no binary of its own. Its native code ships as source inside the npm package.
 
@@ -54,15 +54,15 @@ Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports o
 
    `nuib` is not on your `PATH`. Run it through Bun, inside the project.
 
-   <Code lang="sh" code={`bun run nuib --help`} />
+   <Code lang="sh" code={`bunx --bun nuib --help`} />
 
-   It prints the list of commands. If it answers `Script not found "nuib"`, you are outside a project that lists `nitro-ui-brownfield-cli` in `devDependencies`.
+   It prints the list of commands. If it does not, check that you are inside the project that lists `nitro-ui-brownfield-cli` in `devDependencies`.
 
 6. **Apply the patches.**
 
    Nitro UI {NITRO_UI_VERSION} does not have everything this library needs, so the library applies a small set of patches to some Nitro UI packages inside your `node_modules`. [Patches](/start/patches/) says what they change and why. Run the step from the project root.
 
-   <Code lang="sh" code={`bun run nuib patches install`} />
+   <Code lang="sh" code={`bunx --bun nuib patches install`} />
 
    It checks the Nitro UI versions first and writes nothing if one is wrong. Then it copies the patch files into the project, adds one `patchedDependencies` entry per patched package to `package.json`, runs `bun install` and checks the patched files. To see what it would do without changing anything, add `--dry-run`.
 
@@ -70,7 +70,7 @@ Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports o
 
    After `install`, the command prints a line that starts with `Next: run nitro-ui prepare --clean`. Run it. Nitro UI copies one file into `.nitro/native/` instead of linking it, and it keeps native build caches. `--clean` removes the stale ones.
 
-   <Code lang="sh" code={`bun run nitro-ui prepare --clean`} />
+   <Code lang="sh" code={`bunx nitro-ui prepare --clean`} />
 
 8. **Commit the result.**
 
@@ -82,7 +82,7 @@ Check [Requirements](/start/requirements/) first. Nitro UI Brownfield supports o
 
 Two read-only commands report the state.
 
-<Code lang="sh" code={`bun run nuib patches verify\nbun run nuib patches status`} />
+<Code lang="sh" code={`bunx --bun nuib patches verify\nbunx --bun nuib patches status`} />
 
 `verify` prints one row for each patched package, then ends with the line <code>the Nitro UI {NITRO_UI_VERSION} patches are installed and verified.</code> It exits with 0 when every patched file matches, and with another code when something does not: 3 means not installed, 4 partially applied, 5 a wrong Nitro UI version, 6 that `package.json`, the patch directory and the state file disagree, and 7 that `nitro-ui prepare --clean` is needed. `status` prints the same report and exits with 0, unless the CLI's own patch files cannot be read, so it is the one to run in a script that must not fail.
 
@@ -90,7 +90,7 @@ Every message tells you what to do next. The [Patches](/start/patches/#troublesh
 
 ## Where the native binaries come from
 
-Nitro UI Brownfield publishes no XCFramework and no AAR. Its native code is source, inside the npm package. The React team builds the binaries for its own app: `bun run nuib package` compiles the React project, the engine and the library's native code into an XCFramework (iOS) and an AAR (Android). The native team consumes that output and needs no JavaScript tooling. `nuib publish` versions the output for the team's own distribution.
+Nitro UI Brownfield publishes no XCFramework and no AAR. Its native code is source, inside the npm package. The React team builds the binaries for its own app: `bunx --bun nuib package` compiles the React project, the engine and the library's native code into an XCFramework (iOS) and an AAR (Android). The native team consumes that output and needs no JavaScript tooling. `nuib publish` versions the output for the team's own distribution.
 
 Release `v0.1.1` is a git tag with written notes. It has no attached files.
 
@@ -104,4 +104,4 @@ The patch files contain lines of Nitro UI source as context, so they are distrib
 
 - [Your first surface](/react/first-surface/) configures the project and registers a component.
 - [Run and develop](/react/develop/) shows it running in the viewer.
-- To remove the patches, run `bun run nuib patches undo`. [Patches](/start/patches/#undo-and-reinstall) explains what it removes.
+- To remove the patches, run `bunx --bun nuib patches undo`. [Patches](/start/patches/#undo-and-reinstall) explains what it removes.

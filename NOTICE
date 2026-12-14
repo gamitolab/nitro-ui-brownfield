@@ -18,18 +18,18 @@ What derives from Nitro UI
 --------------------------
 
 1. The patch files. They are changes against the npm tarballs of Nitro UI
-   0.3.0, the one Nitro UI version this release supports. A patch file contains
+   0.6.1, the one Nitro UI version they apply to. A patch file contains
    lines of Margelo's source code as context and as removed lines, so each patch
    file is a derivative work of Nitro UI and is distributed under the Nitro UI
    license reproduced below. Our CLI applies them to the user's installed Nitro
    UI packages. They are these files, with the manifest that records their
    checksums:
 
-     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-bundler@0.3.0.patch
-     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-dev@0.3.0.patch
-     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-navigation@0.3.0.patch
-     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-renderer@0.3.0.patch
-     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-runtime@0.3.0.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-bundler@0.6.1.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-dev@0.6.1.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-navigation@0.6.1.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-renderer@0.6.1.patch
+     packages/nitro-ui-brownfield-cli/src/patches/set/nitro-ui-runtime@0.6.1.patch
      packages/nitro-ui-brownfield-cli/src/patches/set/manifest.json
 
    In the npm package nitro-ui-brownfield-cli they are in dist/patches/set/.

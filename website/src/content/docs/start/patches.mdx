@@ -11,7 +11,7 @@ export const label = `Nitro UI ${NITRO_UI_VERSION}`;
 export const dir = 'patches/nuib';
 export const fixIncluded = supportedIsAtLeast('0.3.0');
 
-Nitro UI Brownfield is a preview. {label} lacks two things this library needs: several hosts and Activities with React alive in one Android process, and a way to close a root and release it. So the library does not run on stock Nitro UI. When you install it, `bun run nuib patches install` applies patch files to some Nitro UI packages inside your own `node_modules`. This page says what changes, which changes can affect code that does not use this library, how to read the patches, how to remove them, and what to do when the step fails.
+Nitro UI Brownfield is a preview. {label} lacks two things this library needs: several hosts and Activities with React alive in one Android process, and a way to close a root and release it. So the library does not run on stock Nitro UI. When you install it, `bunx --bun nuib patches install` applies patch files to some Nitro UI packages inside your own `node_modules`. This page says what changes, which changes can affect code that does not use this library, how to read the patches, how to remove them, and what to do when the step fails.
 
 ## Read this before you adopt the preview
 
@@ -34,7 +34,7 @@ The shipped patch set touches five Nitro UI packages. The other Nitro UI package
 | `nitro-ui-dev` (Android) | The development tools open over the current host and do nothing while no host is attached. The development sheet is wrapped in a Material 3 theme, so it opens in a host whose theme is not a Material theme. The sheet change is the one of [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), applied as it is. | The tools need to find the right host. The sheet change stops a debug-build crash in hosts without a Material theme. |
 | `nitro-ui-bundler` | The dev server terminal lists the connected apps. A host can tell the dev client which app and device it is. The terminal says when the tool that started it is opening an app. | Convenience for the development loop. Nothing in the library's function depends on it. |
 
-Each row is a sum of small changes. `bun run nuib patches verify` prints, for each patched package, the npm tarball the patch was made against (its `dist.integrity`, the same string Bun writes for that package in `bun.lock`). The patch set names no commit of any repository.
+Each row is a sum of small changes. `bunx --bun nuib patches verify` prints, for each patched package, the npm tarball the patch was made against (its `dist.integrity`, the same string Bun writes for that package in `bun.lock`). The patch set names no commit of any repository.
 
 ## Which changes affect code that does not use this library
 
@@ -57,17 +57,17 @@ The patch files ship inside the `nitro-ui-brownfield-cli` package, in `src/patch
 
 To see what an install would do without changing anything, run it with `--dry-run`:
 
-<Code lang="sh" code={`bun run nuib patches install --dry-run`} />
+<Code lang="sh" code={`bunx --bun nuib patches install --dry-run`} />
 
 It prints `nuib patches install --dry-run: would change:`, then the `package.json` entries it would add, the files it would create or replace, and the state file, then `Nothing was changed.`
 
 ## Install, check and status
 
-<Code lang="sh" code={`bun run nuib patches install     # check versions, write the entries, run bun install, verify
-bun run nuib patches verify      # read-only check, exit 0 when every patched file matches
-bun run nuib patches status      # the same report, always exit 0`} />
+<Code lang="sh" code={`bunx --bun nuib patches install     # check versions, write the entries, run bun install, verify
+bunx --bun nuib patches verify      # read-only check, exit 0 when every patched file matches
+bunx --bun nuib patches status      # the same report, always exit 0`} />
 
-`bun run nuib patches --help` prints this:
+`bunx --bun nuib patches --help` prints this:
 
 <Code lang="text" code={`nuib patches <install|verify|undo|status> [options]
 
@@ -100,13 +100,13 @@ Options:
 
 The options are `--app <dir>`, to name the project root when you are not in it, `--dry-run` and `--no-install`. `--dry-run` and `--no-install` apply to `install` and `undo` only.
 
-After `install` or `undo`, run `bun run nitro-ui prepare --clean`. Nitro UI copies `Package.swift` into `.nitro/native/` instead of linking it, and it keeps native build caches that `--clean` removes. Commit `package.json`, `bun.lock` and <code>{dir}/</code>.
+After `install` or `undo`, run `bunx nitro-ui prepare --clean`. Nitro UI copies `Package.swift` into `.nitro/native/` instead of linking it, and it keeps native build caches that `--clean` removes. Commit `package.json`, `bun.lock` and <code>{dir}/</code>.
 
 ## Undo and reinstall
 
-<Code lang="sh" code={`bun run nuib patches undo --dry-run   # print what would change, change nothing
-bun run nuib patches undo
-bun run nitro-ui prepare --clean`} />
+<Code lang="sh" code={`bunx --bun nuib patches undo --dry-run   # print what would change, change nothing
+bunx --bun nuib patches undo
+bunx nitro-ui prepare --clean`} />
 
 `undo` removes exactly what `install` added:
 
@@ -214,7 +214,7 @@ nuib patches: the patch entries are in package.json but not applied to node_modu
 
 **Cause:** files in `node_modules` do not match what the patches produce: a hand edit inside a patched package, an install that stopped halfway, or `node_modules` from before the entries were added. A plain `bun install` does not repair a file you edited by hand.
 
-**Fix:** run the command the message gives. For "not applied" that is `bun install`. For every other case, delete `node_modules` and install again, then run `bun run nuib patches verify`.
+**Fix:** run the command the message gives. For "not applied" that is `bun install`. For every other case, delete `node_modules` and install again, then run `bunx --bun nuib patches verify`.
 
 ### An install or an undo that did not finish
 
@@ -235,7 +235,7 @@ If `bun install` fails during `install` or `undo`, the command exits with 1, pri
 
 **Cause:** the state file records the step in progress while a command runs. If the command stops, for example on Ctrl+C or a failed `bun install`, the file keeps that step.
 
-**Fix:** run the same command again; it resumes from the state file. To go back to the original packages instead, run `bun run nuib patches undo`. A failed `undo` keeps the state file, so the next `undo` finishes the job.
+**Fix:** run the same command again; it resumes from the state file. To go back to the original packages instead, run `bunx --bun nuib patches undo`. A failed `undo` keeps the state file, so the next `undo` finishes the job.
 
 ### The state file, `package.json` and the patch files disagree
 
@@ -258,7 +258,7 @@ nuib patches: ${dir}/state.json records the <label> patch set from another nuib 
 
 **Cause:** one of the three places was edited, merged or reverted without the others: a merge that dropped the entry from `package.json`, a deleted patch file, or a state file from an older release of this CLI.
 
-**Fix:** run `bun run nuib patches install` to restore the three places to the current patch set, or `bun run nuib patches undo` to remove them. If the state file comes from another version of this CLI, run `undo` and then `install`. Committing `package.json`, `bun.lock` and <code>{dir}/</code> together prevents this on a teammate's checkout.
+**Fix:** run `bunx --bun nuib patches install` to restore the three places to the current patch set, or `bunx --bun nuib patches undo` to remove them. If the state file comes from another version of this CLI, run `undo` and then `install`. Committing `package.json`, `bun.lock` and <code>{dir}/</code> together prevents this on a teammate's checkout.
 
 ### `nitro-ui prepare --clean` is needed
 
@@ -268,7 +268,7 @@ nuib patches: ${dir}/state.json records the <label> patch set from another nuib 
 
 **Cause:** Nitro UI links most native sources into `.nitro/native/`, so they follow `node_modules`. It copies `Package.swift` instead, and it keeps native build caches. After a patch is applied or removed, those copies are stale.
 
-**Fix:** run `bun run nitro-ui prepare --clean`. The stale-copy check looks only at files that `nitro-ui prepare` copied. Whether SwiftPM, Gradle and CMake rebuild correctly after a patch change is not verified; `--clean` is the safe step.
+**Fix:** run `bunx nitro-ui prepare --clean`. The stale-copy check looks only at files that `nitro-ui prepare` copied. Whether SwiftPM, Gradle and CMake rebuild correctly after a patch change is not verified; `--clean` is the safe step.
 
 ### Messages from `undo`
 
