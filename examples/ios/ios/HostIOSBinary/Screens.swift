@@ -172,6 +172,11 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
     styleLabel.text = "Native style: \(style == .dark ? "dark" : "light")"
   }
 
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    showStyle()
+  }
+
   /// Switches the app's window between dark and light, as an app with its own theme setting does.
   private func switchStyle() {
     guard let window = view.window else { return }
