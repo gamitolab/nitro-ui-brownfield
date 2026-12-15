@@ -108,6 +108,19 @@ public struct BootReport: Sendable {
   public let requestedPolicy: BootPolicy
   public let appliedPolicy: BootPolicy
   public let stages: [StageTiming]
+  /// Where the JavaScript of this boot came from.
+  public let loadedContent: LoadedContent
+}
+
+/// Where the JavaScript a boot ran came from. A release build of the library only ever reports `embedded`: it
+/// never contacts a server.
+@frozen public enum LoadedContent: Sendable, Equatable {
+  /// The bundle the app configured: the content packaged in the artifact, or the `BundleSource` it passed.
+  case embedded
+  /// The scripts of the development server at this URL.
+  case developmentServer(URL)
+  /// The bundle the app configured, because the development server at this URL did not answer.
+  case embeddedAfterServerFailure(URL)
 }
 
 public struct SurfaceTimings: Sendable {

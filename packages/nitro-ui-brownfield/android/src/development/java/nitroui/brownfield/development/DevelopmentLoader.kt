@@ -21,6 +21,7 @@ import nitroui.brownfield.BrownfieldRuntimeListener
 import nitroui.brownfield.BootReport
 import nitroui.brownfield.BundleSource
 import nitroui.brownfield.Development
+import nitroui.brownfield.LoadedContent
 import nitroui.brownfield.RuntimeState
 
 /**
@@ -173,7 +174,7 @@ internal object DevelopmentLoader : Development {
         enter(State.Connected(server))
         // The dev client reads the selected server when it starts; Fast Refresh needs to know the app chunk ran.
         DevSession.prepare(server, fromCache = false)
-        BrownfieldRuntime.applyConfiguration(pending.application, BundleSource.Scripts(scripts), BootPolicy.EAGER)
+        BrownfieldRuntime.applyConfiguration(pending.application, BundleSource.Scripts(scripts), BootPolicy.EAGER, LoadedContent.DevelopmentServer(server))
       },
       { error -> fallBack(server, pending, DevelopmentProbe.describe(error), reload) },
     )
@@ -184,7 +185,12 @@ internal object DevelopmentLoader : Development {
     enter(State.Unreachable(server, cause))
     // On a reload the runtime still runs the old scripts: replace them with the app's bundle too, so what shows
     // matches the notice.
-    BrownfieldRuntime.applyConfiguration(pending.application, pending.bundle, if (reload) BootPolicy.EAGER else pending.policy)
+    BrownfieldRuntime.applyConfiguration(
+      pending.application,
+      pending.bundle,
+      if (reload) BootPolicy.EAGER else pending.policy,
+      LoadedContent.EmbeddedAfterServerFailure(server),
+    )
   }
 
   /** After a boot from the dev server's scripts, tells the dev client that the app chunk ran. */

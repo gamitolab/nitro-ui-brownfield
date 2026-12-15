@@ -83,6 +83,16 @@ object BrownfieldRuntime {
   var lastBootReport: BootReport? = null
     private set
 
+  /**
+   * Where the JavaScript of the most recent boot came from; null before the first boot. The same value as
+   * `lastBootReport?.loadedContent`.
+   */
+  val loadedContent: LoadedContent?
+    get() = lastBootReport?.loadedContent
+
+  /** What [bundle] is, for the report of the boots that use it. */
+  private var content: LoadedContent = LoadedContent.Embedded
+
   /** Process-level fallback listener for hosts restored without one. */
   var defaultSurfaceListener: SurfaceHostListener? = null
     set(value) {
@@ -128,22 +138,22 @@ object BrownfieldRuntime {
     moduleSetup?.initialize(application)
     // A paired development build applies a configuration itself once the dev server answered or not.
     if (development?.configure(application, bundle, bootPolicy) == true) return
-    applyNow(application, bundle, bootPolicy)
+    applyNow(application, bundle, bootPolicy, LoadedContent.Embedded)
   }
 
   /**
    * Applies a configuration (main thread). Development loading calls it with the dev server's scripts or with the
-   * app's own bundle when the server does not answer.
+   * app's own bundle when the server does not answer; [content] says which, for [BootReport.loadedContent].
    */
-  internal fun applyConfiguration(application: Application, bundle: BundleSource, bootPolicy: BootPolicy) {
+  internal fun applyConfiguration(application: Application, bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
     checkMainThread()
-    Commands.run { applyNow(application, bundle, bootPolicy) }
+    Commands.run { applyNow(application, bundle, bootPolicy, content) }
   }
 
-  private fun applyNow(application: Application, bundle: BundleSource, bootPolicy: BootPolicy) {
+  private fun applyNow(application: Application, bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
     // A boot is never entered again from inside itself: a configuration reached from inside one waits for it.
     if (bootInProgress) {
-      Commands.enqueue { applyNow(application, bundle, bootPolicy) }
+      Commands.enqueue { applyNow(application, bundle, bootPolicy, content) }
       return
     }
     val replacing = this.application != null
@@ -153,6 +163,7 @@ object BrownfieldRuntime {
     }
     this.application = application
     this.bundle = bundle
+    this.content = content
     this.policy = bootPolicy
     // No NitroActivity owns this runtime, so the library answers the dev client's Reload. The
     // renderer posts the handler, so the restart runs after the JavaScript call that asked for it.
@@ -332,7 +343,7 @@ object BrownfieldRuntime {
       val reached = stages.map { it.stage }.toSet()
       for (stage in bootStages) if (stage !in reached) stages.add(StageTiming(stage, StageOutcome.NotReached))
       val applied = if (policy == BootPolicy.IDLE) BootPolicy.LAZY else policy
-      val report = BootReport(policy, applied, stages.toList())
+      val report = BootReport(policy, applied, stages.toList(), content)
       lastBootReport = report
       if (failure != null) {
         BrownfieldLog.w("[brownfield] boot failed: $failure")

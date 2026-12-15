@@ -103,7 +103,7 @@ enum DevelopmentPairing {
       // A later configure keeps the dev server's scripts; only its fallback and policy change.
       break
     case .unreachable:
-      runtime.applyConfiguration(bundle: fallback, bootPolicy: bootPolicy)
+      runtime.applyConfiguration(bundle: fallback, bootPolicy: bootPolicy, content: .embeddedAfterServerFailure(server))
     }
     return true
   }
@@ -147,7 +147,7 @@ enum DevelopmentPairing {
         DevLauncher.prepareSession(serverURL: server.absoluteString, fromCache: false)
         phase = .connected(server)
         log("connected to %@; booting from its scripts", server.absoluteString)
-        runtime?.applyConfiguration(bundle: .scripts(scripts), bootPolicy: .eager)
+        runtime?.applyConfiguration(bundle: .scripts(scripts), bootPolicy: .eager, content: .developmentServer(server))
         markLoadedAfterBoot()
       case .failure(let cause):
         useFallback(server: server, cause: cause)
@@ -158,7 +158,9 @@ enum DevelopmentPairing {
   private func useFallback(server: URL, cause: String) {
     log("dev server %@ did not answer (%@); using the app's bundle", server.absoluteString, cause)
     phase = .unreachable(server, cause: cause)
-    if let fallback { runtime?.applyConfiguration(bundle: fallback, bootPolicy: policy) }
+    if let fallback {
+      runtime?.applyConfiguration(bundle: fallback, bootPolicy: policy, content: .embeddedAfterServerFailure(server))
+    }
   }
 
   /// The notice's Retry: probes and downloads again; a success replaces the app's bundle with the scripts.
