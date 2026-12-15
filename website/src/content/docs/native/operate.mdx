@@ -78,6 +78,30 @@ let screen = SurfaceViewController(descriptor: descriptor)
 // or, for an embedded host: SurfaceHostView(descriptor: descriptor)
 ```
 
+## Configuration changes on Android
+
+On a rotation, a night-mode switch or a locale change, Android destroys the Activity and creates a new one. The runtime stays, and so does the surface's React tree: the library keeps it for the host that the new Activity builds.
+
+**A `SurfaceFragment`** is created again by the system from its arguments, which hold the latest descriptor. The new fragment shows the same React tree, with the state React held.
+
+**A `SurfaceHostView`** is built again by your screen. The new view shows the same React tree when it has the same descriptor id as the old one. There are two ways to give it that id:
+
+- Give the view an id and leave state saving on. The view saves its descriptor, and the saved one (same id, latest props) replaces the descriptor you pass when you build the view again, before the surface opens. This is also what restores it after process death.
+- Keep the descriptor yourself, in a field or in your saved state, and build the view from it: `SurfaceHostView(context, descriptor)`. The view may be built later than `onCreate`; the surface waits for it.
+
+A view built with a new descriptor is a new surface. That is what you get from the generated `view(...)` when the view has no id, or when you turn state saving off with `isSaveEnabled = false`, which is how you opt out of restoring.
+
+**Restored props are the saved ones.** The surface comes back with the props of the last `updateProps`. A prop that depends on the configuration, such as a color scheme or a size class, is stale until you send it again: call `updateProps` when the new screen has its values.
+
+**A host opens when its view is attached to a window and has a size.** A host in a tab that is not shown yet is not `live` until the tab is shown.
+
+**The host objects of the destroyed Activity** depend on the version:
+
+| Version | What the old host object reports |
+| --- | --- |
+| 0.1.1 | Nothing. Its `state` keeps the value it had, so do not count it as a live surface: count a host while its view is attached, or its fragment is added. A screen that builds its view with a new descriptor each time also leaves the earlier surface mounted, with no host, until the Activity finishes. |
+| After 0.1.1 | `closed`, once, to its listener, and its `state` is `closed`. The surface itself goes on in the new host when one takes it over. A surface that no host takes over is closed at the Activity's next re-creation, or when the Activity finishes, so a screen never keeps more than one surface it no longer shows. |
+
 ## What Debug builds get
 
 The artifact you depend on is the **release** variant in every configuration of your app, Debug included. Your Debug build runs the same binary and the same embedded React content as your store build. It never looks for a development server and never contacts one.
