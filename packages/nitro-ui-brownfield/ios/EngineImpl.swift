@@ -30,6 +30,10 @@ struct RuntimeObservers {
   private var prepared: PreparedJavaScript?
   private(set) var handlers: SurfaceHandlers?
   private(set) var observers: RuntimeObservers?
+  /// Stage-3 calls of this engine in progress: JavaScript of the app bundle is running.
+  private var evaluating = 0
+  /// Stage 3 ran at least once on the current runtime: from then on JavaScript can be on the stack in any call.
+  private var evaluated = false
 
   private init() {}
 
@@ -41,6 +45,7 @@ struct RuntimeObservers {
     handlers = nil
     observers = nil
     prepared = nil
+    evaluated = false
     // Retained before evaluation: the bundle calls back into SurfaceRegistry.installHandlers while it runs.
     jsRuntime = bundle.map { JSRuntime(bundle: $0) } ?? JSRuntime()
   }
@@ -52,11 +57,20 @@ struct RuntimeObservers {
   func runPreparedJavaScript() throws {
     guard let prepared else { preconditionFailure("runPreparedJavaScript() without prepareJavaScript(fromFile:)") }
     self.prepared = nil
-    _ = try runtime().runPreparedJavaScript(preparedJavaScript: prepared)
+    try evaluate { _ = try runtime().runPreparedJavaScript(preparedJavaScript: prepared) }
   }
 
   func runJavaScript(fromFileURL fileURL: URL, sourceURL: URL) throws {
-    _ = try runtime().runJavaScript(fromFileURL: fileURL, sourceURL: sourceURL)
+    try evaluate { _ = try runtime().runJavaScript(fromFileURL: fileURL, sourceURL: sourceURL) }
+  }
+
+  private func evaluate(_ body: () throws -> Void) throws {
+    evaluating += 1
+    defer {
+      evaluating -= 1
+      evaluated = true
+    }
+    try body()
   }
 
   func destroyRuntime() {
@@ -71,11 +85,25 @@ struct RuntimeObservers {
     observers = nil
     handlers = nil
     prepared = nil
+    evaluated = false
     jsRuntime = nil
   }
 
   func handleMemoryPressure() {
     jsRuntime?.handleMemoryPressure()
+  }
+
+  /// Whether JavaScript of the current runtime is on the stack (`Engine.isInsideJavaScriptEntry`).
+  ///
+  /// Nitro UI 0.6.1 does not expose this: the runtime's dispatcher counts its JavaScript entries privately and, in a
+  /// debug build, asserts the count is zero when the runtime is destroyed. So the engine asks the dispatcher by behaviour
+  /// (`JavaScriptEntryProbe`). Before the app bundle first runs on a runtime no JavaScript can be on the stack, and
+  /// while the engine itself runs it, it is.
+  var isInsideJavaScriptEntry: Bool {
+    guard let jsRuntime else { return false }
+    if evaluating > 0 { return true }
+    guard evaluated else { return false }
+    return JavaScriptEntryProbe.isInsideEntry(of: jsRuntime)
   }
 
   private func runtime() -> JSRuntime {

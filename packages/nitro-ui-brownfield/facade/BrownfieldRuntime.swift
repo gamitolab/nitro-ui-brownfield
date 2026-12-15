@@ -12,6 +12,24 @@ internal import UIKit
   func runtime(_ runtime: BrownfieldRuntime, didFinishBoot report: BootReport)
 }
 
+/// Receives runtime lifecycle and surface activity, synchronously and in order, on the main thread, from inside the
+/// runtime's own transitions (the delivery rule of `BrownfieldRuntimeObserver`). Any number of listeners, held weakly.
+@MainActor public protocol BrownfieldRuntimeListener: AnyObject {
+  /// The runtime of `generation` is about to be destroyed; JavaScript is still alive. Roots of surfaces being
+  /// remounted were already unmounted.
+  func runtimeWillDestroy(_ runtime: BrownfieldRuntime, generation: UInt64)
+  /// A runtime of `generation` evaluated the app bundle (state became `ready`).
+  func runtimeDidBecomeReady(_ runtime: BrownfieldRuntime, generation: UInt64)
+  /// What `activity(ofSurface: id)` returns changed; nil once no host holds that id.
+  func runtime(_ runtime: BrownfieldRuntime, surface id: String, didChange activity: SurfaceActivity?)
+}
+
+public extension BrownfieldRuntimeListener {
+  func runtimeWillDestroy(_ runtime: BrownfieldRuntime, generation: UInt64) {}
+  func runtimeDidBecomeReady(_ runtime: BrownfieldRuntime, generation: UInt64) {}
+  func runtime(_ runtime: BrownfieldRuntime, surface id: String, didChange activity: SurfaceActivity?) {}
+}
+
 /// What a surface that asked for the runtime does next.
 enum RuntimeReadiness {
   /// Stages 1-3 are done: mount.
@@ -38,6 +56,8 @@ enum RuntimeReadiness {
     }
   }
   public private(set) var lastBootReport: BootReport?
+  /// Increments each time stage 1 creates a JavaScript runtime. 0 before the first boot. Never reset.
+  public private(set) var generation: UInt64 = 0
 
   private var bundle: BundleSource?
   /// A boot is running: it must never be entered again from inside itself.
@@ -55,6 +75,9 @@ enum RuntimeReadiness {
   private var surfaces: [String: WeakSurface] = [:]
   /// Surfaces in `mounting` that wait for a boot: opened before `configure`, or while the runtime was booting.
   private var waiting: [String: WeakSurface] = [:]
+  /// Stage 1 created a runtime that has not been destroyed yet.
+  private var hasRuntime = false
+  private var listeners: [WeakListener] = []
 
   /// Nil for the process's runtime, which gets the engine from the core; the unit tests pass their own.
   private let providedEngine: (any Engine)?
@@ -88,9 +111,10 @@ enum RuntimeReadiness {
   /// loads that server's scripts instead, and `bundle` is what it falls back to when the server does not answer.
   /// A release build ignores pairing and never contacts a server.
   ///
-  /// Called from an observer or delegate callback, it runs on the next main run-loop turn.
+  /// Called from an observer or delegate callback, or from code a JavaScript call reached (a host provider React called,
+  /// a listener of a value JavaScript changed), it runs on the next main run-loop turn.
   public func configure(bundle: BundleSource, bootPolicy: BootPolicy = .lazy) {
-    Commands.run { [self] in
+    runOutsideJavaScript { [self] in
       if let development = engine.development,
         development.configure(runtime: self, fallback: bundle, bootPolicy: bootPolicy)
       {
@@ -103,7 +127,19 @@ enum RuntimeReadiness {
   /// Applies a configuration chosen by the core's development loading: the dev server's scripts, or the app's own
   /// bundle when the server does not answer. Same rules as a later `configure(bundle:bootPolicy:)` call.
   package func applyConfiguration(bundle: BundleSource, bootPolicy: BootPolicy) {
-    Commands.run { [self] in applyNow(bundle: bundle, bootPolicy: bootPolicy) }
+    runOutsideJavaScript { [self] in applyNow(bundle: bundle, bootPolicy: bootPolicy) }
+  }
+
+  /// Runs a command that may destroy the runtime (`restart`, `configure`): like any app command (`Commands.run`), except
+  /// that while JavaScript is on the stack it waits for the next main run-loop turn, so the runtime is never destroyed
+  /// under the JavaScript call that reached the caller. Outside JavaScript the timing is unchanged.
+  private func runOutsideJavaScript(_ command: @escaping () -> Void) {
+    if Commands.runsNow && engine.isInsideJavaScriptEntry {
+      BrownfieldLog.log("[brownfield] restart or configure was called inside a JavaScript call: it runs on the next main run-loop turn")
+      Commands.enqueue(command)
+    } else {
+      Commands.run(command)
+    }
   }
 
   private func applyNow(bundle: BundleSource, bootPolicy: BootPolicy) {
@@ -120,9 +156,10 @@ enum RuntimeReadiness {
 
   /// Destroys the runtime and boots again with the same configuration.
   /// Hosts that were mounting or live remount from their descriptors.
-  /// Called from an observer or delegate callback, it runs on the next main run-loop turn.
+  /// Called from an observer or delegate callback, or from code a JavaScript call reached (a host provider React called,
+  /// a listener of a value JavaScript changed), it runs on the next main run-loop turn. Otherwise it runs before it returns.
   public func restart() {
-    Commands.run { [self] in restartNow() }
+    runOutsideJavaScript { [self] in restartNow() }
   }
 
   private func restartNow() {
@@ -159,6 +196,47 @@ enum RuntimeReadiness {
   private func systemDidWarnAboutMemory() {
     guard state == .ready else { return }
     engine.handleMemoryPressure()
+  }
+
+  // MARK: Listeners
+
+  /// Adds a listener, held weakly; adding the same one twice adds it once.
+  public func addListener(_ listener: any BrownfieldRuntimeListener) {
+    listeners.removeAll { $0.listener == nil }
+    guard !listeners.contains(where: { $0.listener === listener }) else { return }
+    listeners.append(WeakListener(listener: listener))
+  }
+
+  public func removeListener(_ listener: any BrownfieldRuntimeListener) {
+    listeners.removeAll { $0.listener == nil || $0.listener === listener }
+  }
+
+  private func liveListeners() -> [any BrownfieldRuntimeListener] { listeners.compactMap(\.listener) }
+
+  // MARK: Surface activity
+
+  /// Activity of the surface whose host holds this descriptor id, or nil when no host holds it.
+  public func activity(ofSurface id: String) -> SurfaceActivity? { surfaces[id]?.surface?.activity }
+
+  /// Process-wide order of activations. Never reset, not by `restart()` either.
+  private var activationCounter: UInt64 = 0
+  func nextActivationOrder() -> UInt64 {
+    activationCounter += 1
+    return activationCounter
+  }
+
+  /// True when `surface` holds its descriptor id.
+  func holds(_ surface: SurfaceCore) -> Bool { surfaces[surface.descriptor.id]?.surface === surface }
+
+  func surfaceActivityDidChange(_ surface: SurfaceCore) {
+    guard holds(surface) else { return }  // a refused duplicate never speaks for the id
+    notifyActivity(id: surface.descriptor.id, activity: surface.activity)
+  }
+
+  private func notifyActivity(id: String, activity: SurfaceActivity?) {
+    Commands.transition {
+      for listener in liveListeners() { listener.runtime(self, surface: id, didChange: activity) }
+    }
   }
 
   // MARK: Used by hosts
@@ -205,14 +283,21 @@ enum RuntimeReadiness {
       case .mounting, .live, .failed, .suspended: return false
       }
     }
+    let previous = surfaces[id]?.surface
     surfaces[id] = WeakSurface(surface: surface)
+    // A new holder speaks for the id with the activity it already has (it may have appeared before registering).
+    if previous !== surface { notifyActivity(id: id, activity: surface.activity) }
     return true
   }
 
   /// Removes `surface`'s registration, and only its own: a duplicate host that closes leaves the holder alone.
   func unregister(_ surface: SurfaceCore) {
     let id = surface.descriptor.id
-    if let registered = surfaces[id]?.surface, registered !== surface {} else { surfaces[id] = nil }
+    if let registered = surfaces[id]?.surface, registered !== surface {} else {
+      let held = surfaces[id]?.surface === surface
+      surfaces[id] = nil
+      if held { notifyActivity(id: id, activity: nil) }
+    }
     if let registered = waiting[id]?.surface, registered !== surface {} else { waiting[id] = nil }
   }
 
@@ -258,8 +343,18 @@ enum RuntimeReadiness {
   }
 
   private func tearDown() {
-    engine.destroyRuntime()
+    destroyRuntime()
     state = .notStarted
+  }
+
+  /// The only place a runtime is destroyed: tells the listeners first if one exists.
+  private func destroyRuntime() {
+    if hasRuntime {
+      let ending = generation
+      Commands.transition { for listener in liveListeners() { listener.runtimeWillDestroy(self, generation: ending) } }
+    }
+    hasRuntime = false
+    engine.destroyRuntime()  // the core tells JavaScript first (EngineImpl)
   }
 
   @discardableResult
@@ -277,11 +372,13 @@ enum RuntimeReadiness {
         requestedPolicy: policy, appliedPolicy: policy == .idle ? .lazy : policy, stages: stages)
       lastBootReport = report
       if let failure {
-        self.engine.destroyRuntime()
+        self.destroyRuntime()
         BrownfieldLog.log("[brownfield] boot failed: %@", failure.description)
         state = .failed(failure)
       } else {
         state = .ready
+        let ready = generation
+        Commands.transition { for listener in liveListeners() { listener.runtimeDidBecomeReady(self, generation: ready) } }
       }
       observer?.runtime(self, didFinishBoot: report)
       return report
@@ -314,6 +411,8 @@ enum RuntimeReadiness {
     case .embedded(_, let resources): engine.createRuntime(resolvingFilesIn: resources)
     case .file, .scripts: engine.createRuntime(resolvingFilesIn: nil)
     }
+    generation += 1
+    hasRuntime = true
     record(.createHermes, .ran(durationMs: Self.ms(since: start)))
 
     /// Arbitrary files cannot be prepared separately: stages 2 and 3 run as one call per file.
@@ -383,6 +482,10 @@ enum RuntimeReadiness {
 
 private struct WeakSurface {
   weak var surface: SurfaceCore?
+}
+
+private struct WeakListener {
+  weak var listener: (any BrownfieldRuntimeListener)?
 }
 
 /// Receives the engine's reports for the runtime. A separate object, so `BrownfieldRuntime` declares no conformance

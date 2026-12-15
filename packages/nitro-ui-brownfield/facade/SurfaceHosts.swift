@@ -30,6 +30,9 @@ public import UIKit
 
 /// Full-screen surface. Opens in viewDidLoad. Closes on close() or deinit; a close in deinit still tells
 /// the delegate `closed`, through a stand-in host with the same descriptor.
+///
+/// Active (`BrownfieldRuntime.activity(ofSurface:)`) from `viewDidAppear` to `viewWillDisappear`. A subclass that
+/// overrides those methods must call `super`, as UIKit requires.
 open class SurfaceViewController: UIViewController, SurfaceHost {
   private let core: SurfaceCore
 
@@ -72,6 +75,16 @@ open class SurfaceViewController: UIViewController, SurfaceHost {
     core.containerDidLayout()
   }
 
+  open override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    core.setAppeared(true)
+  }
+
+  open override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    core.setAppeared(false, coveredByPresentation: isCoveredByPresentation(self))
+  }
+
   public func updateProps(_ props: SurfaceProps) throws { try core.updateProps(props) }
   public func retry() { core.retry() }
   public func close() { core.close() }
@@ -79,15 +92,23 @@ open class SurfaceViewController: UIViewController, SurfaceHost {
 
 /// Embedded block. Opens on the first didMoveToWindow with a window, and mounts once it has a size.
 /// Removal from the window does NOT close it; close() or deinit does (a close in deinit still reports `closed`).
+///
+/// Active (`BrownfieldRuntime.activity(ofSurface:)`) between `viewDidAppear` and `viewWillDisappear` of its nearest
+/// view controller, and inactive while out of a window. Scrolling it off screen does not change that.
 public final class SurfaceHostView: UIView, SurfaceHost {
   private let core: SurfaceCore
   private var opened = false
+  /// Receives the nearest view controller's appearance callbacks for this block.
+  private let appearanceProxy = AppearanceProxyController()
 
   public init(descriptor: SurfaceDescriptor, runtime: BrownfieldRuntime = .shared) {
     core = SurfaceCore(descriptor: descriptor, runtime: runtime)
     super.init(frame: .zero)
     core.owner = self
     core.attach(container: self)
+    appearanceProxy.onAppearance = { [weak self] appeared, covered in
+      self?.core.setAppeared(appeared, coveredByPresentation: covered)
+    }
   }
 
   @available(*, unavailable)
@@ -96,6 +117,11 @@ public final class SurfaceHostView: UIView, SurfaceHost {
   }
 
   isolated deinit {
+    // The proxy is a child of the nearest view controller, which outlives this view: release it there.
+    if appearanceProxy.parent != nil {
+      appearanceProxy.willMove(toParent: nil)
+      appearanceProxy.removeFromParent()
+    }
     core.close()
   }
 
@@ -115,6 +141,20 @@ public final class SurfaceHostView: UIView, SurfaceHost {
     // The renderer controller is a child of the nearest view controller while the view is in a window,
     // so traits and safe areas propagate to it.
     core.setParent(window == nil ? nil : nearestViewController())
+    let nearest = window == nil ? nil : nearestViewController()
+    if window == nil {
+      core.setAppeared(false)  // left the window: inactive (no UIKit callback is guaranteed)
+    } else if let nearest, appearanceProxy.parent !== nearest {
+      // Re-parented only when the nearest controller changes, so window churn during a push does not move it.
+      if appearanceProxy.parent != nil {
+        appearanceProxy.willMove(toParent: nil)
+        appearanceProxy.view.removeFromSuperview()
+        appearanceProxy.removeFromParent()
+      }
+      nearest.addChild(appearanceProxy)
+      addSubview(appearanceProxy.view)
+      appearanceProxy.didMove(toParent: nearest)
+    }
     guard window != nil, !opened else { return }
     opened = true
     core.open()
@@ -137,4 +177,42 @@ public final class SurfaceHostView: UIView, SurfaceHost {
     }
     return nil
   }
+}
+
+/// Child of an embedded block's nearest view controller, only to receive that controller's appearance callbacks.
+private final class AppearanceProxyController: UIViewController {
+  /// Appeared, and for a disappearance whether a full-screen presentation covers the controller.
+  var onAppearance: ((Bool, Bool) -> Void)?
+
+  override func loadView() {
+    let view = UIView(frame: .zero)
+    view.isHidden = true
+    view.isUserInteractionEnabled = false
+    self.view = view
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    onAppearance?(true, false)
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    onAppearance?(false, isCoveredByPresentation(self))
+  }
+}
+
+/// Whether `controller` disappears because a view controller is presented over it full screen (a sheet leaves it on
+/// screen, so it never gets here): it and its ancestors stay in place, and one of them presents a controller that is
+/// not being dismissed. A pop, a removal or its own dismissal is not a cover. The counterpart of an Activity-wide pause
+/// on Android, so the surface keeps its activation order for the dismissal.
+@MainActor
+func isCoveredByPresentation(_ controller: UIViewController) -> Bool {
+  var current: UIViewController? = controller
+  while let candidate = current {
+    if candidate.isMovingFromParent || candidate.isBeingDismissed { return false }
+    if let presented = candidate.presentedViewController, !presented.isBeingDismissed { return true }
+    current = candidate.parent
+  }
+  return false
 }

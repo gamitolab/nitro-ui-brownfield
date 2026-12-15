@@ -68,7 +68,7 @@ export const kotlinIdentifier = (name: string): string => (KOTLIN_KEYWORDS.has(n
 export const BASE_API_TYPES: readonly string[] = [
   'BootPolicy', 'BootReport', 'BootStage', 'BrownfieldLog', 'BrownfieldRuntime', 'BrownfieldRuntimeListener',
   'BrownfieldRuntimeObserver', 'BundleSource', 'RuntimeState', 'ScriptFile', 'StageOutcome', 'StageTiming',
-  'SurfaceDescriptor', 'SurfaceDescriptorError', 'SurfaceFailure', 'SurfaceFailureReason', 'SurfaceFragment',
+  'SurfaceActivity', 'SurfaceDescriptor', 'SurfaceDescriptorError', 'SurfaceFailure', 'SurfaceFailureReason', 'SurfaceFragment',
   'SurfaceHost', 'SurfaceHostDelegate', 'SurfaceHostListener', 'SurfaceHostView', 'SurfaceProps', 'SurfaceState', 'SurfaceTimings',
   'SurfaceValue', 'SurfaceViewController',
 ]
