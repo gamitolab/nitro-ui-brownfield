@@ -652,6 +652,7 @@ public final class nitroui.brownfield.SurfaceSessionStore extends androidx.lifec
   public nitroui.brownfield.SurfaceSessionStore();
   public final nitroui.brownfield.SurfaceSession session(nitroui.brownfield.SurfaceDescriptor, nitroui.brownfield.SurfaceHost);
   public final void forget(nitroui.brownfield.SurfaceSession);
+  public final void release(nitroui.brownfield.SurfaceSession, nitroui.brownfield.SurfaceHost, java.lang.Object);
   protected void onCleared();
 }
 public interface nitroui.brownfield.SurfaceState {

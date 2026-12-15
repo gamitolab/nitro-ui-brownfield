@@ -139,9 +139,33 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
 
   private fun lifecycleOwnerDestroyed() {
     stopObservingLifecycleOwner()
-    // A configuration change re-creates the view, and the new one takes this session over.
-    if (findActivity(context)?.isChangingConfigurations == true) return
+    val activity = findActivity(context)
+    if (activity?.isChangingConfigurations == true) {
+      leaveForRecreation(activity)
+      return
+    }
     closeUnlessAttachedNextTurn()
+  }
+
+  /**
+   * The Activity is being re-created: this view is done, and reports `closed`. Its session stays in the store for
+   * the view the new Activity builds with the same descriptor, which takes it over with its React tree. A session
+   * nobody takes over is closed at the Activity's next re-creation, or when the Activity finishes.
+   */
+  private fun leaveForRecreation(activity: FragmentActivity) {
+    if (closed) return
+    val session = session
+    val store = session?.store
+    // Without a store the session cannot outlive this view: detaching closes it (onDetachedFromWindow).
+    if (session != null && store == null) return
+    closed = true
+    removeCallbacks(openAfterRestore)
+    if (session != null && store != null) {
+      current = session.descriptor
+      this.session = null
+      store.release(session, this, activity)
+    }
+    Commands.run { resolveListener()?.onSurfaceStateChanged(this, SurfaceState.Closed) }
   }
 
   private fun closeUnlessAttachedNextTurn() {
