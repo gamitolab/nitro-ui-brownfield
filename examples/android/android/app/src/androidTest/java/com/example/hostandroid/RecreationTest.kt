@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import nitroui.brownfield.SurfaceHostView
 import nitroui.brownfield.SurfaceState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,8 +22,16 @@ class RecreationTest {
   @Before
   fun healthyRuntime() = Host.ensureHealthyRuntime()
 
-  private fun launch(mode: RecreatedBlockActivity.Mode): ActivityScenario<RecreatedBlockActivity> =
-    ActivityScenario.launch(RecreatedBlockActivity.intent(ApplicationProvider.getApplicationContext(), mode))
+  private fun launch(mode: RecreatedBlockActivity.Mode, leaveOnClosed: Boolean = false): ActivityScenario<RecreatedBlockActivity> =
+    ActivityScenario.launch(RecreatedBlockActivity.intent(ApplicationProvider.getApplicationContext(), mode, leaveOnClosed))
+
+  /** Two taps on the surface's own control, each seen by React before the next. */
+  private fun tapTwice() {
+    Host.click("Tap")
+    Host.waitText("React taps: 1")
+    Host.click("Tap")
+    Host.waitText("React taps: 2")
+  }
 
   private fun block(scenario: ActivityScenario<RecreatedBlockActivity>): SurfaceHostView {
     var block: SurfaceHostView? = null
@@ -59,9 +68,7 @@ class RecreationTest {
   fun aBlockBuiltWithTheSameDescriptorKeepsItsReactState() {
     launch(RecreatedBlockActivity.Mode.KEPT).use { scenario ->
       Host.waitText("Block: live")
-      Host.click("Tap")
-      Host.click("Tap")
-      Host.waitText("React taps: 2")
+      tapTwice()
       val before = block(scenario)
       scenario.recreate()
       Host.waitText("Block: live")
@@ -77,9 +84,7 @@ class RecreationTest {
   fun aBlockBuiltLateWithTheSameDescriptorKeepsItsReactState() {
     launch(RecreatedBlockActivity.Mode.LATE).use { scenario ->
       Host.waitText("Block: live")
-      Host.click("Tap")
-      Host.click("Tap")
-      Host.waitText("React taps: 2")
+      tapTwice()
       scenario.recreate()
       Host.waitText("Show block")
       Host.device.waitForIdle()
@@ -87,6 +92,37 @@ class RecreationTest {
       Host.waitText("Block: live")
       Host.waitText("React taps: 2")
       Host.waitText("Mounted blocks: 1")
+    }
+  }
+
+  /**
+   * Many apps leave a screen when its surface reports `closed`. A re-creation must not look like that to them: the
+   * screen is still there afterwards, with its surface live and the state React held.
+   */
+  @Test
+  fun aScreenThatFinishesWhenItsBlockClosesSurvivesARecreation() {
+    launch(RecreatedBlockActivity.Mode.KEPT, leaveOnClosed = true).use { scenario ->
+      Host.waitText("Block: live")
+      Host.click("Tap")
+      Host.waitText("React taps: 1")
+      scenario.recreate()
+      Host.waitText("Block: live")
+      Host.waitText("React taps: 1")
+      scenario.onActivity { assertFalse("the screen finished itself during the re-creation", it.isFinishing) }
+    }
+  }
+
+  /** The same with a full-screen fragment that the screen pops when it reports `closed`. */
+  @Test
+  fun aScreenThatPopsItsFragmentWhenItClosesSurvivesARecreation() {
+    launch(RecreatedBlockActivity.Mode.FRAGMENT, leaveOnClosed = true).use { scenario ->
+      Host.waitText("Block: live")
+      Host.click("Tap")
+      Host.waitText("React taps: 1")
+      scenario.recreate()
+      Host.waitText("Block: live")
+      Host.waitText("React taps: 1")
+      scenario.onActivity { assertEquals("the fragment was popped during the re-creation", 1, it.supportFragmentManager.backStackEntryCount) }
     }
   }
 }
