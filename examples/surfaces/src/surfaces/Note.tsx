@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { Text, TextInput, View, useColorScheme, useKeyboardInset } from 'nitro-ui-renderer'
+import { Taps } from './Taps'
 
 export interface NoteProps {
   /** The heading the native screen gives the block. */
@@ -20,6 +21,7 @@ export function Note(props: NoteProps): ReactElement {
       <TextInput placeholder="Write a note" layout={{ height: 40, paddingHorizontal: 10, borderWidth: 1 }} style={{ background: '#ffffff', cornerRadius: 8, borderColor: '#d6d3d1' }} />
       <Text fontSize={13}>{`Keyboard inset: ${Math.round(keyboardInset)}`}</Text>
       <Text fontSize={13}>{`Color scheme: ${colorScheme}`}</Text>
+      <Taps />
       <Text fontSize={11} color="#555555">Block bottom</Text>
     </View>
   )

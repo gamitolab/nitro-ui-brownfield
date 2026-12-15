@@ -65,7 +65,9 @@ cd examples/android/android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-`HostCasesTest` opens both screens and checks what survives an Activity re-creation. `VariantTest` checks that the
+`HostCasesTest` opens both screens and checks what survives an Activity re-creation. `RecreationTest` re-creates
+`RecreatedBlockActivity`, a screen the menu does not list, which builds its block in three ways: with a new descriptor
+each time, with the descriptor it kept, and with that descriptor but only after a tap. `VariantTest` checks that the
 release AAR ignores a dev server pairing; its dev cases run against the dev variant (after `nuib link --dev ../android`
 in `examples/surfaces`), and the server-up case needs `-Pandroid.testInstrumentationRunnerArguments.devServer=<url>`
 and a running `nuib dev` reachable from the device (`adb reverse tcp:<port> tcp:<port>`).
