@@ -93,6 +93,16 @@ object BrownfieldRuntime {
   /** What [bundle] is, for the report of the boots that use it. */
   private var content: LoadedContent = LoadedContent.Embedded
 
+  /**
+   * Increments each time stage 1 creates a JavaScript runtime. 0 before the first boot. Never reset, not by [restart]
+   * either. Main thread.
+   */
+  var generation: Long = 0L
+    private set
+
+  /** Process-wide order of surface activations ([SurfaceActivity.activatedAt]). Never reset. */
+  private var activationCounter = 0L
+
   /** Process-level fallback listener for hosts restored without one. */
   var defaultSurfaceListener: SurfaceHostListener? = null
     set(value) {
@@ -115,7 +125,8 @@ object BrownfieldRuntime {
    * (delivery map, section 9, "Recarga completa").
    *
    * Also makes the development client's Reload replace this runtime (`HybridApplication.reloadHandler`).
-   * Called from a listener callback, it runs on the next main-looper turn.
+   * Called from a listener callback, or from code that a JavaScript call reached (a host provider or listener that
+   * React called), it runs on the next main-looper turn.
    *
    * In a development build of the library (Debug source builds and the dev variant of the packaged
    * artifact) an app that reaches its dev server (the URL `nuib package --variant dev` recorded, or a pairing file)
@@ -127,7 +138,7 @@ object BrownfieldRuntime {
    */
   fun configure(application: Application, bundle: BundleSource = BundleSource.Asset(), bootPolicy: BootPolicy = BootPolicy.LAZY) {
     checkMainThread()
-    Commands.run { configureNow(application, bundle, bootPolicy) }
+    runOutsideJavaScript("configure") { configureNow(application, bundle, bootPolicy) }
   }
 
   private fun configureNow(application: Application, bundle: BundleSource, bootPolicy: BootPolicy) {
@@ -147,7 +158,7 @@ object BrownfieldRuntime {
    */
   internal fun applyConfiguration(application: Application, bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
     checkMainThread()
-    Commands.run { applyNow(application, bundle, bootPolicy, content) }
+    runOutsideJavaScript("configure") { applyNow(application, bundle, bootPolicy, content) }
   }
 
   private fun applyNow(application: Application, bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
@@ -194,13 +205,33 @@ object BrownfieldRuntime {
   }
 
   /**
+   * The activity of the host that holds [surfaceId], or null when no host holds it: never opened, closed, or refused as
+   * a duplicate. [BrownfieldRuntimeListener.onSurfaceActivityChanged] reports each change of this result. Main thread.
+   */
+  fun activity(surfaceId: String): SurfaceActivity? {
+    checkMainThread()
+    return sessions[surfaceId]?.get()?.activity
+  }
+
+  /**
    * Destroys the runtime and boots again with the same configuration. Hosts that were mounting
-   * or live remount from their descriptors. Called from a listener callback, it runs on
-   * the next main-looper turn.
+   * or live remount from their descriptors. Called from a listener callback, or from code that a
+   * JavaScript call reached (a host provider or listener that React called), it runs on the next main-looper turn:
+   * the runtime is never destroyed under a running JavaScript call.
    */
   fun restart() {
     checkMainThread()
-    Commands.run(::restartNow)
+    runOutsideJavaScript("restart", ::restartNow)
+  }
+
+  /**
+   * Runs [command] like any app command, except inside a JavaScript call, where it waits for the next main-looper turn:
+   * destroying the runtime there aborts the process.
+   */
+  private fun runOutsideJavaScript(name: String, command: () -> Unit) {
+    if (!JavaScriptStack.entered()) return Commands.run(command)
+    BrownfieldLog.i("[brownfield] $name was called inside a JavaScript call: it runs on the next main-looper turn")
+    Commands.enqueue(command)
   }
 
   private fun restartNow() {
@@ -271,13 +302,33 @@ object BrownfieldRuntime {
     val holder = sessions[session.descriptor.id]?.get()
     if (holder != null && holder !== session && holder.state != SurfaceState.Described && holder.state != SurfaceState.Closed) return false
     sessions[session.descriptor.id] = WeakReference(session)
+    // A new holder speaks for the id: its activity (kept from before it registered) is what activity(id) returns now.
+    if (holder !== session) notifyActivity(session.descriptor.id, session.activity)
     return true
   }
 
   /** Removes [session]'s registration, and only its own: a duplicate host that closes leaves the holder alone. */
   internal fun unregister(session: SurfaceSession) {
-    if (sessions[session.descriptor.id]?.get() === session) sessions.remove(session.descriptor.id)
+    if (sessions[session.descriptor.id]?.get() === session) {
+      sessions.remove(session.descriptor.id)
+      notifyActivity(session.descriptor.id, null)
+    }
     waiting.remove(session)
+  }
+
+  /** [session] holds its descriptor id in the registry. */
+  internal fun holds(session: SurfaceSession): Boolean = sessions[session.descriptor.id]?.get() === session
+
+  internal fun nextActivationOrder(): Long = ++activationCounter
+
+  /** [session]'s activity changed; heard only when it holds its id (a refused duplicate never speaks for the id). */
+  internal fun surfaceActivityChanged(session: SurfaceSession) {
+    if (!holds(session)) return
+    notifyActivity(session.descriptor.id, session.activity)
+  }
+
+  private fun notifyActivity(surfaceId: String, activity: SurfaceActivity?) {
+    Commands.transition { for (listener in listeners) listener.onSurfaceActivityChanged(surfaceId, activity) }
   }
 
   // Called by HybridSurfaceRegistry (JavaScript)
@@ -300,12 +351,16 @@ object BrownfieldRuntime {
     sessions.values.mapNotNull { it.get() }.filter { it.state == SurfaceState.Mounting || it.state == SurfaceState.Live }
 
   /**
-   * Tells JavaScript that the runtime will be destroyed (only when one exists), drops the handlers, then closes the
-   * runtime, like `NitroSession.close()`.
+   * Tells the native listeners and then JavaScript that the runtime will be destroyed (only when one exists), drops the
+   * handlers, then closes the runtime, like `NitroSession.close()`.
    */
   private fun tearDown(resetState: Boolean = true) {
-    // Synchronously, while JavaScript is alive and before the handlers are dropped.
-    if (jsRuntime != null) JavaScriptObservers.runtimeWillDestroy()
+    if (jsRuntime != null) {
+      val ending = generation
+      Commands.transition { for (listener in listeners) listener.onRuntimeWillDestroy(ending) }
+      // Synchronously, while JavaScript is alive and before the handlers are dropped.
+      JavaScriptObservers.runtimeWillDestroy()
+    }
     handlers = null
     val runtime = jsRuntime
     jsRuntime = null
@@ -352,6 +407,8 @@ object BrownfieldRuntime {
         state = RuntimeState.Failed(failure)
       } else {
         state = RuntimeState.Ready
+        val ready = generation
+        Commands.transition { for (listener in listeners) listener.onRuntimeReady(ready) }
       }
       for (listener in listeners) listener.onBootFinished(report)
       val resumed = waiting.toList()
@@ -388,6 +445,7 @@ object BrownfieldRuntime {
     record(BootStage.CREATE_HERMES, StageOutcome.Ran(since(start)))
     // Retained before evaluation: the bundle calls back into SurfaceRegistry.installHandlers while it runs.
     jsRuntime = runtime
+    generation += 1
 
     // Stage 2 does not exist on Android: Hermes prepares and runs the file in one call.
     record(BootStage.PREPARE_BYTECODE, StageOutcome.MergedInto(BootStage.EVALUATE))

@@ -51,6 +51,10 @@ starts at [its native integration page](../nitro-ui-brownfield-cli/docs/native-i
   the bytecode as `assets/main.js`, and `assets/nitro-ui-brownfield/variant`), with a POM that lists AndroidX and
   Cronet but not fbjni, which is inside the AAR.
 
+A surface mounts only after its container has a non-empty layout. A `SurfaceFragment` or `SurfaceHostView` inside a
+dialog whose window wraps its content gets no size, so it stays `mounting`, reads as active and logs nothing; give
+the dialog window (or the container) an exact size, for example `dialog.window?.setLayout(MATCH_PARENT, height)`.
+
 ## Development loading
 
 Loading from a dev server, Fast Refresh, reload and the developer menu are compiled only into development builds of

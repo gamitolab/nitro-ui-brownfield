@@ -10,6 +10,8 @@ import androidx.annotation.RestrictTo
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentFactory
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import com.margelo.nitro.renderer.HybridViewController
 
@@ -29,6 +31,9 @@ import com.margelo.nitro.renderer.HybridViewController
  * [SurfaceFailureReason.DuplicateSurfaceId].
  * [close] is final: a closed fragment never opens again.
  * All members are main-thread only.
+ *
+ * Its [SurfaceActivity] ([BrownfieldRuntime.activity]) is active while the fragment is resumed and not hidden. A
+ * subclass that overrides [onHiddenChanged] must call `super`, or hiding and showing it no longer changes its activity.
  */
 open class SurfaceFragment : Fragment(), SurfaceHost {
   /** Not restored after re-creation; see [resolveListener] for the lookup order. */
@@ -40,6 +45,9 @@ open class SurfaceFragment : Fragment(), SurfaceHost {
   private var announced = false
   /** [close] was called: this host never opens again. */
   private var closed = false
+  private val activityObserver = LifecycleEventObserver { _, event ->
+    if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) updateActivity()
+  }
 
   override val descriptor: SurfaceDescriptor
     get() = session?.descriptor ?: SurfaceDescriptor.fromBundle(requireArguments())
@@ -73,6 +81,7 @@ open class SurfaceFragment : Fragment(), SurfaceHost {
     session.listener = ::resolveListener
     pendingFallbackFactory?.let { session.fallbackViewFactory = it }
     this.session = session
+    lifecycle.addObserver(activityObserver)
     if (closed) session.close()
     // Only a session this instance took over already opened (configuration change) needs an
     // announcement; a new one reports its own transitions, so announcing it in onStart repeated
@@ -105,6 +114,19 @@ open class SurfaceFragment : Fragment(), SurfaceHost {
       session.attachContainer(FragmentContainer(view as ViewGroup))
       session.openNow()
     }
+  }
+
+  override fun onHiddenChanged(hidden: Boolean) {
+    super.onHiddenChanged(hidden)
+    updateActivity()
+  }
+
+  /** Reports this host's current facts to its session; only the host that currently shows the session speaks. */
+  private fun updateActivity() {
+    val session = session ?: return
+    if (session.owner !== this) return
+    val isActive = !closed && !isHidden && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    session.updateActivity(isActive, activityWide = !isActive && activityIsPausing(activity))
   }
 
   override fun onDestroyView() {

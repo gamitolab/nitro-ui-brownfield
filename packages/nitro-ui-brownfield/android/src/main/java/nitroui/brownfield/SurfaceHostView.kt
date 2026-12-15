@@ -41,6 +41,12 @@ import com.margelo.nitro.renderer.HybridViewController
  * - One descriptor id is open in one host at a time: a second host fails with
  *   [SurfaceFailureReason.DuplicateSurfaceId].
  *
+ * Its [SurfaceActivity] ([BrownfieldRuntime.activity]) is active while it is attached, visible (with all its
+ * ancestors) and its view-tree `LifecycleOwner` is resumed; without one (a framework `Dialog`), while its Activity is
+ * resumed. Scrolling out of view does not change it. Inside a fragment that goes to the back stack, the view is closed
+ * with the fragment's view, so its id leaves the registry ([BrownfieldRuntime.activity] returns null): a block that must
+ * survive a back-stack push must be a [SurfaceFragment].
+ *
  * All members are main-thread only.
  */
 @SuppressLint("ViewConstructor") // A host view always starts with a descriptor; no XML inflation.
@@ -54,7 +60,25 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   /** [close] was called: this host never opens again. */
   private var closed = false
   private var observedLifecycle: Lifecycle? = null
-  private val lifecycleObserver = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) lifecycleOwnerDestroyed() }
+  private val lifecycleObserver =
+    LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_RESUME, Lifecycle.Event.ON_PAUSE -> updateActivity()
+        Lifecycle.Event.ON_DESTROY -> lifecycleOwnerDestroyed()
+        else -> Unit
+      }
+    }
+  /**
+   * Without a view-tree `LifecycleOwner` (a framework `Dialog`), the Activity's lifecycle decides whether this host is
+   * resumed. This observer only reports activity; it never closes the host.
+   */
+  private var observedActivityLifecycle: Lifecycle? = null
+  private val activityLifecycleObserver =
+    LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) updateActivity()
+    }
+  /** Last value of [onVisibilityAggregated]: this view and all its ancestors are visible. */
+  private var aggregatedVisible = false
 
   override val descriptor: SurfaceDescriptor
     get() = session?.descriptor ?: current
@@ -78,6 +102,8 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
       if (!isAttachedToWindow || closed) return@run
       val session = session ?: obtainSession()
       session.attachContainer(container)
+      // The session may not have existed when the owner replayed ON_RESUME: report the current facts now.
+      updateActivity()
       session.openNow()
     }
   }
@@ -91,10 +117,31 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
 
   override fun onDetachedFromWindow() {
     removeCallbacks(openAfterRestore)
+    updateActivity(attached = false)
     session?.detachContainer()
     // Without a session store nothing can take the session over: detached for good means closed.
     if (session != null && session?.store == null) closeUnlessAttachedNextTurn()
     super.onDetachedFromWindow()
+  }
+
+  override fun onVisibilityAggregated(isVisible: Boolean) {
+    super.onVisibilityAggregated(isVisible)
+    aggregatedVisible = isVisible
+    updateActivity()
+  }
+
+  /**
+   * Reports this host's current facts to its session: active while attached, visible and its lifecycle owner (or, without
+   * one, its Activity) is resumed. Only the host that currently shows the session speaks.
+   */
+  private fun updateActivity(attached: Boolean = isAttachedToWindow) {
+    val session = session ?: return
+    if (session.owner !== this) return
+    val activity = findActivity(context)
+    val owner = observedLifecycle ?: activity?.lifecycle
+    val resumed = owner?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
+    val isActive = !closed && attached && aggregatedVisible && resumed
+    session.updateActivity(isActive, activityWide = !isActive && activityIsPausing(activity))
   }
 
   override fun updateProps(props: Map<String, Any?>) {
@@ -126,15 +173,20 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   /** Closes this host when its Activity or Fragment view goes away for good, unless it was attached again. */
   private fun observeLifecycleOwner() {
     val lifecycle = findViewTreeLifecycleOwner()?.lifecycle
-    if (lifecycle === observedLifecycle) return
+    val activityLifecycle = if (lifecycle == null) findActivity(context)?.lifecycle else null
+    if (lifecycle === observedLifecycle && activityLifecycle === observedActivityLifecycle) return
     stopObservingLifecycleOwner()
     observedLifecycle = lifecycle
     lifecycle?.addObserver(lifecycleObserver)
+    observedActivityLifecycle = activityLifecycle
+    activityLifecycle?.addObserver(activityLifecycleObserver)
   }
 
   private fun stopObservingLifecycleOwner() {
     observedLifecycle?.removeObserver(lifecycleObserver)
     observedLifecycle = null
+    observedActivityLifecycle?.removeObserver(activityLifecycleObserver)
+    observedActivityLifecycle = null
   }
 
   private fun lifecycleOwnerDestroyed() {

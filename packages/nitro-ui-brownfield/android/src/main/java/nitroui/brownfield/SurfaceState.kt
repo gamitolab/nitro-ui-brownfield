@@ -163,7 +163,33 @@ interface BrownfieldRuntimeListener {
   fun onRuntimeStateChanged(state: RuntimeState) {}
 
   fun onBootFinished(report: BootReport) {}
+
+  /**
+   * The runtime of [generation] is about to be destroyed; JavaScript is still alive. Roots of surfaces being remounted
+   * were already unmounted.
+   */
+  fun onRuntimeWillDestroy(generation: Long) {}
+
+  /** A runtime of [generation] evaluated the app bundle (state became `Ready`). */
+  fun onRuntimeReady(generation: Long) {}
+
+  /** What [BrownfieldRuntime.activity] returns for [surfaceId] changed; null once no host holds that id. */
+  fun onSurfaceActivityChanged(surfaceId: String, activity: SurfaceActivity?) {}
 }
+
+/**
+ * Whether a surface is the one a person sees and uses right now, and when it last became so.
+ *
+ * A surface is active while its host is RESUMED and not hidden: a [SurfaceFragment] that is resumed and not hidden, or
+ * a [SurfaceHostView] that is attached, visible and whose lifecycle owner is resumed. A surface under a dialog or an
+ * overlay stays active; scrolling does not count; during a fragment transition nobody is active. Being covered is not a
+ * [SurfaceState] transition: the state of a covered surface stays `Live`.
+ *
+ * [activatedAt] is a process-wide order taken each time the surface becomes active (0: never active). It is kept while
+ * inactive. When the surface stopped only because its whole Activity paused (app to background, another Activity on
+ * top, configuration change, split-screen entry), its next activation keeps the same number.
+ */
+data class SurfaceActivity(val isActive: Boolean, val activatedAt: Long)
 
 // Hosts
 
