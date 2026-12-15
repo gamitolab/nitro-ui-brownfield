@@ -100,7 +100,9 @@ A view built with a new descriptor is a new surface. That is what you get from t
 | Version | What the old host object reports |
 | --- | --- |
 | 0.1.1 | Nothing. Its `state` keeps the value it had, so do not count it as a live surface: count a host while its view is attached, or its fragment is added. A screen that builds its view with a new descriptor each time also leaves the earlier surface mounted, with no host, until the Activity finishes. |
-| After 0.1.1 | `closed`, once, to its listener, and its `state` is `closed`. The surface itself goes on in the new host when one takes it over. A surface that no host takes over is closed at the Activity's next re-creation, or when the Activity finishes, so a screen never keeps more than one surface it no longer shows. |
+| After 0.1.1 | Nothing to its listener, and its `state` reads `closed`. The surface itself goes on in the new host when one takes it over. A surface that no host takes over is closed at the Activity's next re-creation, or when the Activity finishes, so a screen never keeps more than one surface it no longer shows. |
+
+The listener is not called at a re-creation on purpose. A listener that leaves the screen when its surface closes, with `finish()` or a fragment pop, can keep doing that: it is called for a real close only. If you keep host objects in something that outlives the Activity, such as a `ViewModel`, drop the ones whose `state` is `closed`, or clear them in `onDestroy` when `isChangingConfigurations` is true.
 
 ## What Debug builds get
 
