@@ -132,18 +132,26 @@ function writeState(app: string, state: State) {
   writeFileSync(join(app, STATE_FILE), JSON.stringify(state, null, 2) + '\n')
 }
 
-/** Bun only: refuse an app another package manager manages, or a workspace member (Bun reads only the root). */
-function requireBunRoot(app: string) {
-  if (existsSync(join(app, 'bun.lock')) || existsSync(join(app, 'bun.lockb'))) return
+/** Why Bun cannot apply patches from `app`: another package manager manages it, or it is a workspace member (Bun
+ * reads `patchedDependencies` only from the root). Undefined when `app` is a root Bun can patch. */
+function bunRootProblem(app: string): string | undefined {
+  if (existsSync(join(app, 'bun.lock')) || existsSync(join(app, 'bun.lockb'))) return undefined
   const other = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml'].find((f) => existsSync(join(app, f)))
   if (other !== undefined) {
-    throw new PatchError(`this app has ${other} and no bun.lock. The Nitro UI patches are applied by Bun only (the Nitro UI CLI requires Bun). Nothing was changed.`, EXIT.error)
+    return `this app has ${other} and no bun.lock. The Nitro UI patches are applied by Bun only (the Nitro UI CLI requires Bun).`
   }
   for (let dir = dirname(app); dir !== dirname(dir); dir = dirname(dir)) {
     if (existsSync(join(dir, 'bun.lock')) || existsSync(join(dir, 'bun.lockb'))) {
-      throw new PatchError(`${app} has no bun.lock but ${dir} has: Bun reads patchedDependencies only from the root package.json. Run ${COMMAND} with --app ${dir}. Nothing was changed.`, EXIT.error)
+      return `${app} has no bun.lock but ${dir} has: Bun reads patchedDependencies only from the root package.json. Run ${COMMAND} with --app ${dir}.`
     }
   }
+  return undefined
+}
+
+/** Bun only: refuse an app another package manager manages, or a workspace member (Bun reads only the root). */
+function requireBunRoot(app: string) {
+  const problem = bunRootProblem(app)
+  if (problem !== undefined) throw new PatchError(`${problem} Nothing was changed.`, EXIT.error)
 }
 
 /** The app's direct dependencies, by name: whether each is a dev dependency. Empty when package.json cannot be read. */
@@ -316,6 +324,10 @@ function provenanceRows(manifest: Manifest): string[] {
  * the first closing line (exit 7 has one closing line per stale file). */
 async function inspect(app: string, patchSet: string, then: string): Promise<[number, string[]]> {
   const manifest = await loadManifest(patchSet)
+  // A workspace member has none of the patched packages in its own node_modules: say where to run instead of
+  // reporting them as not installed.
+  const root = bunRootProblem(app)
+  if (root !== undefined) return [EXIT.error, [`${COMMAND}: ${root}`]]
   const [code, lines] = await inspectTree(app, manifest, then)
   if (code === EXIT.wrongVersion || code === EXIT.error) return [code, lines]
   const closing = lines.findIndex((line) => line.startsWith(`${COMMAND}:`))

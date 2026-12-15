@@ -52,7 +52,7 @@ Commit `package.json`, `bun.lock` and `patches/nuib/`. A teammate's plain `bun i
 | 5 | Wrong version installed (or the package is missing) | Run the `bun add --exact ...` command the message gives |
 | 6 | `package.json`, `patches/nuib/` and the state file disagree | `nuib patches install` to restore them, or `nuib patches undo` to remove them |
 | 7 | A file copied into `.nitro/native/` is older than the patches | `nitro-ui prepare --clean` |
-| 1 | Error: no patch set, unreadable `package.json`, missing `node_modules`, failed `bun install` | Follow the message |
+| 1 | Error: no patch set, unreadable `package.json`, missing `node_modules`, another package manager, a workspace member, failed `bun install` | Follow the message |
 | 2 | Usage error | `nuib patches --help` |
 
 `install` uses 5 for a wrong version, 8 for a conflict and 6 for a state left by another nuib version or by an
