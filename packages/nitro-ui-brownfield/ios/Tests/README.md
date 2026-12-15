@@ -24,6 +24,10 @@ The facade's surface activity and runtime lifecycle, with a fake engine (`FakeEn
   JavaScript on the stack wait for the next main run-loop turn; outside JavaScript they still run before they return.
 - `ActivityRecorder.swift`: the listener these files record with.
 
+`JavaScriptEntryProbeTests.swift` tests the core's answer to "is JavaScript on the stack?" (`ios/EngineImpl.swift`,
+`ios/JavaScriptEntryProbe.swift`) with a real runtime and nothing running: the answer is "no", so `restart()` outside
+JavaScript is not deferred. The "yes" answer needs JavaScript that calls native code, which this bundle does not have.
+
 They run on the iOS simulator. The library's dependencies resolve only from a staged copy, so run them from the one
 `nitro-ui prepare` writes for a React project that depends on this library, such as `examples/surfaces` (run
 `bun install` first if `.nitro` is missing or stale):
