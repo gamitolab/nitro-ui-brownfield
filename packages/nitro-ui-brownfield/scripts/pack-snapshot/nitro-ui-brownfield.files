@@ -49,6 +49,7 @@ dist/surfaceActivity.d.ts
 dist/surfaceActivity.js
 dist/SurfaceContext.d.ts
 dist/SurfaceContext.js
+facade/AppearanceForwarding.swift
 facade/BrownfieldLog.swift
 facade/BrownfieldRuntime.swift
 facade/Commands.swift
@@ -64,6 +65,7 @@ ios/DevelopmentProbe.swift
 ios/DevelopmentSource.swift
 ios/EngineImpl.swift
 ios/HybridSurfaceRegistry.swift
+ios/Tests/AppearanceForwardingTests.swift
 ios/Tests/DevelopmentNoticeTests.swift
 ios/Tests/DevelopmentProbeTests.swift
 ios/Tests/DevelopmentServerSourceTests.swift
