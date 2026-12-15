@@ -60,6 +60,10 @@ change appears. `q` ends it and points the app back at the release package. The 
 development: only the linked artifact changes. The manual steps (`nuib link --dev ../ios`, `nuib unlink ../ios`) are in
 the CLI's `docs/advanced.md`.
 
+To open a screen at launch without a tap, start the app with `-HostOpenScreen <row id>` (`home.fullScreen`,
+`home.embedded` or `home.note`), for example
+`xcrun simctl launch <device> dev.nitroui.brownfield.example.ios -HostOpenScreen home.note`.
+
 ## Tests
 
 ```sh
@@ -69,7 +73,7 @@ xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
 ```
 
 `HostIOSUITests` opens the three screens: it opens a link from a surface, shows the keyboard over the `Note` block,
-resizes that block and re-attaches it. `VariantUITests` checks that the release artifact ignores a dev server pairing;
+resizes that block, re-attaches it, and switches the app's window between light and dark with the block open. `VariantUITests` checks that the release artifact ignores a dev server pairing;
 its dev cases run against the dev variant (after `nuib link --dev ../ios`, build with
 `-workspace ios/HostIOSBinary.xcodeproj/project.xcworkspace` and set `TEST_RUNNER_NUIB_VARIANT=dev`; add
 `TEST_RUNNER_HOST_DEV_SERVER=<url>` for the server-up case, and `TEST_RUNNER_NUIB_RECORDED_SERVER=<host:port>` when

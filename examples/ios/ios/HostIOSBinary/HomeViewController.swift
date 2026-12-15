@@ -22,6 +22,18 @@ final class HomeViewController: UITableViewController {
     tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
   }
 
+  /// Opens one row's screen at launch when the app starts with `-HostOpenScreen <row id>`, for example
+  /// `xcrun simctl launch <device> <bundle id> -HostOpenScreen home.note`: a way to reach a screen without a tap.
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    guard !openedAtLaunch else { return }
+    openedAtLaunch = true
+    guard let id = UserDefaults.standard.string(forKey: "HostOpenScreen"), let row = rows.first(where: { $0.id == id }) else { return }
+    row.open(self)
+  }
+
+  private var openedAtLaunch = false
+
   override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows.count }
 
   override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

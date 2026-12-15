@@ -101,6 +101,7 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
   private static let heights: [CGFloat] = [180, 440]
   private let stateLabel = UILabel()
   private let slotLabel = UILabel()
+  private let styleLabel = UILabel()
   private let stack = UIStackView()
   private var block: SurfaceHostView?
   private var height: NSLayoutConstraint?
@@ -140,10 +141,18 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
     move.setTitle("Move", for: .normal)
     move.accessibilityIdentifier = "note.move"
     move.addAction(UIAction { [weak self] _ in self?.move() }, for: .touchUpInside)
-    let controls = UIStackView(arrangedSubviews: [resize, reattach, move])
+    let style = UIButton(configuration: .bordered())
+    style.setTitle("Style", for: .normal)
+    style.accessibilityIdentifier = "note.switchStyle"
+    style.addAction(UIAction { [weak self] _ in self?.switchStyle() }, for: .touchUpInside)
+    let controls = UIStackView(arrangedSubviews: [resize, reattach, move, style])
     controls.spacing = 12
 
-    for view in [block, slotLabel, stateLabel, controls] as [UIView] { stack.addArrangedSubview(view) }
+    // What the native side reads for light or dark, next to what the block reads.
+    styleLabel.accessibilityIdentifier = "note.style"
+    styleLabel.font = .preferredFont(forTextStyle: .footnote)
+    showStyle()
+    for view in [block, slotLabel, stateLabel, styleLabel, controls] as [UIView] { stack.addArrangedSubview(view) }
     stack.axis = .vertical
     stack.spacing = 12
     stack.translatesAutoresizingMaskIntoConstraints = false
@@ -156,6 +165,23 @@ final class EmbeddedNoteViewController: UIViewController, SurfaceHostDelegate {
       stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
       stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
     ])
+  }
+
+  private func showStyle() {
+    let style = view.window?.traitCollection.userInterfaceStyle ?? traitCollection.userInterfaceStyle
+    styleLabel.text = "Native style: \(style == .dark ? "dark" : "light")"
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    showStyle()
+  }
+
+  /// Switches the app's window between dark and light, as an app with its own theme setting does.
+  private func switchStyle() {
+    guard let window = view.window else { return }
+    window.overrideUserInterfaceStyle = window.traitCollection.userInterfaceStyle == .dark ? .light : .dark
+    showStyle()
   }
 
   private func resize() {
