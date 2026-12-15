@@ -148,9 +148,13 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   }
 
   /**
-   * The Activity is being re-created: this view is done, and reports `closed`. Its session stays in the store for
-   * the view the new Activity builds with the same descriptor, which takes it over with its React tree. A session
-   * nobody takes over is closed at the Activity's next re-creation, or when the Activity finishes.
+   * The Activity is being re-created: this view is done, and its [state] is `closed` from now on. Its session stays
+   * in the store for the view the new Activity builds with the same descriptor, which takes it over with its React
+   * tree. A session nobody takes over is closed at the Activity's next re-creation, or when the Activity finishes.
+   *
+   * The listener is not told. A listener often leaves the screen when its surface closes (`finish()`, a fragment
+   * pop), and during a re-creation that call reaches the new Activity: `finish()` finishes it, and a fragment
+   * transaction throws because the state is saved.
    */
   private fun leaveForRecreation(activity: FragmentActivity) {
     if (closed) return
@@ -165,7 +169,6 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
       this.session = null
       store.release(session, this, activity)
     }
-    Commands.run { resolveListener()?.onSurfaceStateChanged(this, SurfaceState.Closed) }
   }
 
   private fun closeUnlessAttachedNextTurn() {
