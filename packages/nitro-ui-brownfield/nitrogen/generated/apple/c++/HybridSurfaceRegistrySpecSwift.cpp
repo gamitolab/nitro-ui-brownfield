@@ -35,6 +35,17 @@ namespace margelo::nitro::brownfield {
     }
   }
 
+  void HybridSurfaceRegistrySpecSwift::installObservers(const Callback<void(const swift::String&, bool)>& activityChanged, const Callback<void()>& runtimeWillDestroy) {
+    auto __result = ([&](const void* activityChanged) {
+      return ([&](const void* runtimeWillDestroy) {
+        return ::NitroBrownfieldCore::HybridSurfaceRegistrySpec_cxx::installObservers(activityChanged, runtimeWillDestroy);
+      })(std::addressof(runtimeWillDestroy));
+    })(std::addressof(activityChanged));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridSurfaceRegistrySpecSwift::reportReady(const swift::String& surfaceId) {
     auto __result = ::NitroBrownfieldCore::HybridSurfaceRegistrySpec_cxx::reportReady(surfaceId);
     if (__result.hasError()) [[unlikely]] {
@@ -52,6 +63,7 @@ namespace margelo::nitro::brownfield {
   const std::shared_ptr<const HybridClass>& HybridSurfaceRegistrySpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerStaticHybridMethod("installHandlers", &HybridSurfaceRegistrySpecSwift::installHandlers);
+      clazz.registerStaticHybridMethod("installObservers", &HybridSurfaceRegistrySpecSwift::installObservers);
       clazz.registerStaticHybridMethod("reportReady", &HybridSurfaceRegistrySpecSwift::reportReady);
       clazz.registerStaticHybridMethod("reportFailed", &HybridSurfaceRegistrySpecSwift::reportFailed);
     });

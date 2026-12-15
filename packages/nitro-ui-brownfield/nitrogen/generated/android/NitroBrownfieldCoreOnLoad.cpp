@@ -11,6 +11,8 @@
 #include <NitroBrownfieldCore/private/JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_.hpp>
 #include <NitroBrownfieldCore/private/JCallback_void_std__string_std__string.hpp>
 #include <NitroBrownfieldCore/private/JCallback_void_std__string.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void_std__string_bool.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void.hpp>
 
 namespace margelo::nitro::brownfield {
   void registerAllNatives() {
@@ -18,6 +20,8 @@ namespace margelo::nitro::brownfield {
     margelo::nitro::brownfield::JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_::registerNatives();
     margelo::nitro::brownfield::JCallback_void_std__string_std__string::registerNatives();
     margelo::nitro::brownfield::JCallback_void_std__string::registerNatives();
+    margelo::nitro::brownfield::JCallback_void_std__string_bool::registerNatives();
+    margelo::nitro::brownfield::JCallback_void::registerNatives();
 
     HybridClassRegistry::registerHybridClass("brownfield.SurfaceRegistry", JHybridSurfaceRegistrySpec::Class::get());
   }

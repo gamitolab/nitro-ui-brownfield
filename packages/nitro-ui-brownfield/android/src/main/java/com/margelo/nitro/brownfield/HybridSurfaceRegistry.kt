@@ -4,6 +4,7 @@ import androidx.annotation.RestrictTo
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.renderer.HybridViewControllerSpec
 import nitroui.brownfield.BrownfieldRuntime
+import nitroui.brownfield.JavaScriptObservers
 import nitroui.brownfield.SurfaceHandlers
 import nitroui.brownfield.SurfaceFailureReason
 
@@ -23,6 +24,13 @@ internal class HybridSurfaceRegistry : HybridSurfaceRegistrySpec() {
       unmount: Callback<(surfaceId: String) -> Unit>,
     ) {
       BrownfieldRuntime.install(SurfaceHandlers(mount, update, unmount))
+    }
+
+    override fun installObservers(
+      activityChanged: Callback<(surfaceId: String, isActive: Boolean) -> Unit>,
+      runtimeWillDestroy: Callback<() -> Unit>,
+    ) {
+      JavaScriptObservers.install(activityChanged, runtimeWillDestroy)
     }
 
     override fun reportReady(surfaceId: String) {

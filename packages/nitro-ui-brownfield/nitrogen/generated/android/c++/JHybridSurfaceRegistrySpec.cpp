@@ -16,6 +16,10 @@
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroBrownfieldCore/private/JCallback_void_std__string.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void_std__string_bool.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void.hpp>
 #include <NitroBrownfieldCore/private/JSurfaceFailureReport.hpp>
 
 namespace margelo::nitro::brownfield {
@@ -25,6 +29,11 @@ namespace margelo::nitro::brownfield {
   void JHybridSurfaceRegistrySpec::installHandlers(const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_::JavaPart>>& mount, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_std__string::JavaPart>>& update, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string::JavaPart>>& unmount) {
     static const auto __method = JHybridSurfaceRegistrySpec::JavaPart::javaClassStatic()->getStaticMethod<void(jni::alias_ref<JCallback<margelo::nitro::brownfield::JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_::JavaPart>> /* mount */, jni::alias_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_std__string::JavaPart>> /* update */, jni::alias_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string::JavaPart>> /* unmount */)>("installHandlers_cxx");
     __method(JHybridSurfaceRegistrySpec::JavaPart::javaClassStatic(), mount, update, unmount);
+  }
+
+  void JHybridSurfaceRegistrySpec::installObservers(const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_bool::JavaPart>>& activityChanged, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void::JavaPart>>& runtimeWillDestroy) {
+    static const auto __method = JHybridSurfaceRegistrySpec::JavaPart::javaClassStatic()->getStaticMethod<void(jni::alias_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_bool::JavaPart>> /* activityChanged */, jni::alias_ref<JCallback<margelo::nitro::brownfield::JCallback_void::JavaPart>> /* runtimeWillDestroy */)>("installObservers_cxx");
+    __method(JHybridSurfaceRegistrySpec::JavaPart::javaClassStatic(), activityChanged, runtimeWillDestroy);
   }
 
   void JHybridSurfaceRegistrySpec::reportReady(const jni::local_ref<jni::JString>& surfaceId) {
@@ -40,6 +49,7 @@ namespace margelo::nitro::brownfield {
   const std::shared_ptr<const HybridClass>& JHybridSurfaceRegistrySpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerStaticHybridMethod("installHandlers", &JHybridSurfaceRegistrySpec::installHandlers);
+      clazz.registerStaticHybridMethod("installObservers", &JHybridSurfaceRegistrySpec::installObservers);
       clazz.registerStaticHybridMethod("reportReady", &JHybridSurfaceRegistrySpec::reportReady);
       clazz.registerStaticHybridMethod("reportFailed", &JHybridSurfaceRegistrySpec::reportFailed);
     });

@@ -42,6 +42,12 @@ export interface SurfaceRootOptions {
 export interface SurfaceRootHandle {
   render(element: ReactElement): void
   unmount(): void
+  /**
+   * Runs `fn`; React updates it schedules in this root are committed before it returns. Optional: a renderer whose
+   * root handle does not have it still mounts surfaces; then {@linkcode SurfaceHandlers.flushSurface} runs `fn`
+   * plainly and counts the call in {@linkcode SurfaceHandlers.flushUnavailableCount}.
+   */
+  flushSync?<T>(fn: () => T): T
 }
 
 export interface SurfaceHandlerDependencies<Controller> {
@@ -51,6 +57,8 @@ export interface SurfaceHandlerDependencies<Controller> {
   rootOptions?: Partial<SurfaceRootOptions> & Record<string, unknown>
   reportReady: (surfaceId: string) => void
   reportFailed: (report: FailureReport) => void
+  /** A surface's entry was deleted (unmount or failure): its root is gone or going. Called once per entry. */
+  onSurfaceRemoved?: (surfaceId: string) => void
   warn?: (message: string) => void
 }
 
@@ -60,6 +68,17 @@ export interface SurfaceHandlers<Controller> {
   unmount(surfaceId: string): void
   /** JavaScript-side state of a surface; `undefined` when it is not mounted (never seen, failed or closed). */
   stateOf(surfaceId: string): SurfaceJsState | undefined
+  /**
+   * Runs `fn`; React updates it schedules in that surface's root are committed before it returns. Falls back to a
+   * plain call while that root is rendering, before its root exists, or after it is gone. Exceptions from `fn`
+   * propagate.
+   */
+  flushSurface<T>(surfaceId: string, fn: () => T): T
+  /**
+   * How many {@linkcode SurfaceHandlers.flushSurface} calls found a root handle without `flushSync` and ran `fn` without
+   * a flush. Stays 0 when the renderer's root handle has the member; a check on a device can read it.
+   */
+  flushUnavailableCount(): number
 }
 
 /**
@@ -95,6 +114,8 @@ export function createSurfaceHandlers<Controller>(dependencies: SurfaceHandlerDe
   const { registry, renderRoot, rootOptions } = dependencies
   const warn = dependencies.warn ?? ((message: string) => console.warn(message))
   const surfaces = new Map<string, Surface>()
+  /** Calls to `flushSurface` that found a handle without `flushSync`. */
+  let flushUnavailable = 0
 
   function safely(action: () => void): void {
     try {
@@ -112,9 +133,16 @@ export function createSurfaceHandlers<Controller>(dependencies: SurfaceHandlerDe
   /** Moves a surface to `failed`, deletes its entry, reports the failure and unmounts its root if it exists. */
   function fail(surfaceId: string, surface: Surface, cause: SurfaceFailureCause, error: unknown): void {
     surface.state = 'failed'
-    if (surfaces.get(surfaceId) === surface) surfaces.delete(surfaceId)
+    const removed = surfaces.get(surfaceId) === surface
+    if (removed) surfaces.delete(surfaceId)
     report(surfaceId, cause, error)
     unmountRoot(surface)
+    if (removed) removedFromMap(surfaceId)
+  }
+
+  function removedFromMap(surfaceId: string): void {
+    const onSurfaceRemoved = dependencies.onSurfaceRemoved
+    if (onSurfaceRemoved !== undefined) safely(() => onSurfaceRemoved(surfaceId))
   }
 
   function unmountRoot(surface: Surface): void {
@@ -209,12 +237,27 @@ export function createSurfaceHandlers<Controller>(dependencies: SurfaceHandlerDe
         surface.state = 'closed'
         surfaces.delete(surfaceId)
         unmountRoot(surface)
+        removedFromMap(surfaceId)
       })
     },
 
     stateOf(surfaceId) {
       const state = surfaces.get(surfaceId)?.state
       return state === 'mounting' || state === 'live' ? state : undefined
+    },
+
+    flushSurface(surfaceId, fn) {
+      const handle = surfaces.get(surfaceId)?.handle
+      if (handle === undefined) return fn()
+      if (handle.flushSync === undefined) {
+        flushUnavailable += 1
+        return fn()
+      }
+      return handle.flushSync(fn)
+    },
+
+    flushUnavailableCount() {
+      return flushUnavailable
     },
   }
 }

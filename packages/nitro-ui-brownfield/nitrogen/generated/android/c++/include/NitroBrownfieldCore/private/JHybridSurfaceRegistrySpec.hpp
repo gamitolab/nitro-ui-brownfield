@@ -22,6 +22,10 @@
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroBrownfieldCore/private/JCallback_void_std__string.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void_std__string_bool.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroBrownfieldCore/private/JCallback_void.hpp>
 #include <NitroBrownfieldCore/private/JSurfaceFailureReport.hpp>
 #include <NitroBrownfieldCore/private/JHybridSurfaceRegistrySpec.hpp>
 
@@ -78,6 +82,7 @@ namespace margelo::nitro::brownfield {
   public:
     // Constructor and static members
     static void installHandlers(const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_::JavaPart>>& mount, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_std__string::JavaPart>>& update, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string::JavaPart>>& unmount);
+    static void installObservers(const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void_std__string_bool::JavaPart>>& activityChanged, const jni::local_ref<JCallback<margelo::nitro::brownfield::JCallback_void::JavaPart>>& runtimeWillDestroy);
     static void reportReady(const jni::local_ref<jni::JString>& surfaceId);
     static void reportFailed(const jni::local_ref<JSurfaceFailureReport>& report);
 

@@ -12,6 +12,12 @@ struct SurfaceHandlers {
   let unmount: any Callback<(String), Void>
 }
 
+/// The JavaScript observers the app bundle installs (`SurfaceRegistry.installObservers`).
+struct RuntimeObservers {
+  let activityChanged: any Callback<(String, Bool), Void>
+  let runtimeWillDestroy: any Callback<(), Void>
+}
+
 /// The core side of the facade's engine boundary: the one Hermes runtime of the process (`JSRuntime`), the renderer
 /// controllers surfaces render into, and the handlers the app bundle installs through the `SurfaceRegistry` Nitro
 /// spec. The facade's `BrownfieldRuntime` and `SurfaceCore` decide when each of these runs; this type only runs it.
@@ -23,6 +29,7 @@ struct SurfaceHandlers {
   private var jsRuntime: JSRuntime?
   private var prepared: PreparedJavaScript?
   private(set) var handlers: SurfaceHandlers?
+  private(set) var observers: RuntimeObservers?
 
   private init() {}
 
@@ -32,6 +39,7 @@ struct SurfaceHandlers {
 
   func createRuntime(resolvingFilesIn bundle: Bundle?) {
     handlers = nil
+    observers = nil
     prepared = nil
     // Retained before evaluation: the bundle calls back into SurfaceRegistry.installHandlers while it runs.
     jsRuntime = bundle.map { JSRuntime(bundle: $0) } ?? JSRuntime()
@@ -52,6 +60,15 @@ struct SurfaceHandlers {
   }
 
   func destroyRuntime() {
+    // Synchronously, while JavaScript is alive and before the handlers are dropped.
+    if let observers {
+      do {
+        try observers.runtimeWillDestroy.callSync()
+      } catch {
+        Self.log("[brownfield] runtimeWillDestroy threw: %@", String(describing: error))
+      }
+    }
+    observers = nil
     handlers = nil
     prepared = nil
     jsRuntime = nil
@@ -86,6 +103,10 @@ struct SurfaceHandlers {
     try handlers?.unmount.callSync(surfaceId)
   }
 
+  func sendSurfaceActivity(surfaceId: String, isActive: Bool) {
+    observers?.activityChanged.callAndForget(surfaceId, isActive)
+  }
+
   // MARK: Development
 
   /// Compiled only into development builds (`DEBUG`: the dev variant of the binary, or a Debug source build). A
@@ -102,6 +123,17 @@ struct SurfaceHandlers {
 
   func install(_ handlers: SurfaceHandlers) {
     self.handlers = handlers
+  }
+
+  func install(_ observers: RuntimeObservers) {
+    self.observers = observers
+  }
+
+  /// The core cannot reach the facade's internal log; Debug builds log like it, Release builds stay silent.
+  private static func log(_ format: String, _ arguments: CVarArg...) {
+    #if DEBUG
+    withVaList(arguments) { NSLogv(format, $0) }
+    #endif
   }
 
   func reportReady(_ surfaceId: String) {

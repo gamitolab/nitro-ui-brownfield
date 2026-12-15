@@ -18,3 +18,11 @@ export function useSurface(): SurfaceIdentity {
   if (surface === undefined) throw new Error('useSurface must be called inside a surface registered with registerSurface.')
   return surface
 }
+
+/**
+ * Id of the surface that renders the calling component, or `undefined` outside a surface. Never throws. For libraries
+ * built on this package (exported from `nitro-ui-brownfield/internal` only); apps use {@linkcode useSurface}.
+ */
+export function useSurfaceId(): string | undefined {
+  return useContext(SurfaceContext)?.id
+}

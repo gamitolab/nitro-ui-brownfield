@@ -1,3 +1,9 @@
+public final class com.margelo.nitro.brownfield.Callback_void extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity0<kotlin.Unit> {
+  public void callSync();
+  public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync();
+  public void callAndForget();
+  public java.lang.Object callSync();
+}
 public final class com.margelo.nitro.brownfield.Callback_void_SurfaceMountRequest_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit> {
   public void callSync(com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec);
   public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec);
@@ -14,6 +20,14 @@ public final class com.margelo.nitro.brownfield.Callback_void_std__string extend
   public com.margelo.nitro.core.Promise callAsync(java.lang.Object);
   public void callAndForget(java.lang.Object);
 }
+public final class com.margelo.nitro.brownfield.Callback_void_std__string_bool extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity2<java.lang.String, java.lang.Boolean, kotlin.Unit> {
+  public void callSync(java.lang.String, boolean);
+  public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(java.lang.String, boolean);
+  public void callAndForget(java.lang.String, boolean);
+  public java.lang.Object callSync(java.lang.Object, java.lang.Object);
+  public com.margelo.nitro.core.Promise callAsync(java.lang.Object, java.lang.Object);
+  public void callAndForget(java.lang.Object, java.lang.Object);
+}
 public final class com.margelo.nitro.brownfield.Callback_void_std__string_std__string extends com.margelo.nitro.core.CxxCallback implements com.margelo.nitro.core.Callback$Arity2<java.lang.String, java.lang.String, kotlin.Unit> {
   public void callSync(java.lang.String, java.lang.String);
   public com.margelo.nitro.core.Promise<kotlin.Unit> callAsync(java.lang.String, java.lang.String);
@@ -28,6 +42,7 @@ public final class com.margelo.nitro.brownfield.HybridSurfaceRegistry extends co
 }
 public final class com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion implements com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Companion {
   public void installHandlers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>>);
+  public void installObservers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.Boolean, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function0<kotlin.Unit>>);
   public void reportReady(java.lang.String);
   public void reportFailed(com.margelo.nitro.brownfield.SurfaceFailureReport);
   public com.margelo.nitro.brownfield.HybridSurfaceRegistry$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
@@ -46,11 +61,13 @@ public abstract class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec ext
 public final class com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge {
   public com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge(kotlin.jvm.internal.DefaultConstructorMarker);
   public static final void access$installHandlers_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, com.margelo.nitro.core.Callback, com.margelo.nitro.core.Callback, com.margelo.nitro.core.Callback);
+  public static final void access$installObservers_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, com.margelo.nitro.core.Callback, com.margelo.nitro.core.Callback);
   public static final void access$reportReady_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, java.lang.String);
   public static final void access$reportFailed_cxx(com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Bridge, com.margelo.nitro.brownfield.SurfaceFailureReport);
 }
 public interface com.margelo.nitro.brownfield.HybridSurfaceRegistrySpec$Companion {
   public abstract void installHandlers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<com.margelo.nitro.brownfield.SurfaceMountRequest, com.margelo.nitro.renderer.HybridViewControllerSpec, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.String, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function1<java.lang.String, kotlin.Unit>>);
+  public abstract void installObservers(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.Boolean, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function0<kotlin.Unit>>);
   public abstract void reportReady(java.lang.String);
   public abstract void reportFailed(com.margelo.nitro.brownfield.SurfaceFailureReport);
 }
@@ -281,6 +298,13 @@ public interface nitroui.brownfield.Development {
 public final class nitroui.brownfield.Development$Companion {
   public static final java.lang.String IMPLEMENTATION;
   public final nitroui.brownfield.Development find();
+}
+public final class nitroui.brownfield.JavaScriptObservers {
+  public static final nitroui.brownfield.JavaScriptObservers INSTANCE;
+  public final void install(com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function2<java.lang.String, java.lang.Boolean, kotlin.Unit>>, com.margelo.nitro.core.Callback<kotlin.jvm.functions.Function0<kotlin.Unit>>);
+  public final void sendSurfaceActivity(java.lang.String, boolean);
+  public final void runtimeWillDestroy();
+  public final void clear();
 }
 public final class nitroui.brownfield.MemoryPressureCallbacks implements android.content.ComponentCallbacks2 {
   public nitroui.brownfield.MemoryPressureCallbacks(kotlin.jvm.functions.Function0<kotlin.Unit>);

@@ -59,6 +59,7 @@ namespace margelo::nitro::brownfield {
     // Methods
     // Static methods
     static void installHandlers(const Callback<void(const ::NitroBrownfieldCore::SurfaceMountRequest&, const ::NitroUIRenderer::HybridViewControllerSpec_cxx&)>& mount, const Callback<void(const swift::String&, const swift::String&)>& update, const Callback<void(const swift::String&)>& unmount);
+    static void installObservers(const Callback<void(const swift::String&, bool)>& activityChanged, const Callback<void()>& runtimeWillDestroy);
     static void reportReady(const swift::String& surfaceId);
     static void reportFailed(const ::NitroBrownfieldCore::SurfaceFailureReport& report);
 

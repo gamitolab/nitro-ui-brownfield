@@ -22,7 +22,7 @@ public import UIKit
   func runPreparedJavaScript() throws
   /// Stages 2 and 3 of a local file, as one call.
   func runJavaScript(fromFileURL fileURL: URL, sourceURL: URL) throws
-  /// Drops the surface handlers, then the runtime.
+  /// Tells JavaScript the runtime will be destroyed (synchronously), then drops the surface handlers, then the runtime.
   func destroyRuntime()
   func handleMemoryPressure()
 
@@ -35,6 +35,8 @@ public import UIKit
   func mount(surfaceId: String, name: String, propsJson: String, in controller: any EngineSurfaceController) throws
   func update(surfaceId: String, propsJson: String) throws
   func unmount(surfaceId: String) throws
+  /// Tells JavaScript a mounted surface's activity (`SurfaceRegistry.installObservers`). Delivered in call order; never throws.
+  func sendSurfaceActivity(surfaceId: String, isActive: Bool)
 
   /// Development loading. Present only in a development build of the core: the `dev` variant of the binary, or a
   /// Debug source build. Nil in a release build, which never reads a pairing and never contacts a server.
