@@ -71,8 +71,15 @@ object Host {
     fail("Timed out waiting for $what.")
   }
 
-  /** Replaces a failed runtime, so a test starts from a healthy app. */
+  /**
+   * Replaces a failed runtime, so a test starts from a healthy app, and closes the system's "isn't responding"
+   * dialog, which a freshly booted emulator shows over the app and which hides the app from UiAutomator.
+   */
   fun ensureHealthyRuntime() {
+    device.findObject(By.text("Wait"))?.let { wait ->
+      wait.click()
+      device.waitForIdle()
+    }
     onMain {
       if (BrownfieldRuntime.state is RuntimeState.Failed) BrownfieldRuntime.restart()
     }

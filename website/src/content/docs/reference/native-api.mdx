@@ -367,8 +367,8 @@ class SurfaceHostView(
 | --- | --- | --- | --- |
 | `SurfaceViewController`<br />iOS | Full screen | `viewDidLoad` | `close()`, or the controller is released. A release without `close()` still reports `closed` to the delegate. |
 | `SurfaceHostView`<br />iOS | Embedded block | The first time it enters a window. It mounts once it has a size. | `close()`, or the view is released. Leaving the window does not close it. |
-| `SurfaceFragment`<br />Android | Full screen or part of a screen | `onViewCreated`, the first time only | `close()`, or the fragment is removed for good. A fragment on the back stack and a configuration change keep the same React tree. |
-| `SurfaceHostView`<br />Android | Embedded block | One main-looper message after it is attached to a window | `close()`, or the Activity or Fragment view that owns it is destroyed for good. Detaching alone does not close it. |
+| `SurfaceFragment`<br />Android | Full screen or part of a screen | `onViewCreated`, the first time only | `close()`, or the fragment is removed for good. A fragment on the back stack and a configuration change keep the same React tree; see [Configuration changes on Android](/native/operate/#configuration-changes-on-android). |
+| `SurfaceHostView`<br />Android | Embedded block | One main-looper message after it is attached to a window | `close()`, or the Activity or Fragment view that owns it is destroyed for good. Detaching alone does not close it. A configuration change keeps the React tree for a new view with the same descriptor; see [Configuration changes on Android](/native/operate/#configuration-changes-on-android). |
 
 The height of an embedded view comes from your own layout. `init(coder:)` is unavailable on iOS and there is no XML constructor on Android: a host always starts with a descriptor.
 

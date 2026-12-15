@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import java.lang.ref.WeakReference
 import com.margelo.nitro.brownfield.SurfaceMountRequest
 import com.margelo.nitro.core.callSync
 import com.margelo.nitro.renderer.HybridViewController
@@ -415,7 +416,9 @@ internal class SurfaceSessionStore : ViewModel() {
   fun session(descriptor: SurfaceDescriptor, host: SurfaceHost): SurfaceSession {
     val existing = sessions[descriptor.id]
     if (existing != null && existing.state != SurfaceState.Closed) {
-      return if (existing.isShownByAnotherHost(host)) SurfaceSession(descriptor) else existing
+      if (existing.isShownByAnotherHost(host)) return SurfaceSession(descriptor)
+      released.remove(existing)
+      return existing
     }
     val session = SurfaceSession(descriptor)
     session.store = this
@@ -425,12 +428,35 @@ internal class SurfaceSessionStore : ViewModel() {
 
   /** Drops [session], and only that one: another session may be stored under the same id. */
   fun forget(session: SurfaceSession) {
+    released.remove(session)
     if (sessions[session.descriptor.id] === session) sessions.remove(session.descriptor.id)
+  }
+
+  /** Sessions whose host left at a re-creation of the Activity and that no host has taken over since. */
+  private val released = LinkedHashSet<SurfaceSession>()
+  private var recreating: WeakReference<Any>? = null
+
+  /**
+   * [host] leaves [session] because [activity] is being re-created. The session stays for the host the new Activity
+   * builds with the same descriptor, even when it builds it late. Sessions left at an earlier re-creation and never
+   * taken over are closed now: a screen that builds its host with a new descriptor each time then keeps one
+   * surface it no longer shows, not one more per re-creation.
+   */
+  fun release(session: SurfaceSession, host: SurfaceHost, activity: Any) {
+    if (recreating?.get() !== activity) {
+      recreating = WeakReference(activity)
+      val abandoned = released.toList()
+      released.clear()
+      for (old in abandoned) old.close()
+    }
+    if (session.owner === host) session.owner = null
+    if (session.state != SurfaceState.Closed) released.add(session)
   }
 
   override fun onCleared() {
     val all = sessions.values.toList()
     sessions.clear()
+    released.clear()
     for (session in all) session.close()
   }
 }

@@ -121,6 +121,13 @@ open class SurfaceFragment : Fragment(), SurfaceHost {
     super.onDestroy()
     val session = session ?: return
     if (session.owner === this) session.owner = null
+    // The Activity is being re-created: the system builds a new fragment, which takes the session over with its
+    // React tree. This instance is done and its state is `closed` from now on. The listener is not told: see
+    // SurfaceHostView.leaveForRecreation.
+    if (activity?.isChangingConfigurations == true && !closed && session.state != SurfaceState.Closed) {
+      closed = true
+      this.session = null
+    }
   }
 
   override fun updateProps(props: Map<String, Any?>) {

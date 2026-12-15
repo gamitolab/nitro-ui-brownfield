@@ -14,6 +14,7 @@
       </intent-filter>
     </activity>
     <activity android:name=".EmbeddedBlockActivity" android:exported="false" />
+    <activity android:name=".RecreatedBlockActivity" android:exported="false" />
     <!-- What the surfaces' "Open link" control opens (nitro-links, Linking.openURL): this app handles the scheme
          itself, so the example needs no browser. Exported, as a URL handler has to be: since Android 14 an
          implicit intent does not reach a component that is not exported, even inside its own app. -->

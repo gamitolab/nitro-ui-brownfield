@@ -7,7 +7,7 @@ declares three surfaces in `src/surfaces.tsx`, and each surface's props type is 
 | --- | --- | --- |
 | `Profile` | `userName: string` | a full screen on the app's own navigation stack |
 | `Counter` | `count: number` | a block embedded in a native screen, whose props a native control changes |
-| `Note` | `title: string` | a block with a text field, which the iOS app covers with the keyboard, resizes and re-attaches |
+| `Note` | `title: string` | a block with a text field, which the iOS app covers with the keyboard, resizes and re-attaches; it also holds a tap count and the number of mounted blocks, state that lives in React only, which the Android app checks after a re-creation |
 
 `nuib package` turns this project into one binary per platform, with native factories generated from those props
 types. The `brownfield` key in `package.json` configures it:
