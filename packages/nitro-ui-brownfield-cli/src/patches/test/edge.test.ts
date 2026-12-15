@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { EXIT, install, patchesCommand, undo, verify } from '../commands'
+import { EXIT, install, patchesCommand, status, undo, verify } from '../commands'
 import { patchedDependenciesOf } from '../json-text'
 import { alpha, appFixture, beta, defaultPackageJson, patchFileName, snapshot, text } from './fixture'
 
@@ -141,6 +141,23 @@ describe('refusals that guard writes', () => {
       EXIT.error,
       `nuib patches: ${f.app} has no bun.lock but ${dirname(f.app)} has: Bun reads patchedDependencies only from the root package.json. Run nuib patches with --app ${dirname(f.app)}. Nothing was changed.`,
     )
+  })
+
+  test('verify and status in a workspace member name the root instead of reporting the packages as not installed', async () => {
+    const f = await appFixture({ lockfile: null })
+    writeFileSync(join(dirname(f.app), 'bun.lock'), '{}\n')
+    // Bun hoists a member's dependencies to the root, so the member's own node_modules has none of the patched packages.
+    rmSync(join(f.app, 'node_modules', alpha.name), { recursive: true })
+    rmSync(join(f.app, 'node_modules', beta.name), { recursive: true })
+    const message = `nuib patches: ${f.app} has no bun.lock but ${dirname(f.app)} has: Bun reads patchedDependencies only from the root package.json. Run nuib patches with --app ${dirname(f.app)}.`
+    const before = snapshot(f.app)
+    f.out.length = 0
+    expect(await verify(f.context())).toBe(EXIT.error)
+    expect(text(f.out)).toBe(message)
+    f.out.length = 0
+    expect(await status(f.context())).toBe(EXIT.ok)
+    expect(text(f.out)).toBe(message)
+    expect(snapshot(f.app)).toEqual(before)
   })
 })
 
