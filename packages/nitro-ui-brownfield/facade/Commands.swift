@@ -17,6 +17,9 @@ enum Commands {
   /// True while a library transition (or a command) runs on the main thread.
   static var inTransition: Bool { depth > 0 }
 
+  /// True when `run` would run a command now rather than queue it.
+  static var runsNow: Bool { depth == 0 && queue.isEmpty }
+
   /// Runs `body` as a library transition: commands issued while it runs are deferred.
   static func transition<T>(_ body: () throws -> T) rethrows -> T {
     depth += 1

@@ -27,6 +27,9 @@ public import UIKit
   private var mountStart: CFTimeInterval = 0
   private var bootTimings: [StageTiming] = []
   private var timingsReported = false
+  private var activityTracker = SurfaceActivityTracker()
+  /// What `BrownfieldRuntime.activity(ofSurface:)` returns while this session holds its id.
+  var activity: SurfaceActivity { activityTracker.activity }
 
   init(descriptor: SurfaceDescriptor, runtime: BrownfieldRuntime) {
     self.descriptor = descriptor
@@ -51,6 +54,21 @@ public import UIKit
       parent.addChild(child)
       child.didMove(toParent: parent)
     }
+  }
+
+  /// Called by the hosts: true from `viewDidAppear`, false from `viewWillDisappear` or when the block leaves its window.
+  /// Being covered is not a transition: `state` does not change. `coveredByPresentation`: the host
+  /// disappears under a full-screen presentation, so its order is kept for its next activation.
+  func setAppeared(_ appeared: Bool, coveredByPresentation: Bool = false) {
+    guard activityTracker.setActive(appeared, coveredByPresentation: coveredByPresentation, nextOrder: runtime.nextActivationOrder) else { return }
+    runtime.surfaceActivityDidChange(self)
+    sendActivityToJavaScript()
+  }
+
+  /// Tells JavaScript this surface's activity while its root exists.
+  private func sendActivityToJavaScript() {
+    guard mountSent, runtime.hasHandlers, runtime.holds(self) else { return }
+    runtime.engine.sendSurfaceActivity(surfaceId: descriptor.id, isActive: activity.isActive)
   }
 
   // MARK: Transitions
@@ -223,6 +241,8 @@ public import UIKit
       // The first commit, and so reportReady or reportFailed, may arrive during this call or later.
       try runtime.engine.mount(
         surfaceId: descriptor.id, name: descriptor.name, propsJson: descriptor.propsJson, in: controller)
+      // Seed JavaScript's mirror with the value at mount; later changes follow from setAppeared.
+      sendActivityToJavaScript()
       BrownfieldLog.log(
         "[brownfield] mount call returned ms=%.3f surface=%@ live=%@", BrownfieldRuntime.ms(since: mountStart),
         descriptor.id, state == .live ? "yes" : "no")

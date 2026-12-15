@@ -144,3 +144,17 @@ public struct ScriptFile: Sendable, Equatable {
   case ready
   case failed(SurfaceFailure)
 }
+
+// MARK: Surface activity
+
+/// Whether a surface is the one a person sees and uses right now, and when it last became so.
+public struct SurfaceActivity: Sendable, Equatable {
+  /// Between `viewDidAppear` and `viewWillDisappear` of the surface's view controller; for an embedded
+  /// `SurfaceHostView`, of its nearest view controller. A surface under a sheet or an `overFullScreen`
+  /// presentation stays active; scrolling does not count.
+  public let isActive: Bool
+  /// Order in which surfaces became active; higher is later; 0 = never active. Kept while inactive. A surface that
+  /// was covered by a full-screen presentation gets its old order back when the presentation is dismissed (the
+  /// counterpart of an Activity-wide pause on Android); after a push, a tab change or a removal from the window it gets a new one.
+  public let activatedAt: UInt64
+}

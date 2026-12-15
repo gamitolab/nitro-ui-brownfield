@@ -30,7 +30,8 @@ starts at [its native integration page](../nitro-ui-brownfield-cli/docs/native-i
 ## iOS: a public facade over an unpublished core
 
 - `facade/`: the public API, module `NitroBrownfield` (`BrownfieldRuntime`, `SurfaceDescriptor`,
-  `SurfaceViewController`, `SurfaceHostView`, the states and reports). Pure Swift, no C++ interop, built with library
+  `SurfaceViewController`, `SurfaceHostView`, the states and reports, `SurfaceActivity` and the
+  `BrownfieldRuntimeListener` of the runtime's lifecycle). Pure Swift, no C++ interop, built with library
   evolution, so its `.swiftinterface` is the whole contract an app compiles against. It declares the `Engine`
   protocol (`package` access) and finds the engine at run time (`nuib_make_engine`); it never imports the core.
 - `ios/`: the core, module `NitroBrownfieldCore`, unpublished. It implements `Engine` over Nitro UI (`EngineImpl.swift`)

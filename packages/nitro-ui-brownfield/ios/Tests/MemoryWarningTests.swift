@@ -13,6 +13,7 @@ import XCTest
   var collections = 0
   var hasSurfaceHandlers: Bool { false }
   var development: (any EngineDevelopment)? { nil }
+  var isInsideJavaScriptEntry: Bool { false }
 
   func createRuntime(resolvingFilesIn bundle: Bundle?) {}
   func prepareJavaScript(fromFile path: String) throws {}

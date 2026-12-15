@@ -25,6 +25,11 @@ public import UIKit
   /// Tells JavaScript the runtime will be destroyed (synchronously), then drops the surface handlers, then the runtime.
   func destroyRuntime()
   func handleMemoryPressure()
+  /// True while JavaScript of the current runtime is on the stack: the caller runs inside a JavaScript entry (a call
+  /// from JavaScript into native code, a callback native code made into JavaScript, or a job of the runtime's
+  /// checkpoint). Destroying the runtime then would destroy it under that call, so `restart()` and a replacing
+  /// `configure` wait for the next main run-loop turn instead. False when there is no runtime.
+  var isInsideJavaScriptEntry: Bool { get }
 
   /// True once the app bundle installed its surface handlers (it imported `nitro-ui-brownfield`).
   var hasSurfaceHandlers: Bool { get }
