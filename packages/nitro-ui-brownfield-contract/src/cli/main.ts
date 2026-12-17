@@ -3,9 +3,9 @@
  * --swift <dir> --kotlin <dir> [--manifest <file>] [--check]`. `run` is the whole command with its I/O injected, so
  * tests call it in process; `bin.ts` wires it to the process.
  */
-import { createHash } from 'node:crypto'
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { createHash, randomBytes } from 'node:crypto'
+import { existsSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { formatDiagnostic } from '../generator/diagnostics'
 import { emitModule, manifestHashes, manifestPath, type EmittedFile, type Manifest, type OutputRoots } from '../generator/emit'
 import { GENERATOR_BIN } from '../generator/emit/names'
@@ -135,6 +135,25 @@ function previousOutput(path: string): Map<string, string> {
 /** The SHA-256 of a file's content; undefined for a directory, which is never what a previous run wrote. */
 const hashOfFile = (path: string) => (isDirectory(path) ? undefined : createHash('sha256').update(readFileSync(path)).digest('hex'))
 
+/**
+ * Writes `contents` to a temporary file in the same folder, then renames it over `path`. The rename replaces the
+ * directory entry, so a file that is a hard link or a symbolic link into a store outside the output folders keeps
+ * its content: Bun installs a package as clonefile copies on macOS, but with hard links on Linux and Windows (its
+ * default backend there), and as symbolic links with `--backend symlink` (bun-types 1.4.4, docs/pm/cli/install.mdx,
+ * "Backends"; `bun install --help`), both into its global cache. Writing in place would change the cache, and with
+ * it every project installed from it. The temporary name ends in `.tmp`, so no build compiles a leftover one.
+ */
+function replaceFile(path: string, contents: string): void {
+  const temporary = join(dirname(path), `.${basename(path)}.${randomBytes(6).toString('hex')}.tmp`)
+  try {
+    writeFileSync(temporary, contents)
+    renameSync(temporary, path)
+  } catch (error) {
+    rmSync(temporary, { force: true })
+    throw error
+  }
+}
+
 export function run(args: readonly string[], io: Io): number {
   let options: Options
   let inputs: string[]
@@ -219,7 +238,7 @@ export function run(args: readonly string[], io: Io): number {
   try {
     for (const f of changed) {
       mkdirSync(dirname(f.path), { recursive: true })
-      writeFileSync(f.path, f.contents)
+      replaceFile(f.path, f.contents)
     }
     for (const p of leftOver) rmSync(p)
   } catch (error) {
