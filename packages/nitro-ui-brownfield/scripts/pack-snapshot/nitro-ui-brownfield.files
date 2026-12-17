@@ -20,8 +20,10 @@ android/src/main/java/nitroui/brownfield/BrownfieldRuntime.kt
 android/src/main/java/nitroui/brownfield/Commands.kt
 android/src/main/java/nitroui/brownfield/Development.kt
 android/src/main/java/nitroui/brownfield/JavaScriptObservers.kt
+android/src/main/java/nitroui/brownfield/JavaScriptStack.kt
 android/src/main/java/nitroui/brownfield/MemoryPressureCallbacks.kt
 android/src/main/java/nitroui/brownfield/ModuleSetup.kt
+android/src/main/java/nitroui/brownfield/SurfaceActivityTracker.kt
 android/src/main/java/nitroui/brownfield/SurfaceDescriptor.kt
 android/src/main/java/nitroui/brownfield/SurfaceFragment.kt
 android/src/main/java/nitroui/brownfield/SurfaceHostView.kt
@@ -74,6 +76,7 @@ ios/Tests/DevelopmentProbeTests.swift
 ios/Tests/DevelopmentServerSourceTests.swift
 ios/Tests/FakeEngine.swift
 ios/Tests/JavaScriptEntryProbeTests.swift
+ios/Tests/LoadedContentTests.swift
 ios/Tests/MemoryWarningTests.swift
 ios/Tests/README.md
 ios/Tests/RestartInsideJavaScriptTests.swift

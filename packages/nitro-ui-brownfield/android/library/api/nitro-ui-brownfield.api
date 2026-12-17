@@ -207,6 +207,7 @@ public final class nitroui.brownfield.BrownfieldRuntime {
   public final nitroui.brownfield.RuntimeState getState();
   public final nitroui.brownfield.BootReport getLastBootReport();
   public final nitroui.brownfield.LoadedContent getLoadedContent();
+  public final long getGeneration();
   public final nitroui.brownfield.SurfaceHostListener getDefaultSurfaceListener();
   public final void setDefaultSurfaceListener(nitroui.brownfield.SurfaceHostListener);
   public final boolean isConfigured$nitro_ui_brownfield_release();
@@ -215,12 +216,16 @@ public final class nitroui.brownfield.BrownfieldRuntime {
   public final void applyConfiguration$nitro_ui_brownfield_release(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy, nitroui.brownfield.LoadedContent);
   public final void addListener(nitroui.brownfield.BrownfieldRuntimeListener);
   public final void removeListener(nitroui.brownfield.BrownfieldRuntimeListener);
+  public final nitroui.brownfield.SurfaceActivity activity(java.lang.String);
   public final void restart();
   public final void handleMemoryPressure();
   public final kotlin.Pair<java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.SurfaceFailure> ensureReady$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
   public final void discardFailedRuntime$nitro_ui_brownfield_release();
   public final boolean register$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
   public final void unregister$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
+  public final boolean holds$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
+  public final long nextActivationOrder$nitro_ui_brownfield_release();
+  public final void surfaceActivityChanged$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceSession);
   public final void install$nitro_ui_brownfield_release(nitroui.brownfield.SurfaceHandlers);
   public final void reportReady$nitro_ui_brownfield_release(java.lang.String);
   public final void reportFailed$nitro_ui_brownfield_release(java.lang.String, nitroui.brownfield.SurfaceFailureReason, java.lang.String);
@@ -234,12 +239,21 @@ public final class nitroui.brownfield.BrownfieldRuntime {
 public interface nitroui.brownfield.BrownfieldRuntimeListener {
   public default void onRuntimeStateChanged(nitroui.brownfield.RuntimeState);
   public default void onBootFinished(nitroui.brownfield.BootReport);
+  public default void onRuntimeWillDestroy(long);
+  public default void onRuntimeReady(long);
+  public default void onSurfaceActivityChanged(java.lang.String, nitroui.brownfield.SurfaceActivity);
   public static void access$onRuntimeStateChanged$jd(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.RuntimeState);
   public static void access$onBootFinished$jd(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.BootReport);
+  public static void access$onRuntimeWillDestroy$jd(nitroui.brownfield.BrownfieldRuntimeListener, long);
+  public static void access$onRuntimeReady$jd(nitroui.brownfield.BrownfieldRuntimeListener, long);
+  public static void access$onSurfaceActivityChanged$jd(nitroui.brownfield.BrownfieldRuntimeListener, java.lang.String, nitroui.brownfield.SurfaceActivity);
 }
 public final class nitroui.brownfield.BrownfieldRuntimeListener$DefaultImpls {
   public static void onRuntimeStateChanged(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.RuntimeState);
   public static void onBootFinished(nitroui.brownfield.BrownfieldRuntimeListener, nitroui.brownfield.BootReport);
+  public static void onRuntimeWillDestroy(nitroui.brownfield.BrownfieldRuntimeListener, long);
+  public static void onRuntimeReady(nitroui.brownfield.BrownfieldRuntimeListener, long);
+  public static void onSurfaceActivityChanged(nitroui.brownfield.BrownfieldRuntimeListener, java.lang.String, nitroui.brownfield.SurfaceActivity);
 }
 public interface nitroui.brownfield.BundleSource {
 }
@@ -310,6 +324,11 @@ public final class nitroui.brownfield.JavaScriptObservers {
   public final void sendSurfaceActivity(java.lang.String, boolean);
   public final void runtimeWillDestroy();
   public final void clear();
+}
+public final class nitroui.brownfield.JavaScriptStack {
+  public static final nitroui.brownfield.JavaScriptStack INSTANCE;
+  public final boolean entered();
+  public final boolean isInside(java.lang.StackTraceElement[]);
 }
 public interface nitroui.brownfield.LoadedContent {
 }
@@ -447,6 +466,23 @@ public final class nitroui.brownfield.StageTiming {
   public int hashCode();
   public boolean equals(java.lang.Object);
 }
+public final class nitroui.brownfield.SurfaceActivity {
+  public nitroui.brownfield.SurfaceActivity(boolean, long);
+  public final boolean isActive();
+  public final long getActivatedAt();
+  public final boolean component1();
+  public final long component2();
+  public final nitroui.brownfield.SurfaceActivity copy(boolean, long);
+  public static nitroui.brownfield.SurfaceActivity copy$default(nitroui.brownfield.SurfaceActivity, boolean, long, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.SurfaceActivityTracker {
+  public nitroui.brownfield.SurfaceActivityTracker();
+  public final nitroui.brownfield.SurfaceActivity getActivity();
+  public final boolean update(boolean, boolean, kotlin.jvm.functions.Function0<java.lang.Long>);
+}
 public interface nitroui.brownfield.SurfaceContainer {
   public abstract android.view.ViewGroup getView();
   public abstract androidx.fragment.app.FragmentActivity getActivity();
@@ -574,6 +610,7 @@ public class nitroui.brownfield.SurfaceFragment extends androidx.fragment.app.Fr
   public void onStart();
   public android.view.View onCreateView(android.view.LayoutInflater, android.view.ViewGroup, android.os.Bundle);
   public void onViewCreated(android.view.View, android.os.Bundle);
+  public void onHiddenChanged(boolean);
   public void onDestroyView();
   public void onSaveInstanceState(android.os.Bundle);
   public void onDestroy();
@@ -620,6 +657,7 @@ public final class nitroui.brownfield.SurfaceHostView extends android.widget.Fra
   public void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
   protected void onAttachedToWindow();
   protected void onDetachedFromWindow();
+  public void onVisibilityAggregated(boolean);
   public void updateProps(java.util.Map<java.lang.String, ? extends java.lang.Object>);
   public void retry();
   public void close();
@@ -635,6 +673,9 @@ public final class nitroui.brownfield.SurfaceHostView$SavedState$Companion$CREAT
   public nitroui.brownfield.SurfaceHostView$SavedState[] newArray(int);
   public java.lang.Object createFromParcel(android.os.Parcel);
   public java.lang.Object[] newArray(int);
+}
+public final class nitroui.brownfield.SurfaceHostView$WhenMappings {
+  public static final int[] $EnumSwitchMapping$0;
 }
 public final class nitroui.brownfield.SurfaceHostViewKt {
   public static final androidx.fragment.app.FragmentActivity findActivity(android.content.Context);
@@ -652,8 +693,10 @@ public final class nitroui.brownfield.SurfaceSession {
   public final void setFallbackViewFactory(kotlin.jvm.functions.Function2<? super android.content.Context, ? super nitroui.brownfield.SurfaceFailure, ? extends android.view.View>);
   public final nitroui.brownfield.SurfaceSessionStore getStore();
   public final void setStore(nitroui.brownfield.SurfaceSessionStore);
+  public final nitroui.brownfield.SurfaceActivity getActivity();
   public final void attachContainer(nitroui.brownfield.SurfaceContainer);
   public final void detachContainer();
+  public final void updateActivity(boolean, boolean);
   public final boolean isShownByAnotherHost(nitroui.brownfield.SurfaceHost);
   public final void announceStateToNewOwner();
   public final void open();
@@ -680,6 +723,9 @@ public final class nitroui.brownfield.SurfaceSession$attachActivity$observer$1 i
   public void onResume(androidx.lifecycle.LifecycleOwner);
   public void onStart(androidx.lifecycle.LifecycleOwner);
   public void onStop(androidx.lifecycle.LifecycleOwner);
+}
+public final class nitroui.brownfield.SurfaceSessionKt {
+  public static final boolean activityIsPausing(androidx.fragment.app.FragmentActivity);
 }
 public final class nitroui.brownfield.SurfaceSessionStore extends androidx.lifecycle.ViewModel {
   public nitroui.brownfield.SurfaceSessionStore();

@@ -6,6 +6,7 @@ import android.widget.FrameLayout
 import androidx.annotation.RestrictTo
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import java.lang.ref.WeakReference
@@ -73,6 +74,12 @@ internal class SurfaceSession(descriptor: SurfaceDescriptor) {
   private var bootTimings: List<StageTiming> = emptyList()
   private var timingsReported = false
 
+  private val activityTracker = SurfaceActivityTracker()
+
+  /** Whether a host shows this session as the active surface, and its activation order ([SurfaceActivity]). */
+  val activity: SurfaceActivity
+    get() = activityTracker.activity
+
   private val layoutListener =
     View.OnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
       if (right - left > 0 && bottom - top > 0) Commands.transition { containerDidLayout(view) }
@@ -100,6 +107,16 @@ internal class SurfaceSession(descriptor: SurfaceDescriptor) {
     current.view.removeOnLayoutChangeListener(layoutListener)
     hideFallback()
     container = null
+  }
+
+  /**
+   * Called by the hosts with their current facts (main thread). Does not change [state]: being covered is not a
+   * transition. [activityWide]: the host stops being active only because its whole Activity pauses.
+   */
+  fun updateActivity(isActive: Boolean, activityWide: Boolean) {
+    if (!activityTracker.update(isActive, activityWide, BrownfieldRuntime::nextActivationOrder)) return
+    BrownfieldRuntime.surfaceActivityChanged(this)
+    sendActivityToJavaScript()
   }
 
   /** True while another host than [host] shows this session (its container is attached). */
@@ -296,7 +313,16 @@ internal class SurfaceSession(descriptor: SurfaceDescriptor) {
       if (state != SurfaceState.Mounting) return
       unmountJavaScriptRoot()
       fail(SurfaceFailure(SurfaceFailureReason.RenderException, error.message ?: error.toString(), null), StageOutcome.Failed(BrownfieldRuntime.since(mountStart)))
+      return
     }
+    // Seeds JavaScript's view of this surface's activity for the new root; later changes follow from updateActivity.
+    sendActivityToJavaScript()
+  }
+
+  /** Tells JavaScript this session's activity, once its root was mounted and while it holds its id. */
+  private fun sendActivityToJavaScript() {
+    if (!mountSent || !BrownfieldRuntime.holds(this)) return
+    JavaScriptObservers.sendSurfaceActivity(descriptor.id, activity.isActive)
   }
 
   /** The session's NitroHost. It needs only an application context, so it also exists before `configure`. */
@@ -460,3 +486,11 @@ internal class SurfaceSessionStore : ViewModel() {
     for (session in all) session.close()
   }
 }
+
+/**
+ * The host's Activity is pausing or being re-created as a whole, not only this host: app to background, another
+ * Activity on top, configuration change, split-screen entry. A surface that stops being active for that reason keeps
+ * its activation order ([SurfaceActivity.activatedAt]) for its next activation.
+ */
+internal fun activityIsPausing(activity: FragmentActivity?): Boolean =
+  activity == null || activity.isChangingConfigurations || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
