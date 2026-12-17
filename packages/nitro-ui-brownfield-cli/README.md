@@ -233,6 +233,12 @@ not searched). `src/contracts/` implements it.
   The run prints one notice line: in this version the generated Swift and Kotlin are written but not compiled into the
   XCFramework or the AAR, so an app that links the binary cannot provide or consume the contracts yet.
 
+Nothing the generator writes is committed; add `src/contracts/generated` to the project's `.gitignore`. The
+TypeScript half there imports the specs written into the installed library in `node_modules`, so committing it alone
+would not help. A fresh checkout therefore has no generated code, and app code that imports `src/contracts/generated`
+does not type-check until something generates it: run `nuib package`, or the generator command that
+`nuib package --plan` prints, before `nuib check`, in CI as well.
+
 `nuib package --plan` reads and checks the contracts as the run does, prints the generator command and runs the
 generator's check mode: it reports on stderr whether the generated code on disk is up to date (`contracts are not up
 to date` and the files) and writes nothing. `nuib check` does the same; see [docs/check.md](docs/check.md).

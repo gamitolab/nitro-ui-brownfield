@@ -134,6 +134,15 @@ describe('generating: the library\'s own command writes, and its rules about wha
     expect(await generateContracts(project, contracts)).toEqual([`nitro-ui-contract: ${contracts.outputs} files up to date, nothing written`])
   }, 60_000)
 
+  test('the TypeScript half imports the specs generated into the installed library, so it is not committed: a fresh checkout generates first', async () => {
+    const { project } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT })
+    await generateContracts(project, await read(project))
+    const text = await readFile(join(project, 'src/contracts/generated/shop.contract.generated.ts'), 'utf8')
+    // Committing src/contracts/generated alone would not type-check: what it imports is written into node_modules.
+    expect(text).toContain("from '../../../node_modules/nitro-ui-brownfield-contract/generated/specs/Shop.nitro'")
+    expect(text).not.toContain(project)
+  }, 60_000)
+
   test('a linked library (a workspace package): the code is written into the package the link points at, and what it ships is kept', async () => {
     const { project, library } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT }, { install: 'linked' })
     const contracts = await read(project)
