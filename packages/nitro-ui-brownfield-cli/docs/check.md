@@ -6,7 +6,7 @@ no device. It runs five checks and reports every problem at once:
 | Check | What it does |
 | --- | --- |
 | types | Runs the project's own TypeScript: `tsc --noEmit -p tsconfig.json --pretty false` from the project directory, using `node_modules/.bin/tsc` of the project or the nearest enclosing directory. No `tsconfig.json`: skipped, and the report says so. A `tsconfig.json` with no `tsc` installed: fails. |
-| contract | Reads every `registerSurface` call and its props with the same reader as `nuib package`. Every prop that does not fit in JSON is reported with file, line, column, surface and property. |
+| contract | Reads every `registerSurface` call and its props with the same reader as `nuib package`. Every prop that does not fit in JSON is reported with file, line, column, surface and property. For a project with contracts (see the README, Contracts), also the contract generator's diagnostics and the name collisions `nuib package` refuses: a contract, a type it declares or a type the generator writes for it (`<Contract>Provider`, `<Contract>Consumer`, `<Contract>Functions`) that takes the name of a surface's type, of `brownfield.name`, of a base API type, or a word the iOS facade barrier refuses. |
 | diff | Compares the contract (and the artifact's identity and minimums) with the previous manifest and classifies each difference (table below). |
 | version | Proposes the next version from the diff and checks `brownfield.version` (the Maven version) against it. |
 | size | Compares the sizes of the current packaged manifest (from `nuib package`) with the previous manifest's, per layer and per iOS slice or Android ABI. |
@@ -75,8 +75,20 @@ is a Swift `enum: String, CaseIterable` and a Kotlin `enum class`.
 | Maven group or artifact changed | `android-coordinate-changed` | breaking | decision | The app's dependency line no longer resolves. |
 | iOS minimum or `minSdk` raised | `ios-minimum-raised`, `android-min-sdk-raised` | breaking | decision | The app's build catches it; check catches it first. Lowering one breaks nobody. |
 | A platform in the previous manifest that the `brownfield` key no longer configures | `platform-removed` | breaking | decision | The apps of that platform lose their dependency. Adding a platform breaks nobody. |
+| New contract (`contract.channels`) | `contract-added` | additive | decision | A new type; nothing breaks. |
+| Contract changed (its hash) | `contract-changed` | breaking | decision | Both sides of a contract are compiled against its hash: native code written or built against the previous contract no longer matches it. |
+| Contract removed (a rename is a removal plus an addition) | `contract-removed` | breaking | decision | Every use of its types stops compiling. |
 
 Nested objects are compared with the same rules, with paths such as `address.city`; array elements as `tags[]`.
+Contracts are compared by name and by the hash the contract library's generator gives each one; their changes have
+no `surface` and no `path` (`null` in JSON), and the contract's name is in `detail`. A previous manifest written
+before contracts were listed has none, so every contract is new.
+
+The hashes come from the contract files, so the check does not need the generated contract code. When the code on
+disk is not what the contract files give (always so in a fresh checkout, before `nuib package`), `nuib check` prints
+one notice line on stderr that starts with `nuib check: contracts are not up to date` and names the files
+(`missing:`, `stale:` or `left over:`). It is not a finding: the report, its JSON and the exit code do not change.
+`nuib package` writes that code; `nuib check` never does.
 
 ## Version policy
 

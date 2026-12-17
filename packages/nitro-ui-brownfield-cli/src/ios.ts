@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readdir, readFile, realpath, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { formatReport, type LayerReport, readJson, writeJson } from './cache'
 import type { Contract } from './contract'
 import { emitSwift } from './emit'
-import { engineHash, type EngineSpec, readFingerprint, sha256 } from './hash'
+import { engineHash, type EngineSpec, readFingerprint, sha256, withContractKey } from './hash'
 import type { IOSOutput, IOSSymbols } from './manifest'
 import { run, versionOf } from './process'
 import { plistStrings } from './plist'
@@ -15,6 +15,7 @@ import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symb
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
 import { patchFiles } from './platform/patch-files'
+import { leftOutIOSModules, wrapperModuleDirectory } from './platform/left-out-modules'
 import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
@@ -27,7 +28,8 @@ import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant }
  *   packages) and its Xcode DerivedData, both under `<cache>/engine/ios/<engine key>/`. A hit reuses them, so
  *   xcodebuild compiles nothing of the engine.
  * - facade: the Swift generated from the contract (emit.ts), compiled into the facade module next to the base API.
- *   Its key is the SHA-256 of the generated source, so it covers the contract, the emitter and the module name.
+ *   Its key is the SHA-256 of the generated source, so it covers the contract, the emitter and the module name; a
+ *   project with contracts adds its contract key ([iosFacadeKey]).
  *   The facade's interface is stored per key under `<engine entry>/facade/<slice>/<key>/`. A miss recompiles Swift
  *   only (the facade and the core's Swift that imports it), never the engine's C and C++.
  * - framework object: the slice binary linked with the framework compiled to C, under
@@ -147,6 +149,33 @@ export function frameworkEntryPath(entry: string, slice: Slice, fingerprint: str
   return join(entry, 'framework', slice, fingerprint, facadeKey.slice(0, 20), frameworkSource.slice(0, 20))
 }
 
+/**
+ * The facade key of the iOS step: the SHA-256 of the generated Swift, so it covers the surfaces, the emitter and the
+ * module name; for a project with contracts, that and its contract key (contracts/generator.ts), so an edit of a
+ * contract, which leaves the surfaces' Swift as it was, is still another key.
+ */
+export function iosFacadeKey(generatedSwift: string, contractKey?: string): string {
+  return withContractKey(sha256(generatedSwift), contractKey)
+}
+
+/**
+ * Where one slice's cached layers are and which of them this run reuses. A framework hit starts no xcodebuild: the
+ * slice binary of that entry is assembled with this run's bytecode. So everything compiled into the binary has to be
+ * in the entry's path: the engine entry, the fingerprint, the facade key and the compiled C.
+ */
+export function iosSliceCache(input: { entry: string; slice: Slice; module: string; fingerprint: string; facadeKey: string; frameworkSourceKey: string }) {
+  const { entry, slice, module, fingerprint, facadeKey, frameworkSourceKey } = input
+  const engineMarker = join(entry, `engine-${slice}.json`)
+  const facadeEntry = join(entry, 'facade', slice, facadeKey.slice(0, 20))
+  const storedInterface = join(facadeEntry, `${module}.swiftinterface`)
+  const frameworkEntry = frameworkEntryPath(entry, slice, fingerprint, facadeKey, frameworkSourceKey)
+  const dsymName = `${module}.framework.dSYM`
+  const engineHit = existsSync(engineMarker)
+  const facadeStored = engineHit && existsSync(storedInterface)
+  const frameworkHit = facadeStored && existsSync(join(frameworkEntry, 'framework.json')) && existsSync(join(frameworkEntry, dsymName))
+  return { engineMarker, facadeEntry, storedInterface, frameworkEntry, dsymName, engineHit, facadeStored, frameworkHit }
+}
+
 /** The `-target` of an interface's flags line, to check it belongs to the slice it is stored for. */
 function interfaceTarget(text: string): string | undefined {
   return /swift-module-flags:.*?-target (\S+)/.exec(text)?.[1]
@@ -193,6 +222,7 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
     files: await patchFiles(project),
     settings: iosEngineSettings({ minimum: config.ios!.minimum, module: config.name, exportList, variant, toolchain }),
     normalize: context.normalize,
+    exclude: context.contracts?.engineExclusions,
   }
   const engine = await engineHash(spec)
   const entry = join(cache, 'engine/ios', engine.hash.slice(0, 20))
@@ -240,7 +270,7 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
       nitrogen: join(library, 'nitrogen'),
       facade: join(library, 'facade'),
     },
-    stagedFromProject: engine.entries.filter((name) => name !== OWN_MODULE_PACKAGE).map((name) => join(engine.native, name)),
+    stagedFromProject: await stagedNativePackages(engine.native, engine.entries),
     bundle: iosBundleInvocation(context, content),
     xcodebuild: slices.map((slice) => ({ slice, ...xcodebuildInvocation({ module, slice, derivedData: engine.derivedData, pkg: engine.pkg, variant, prefixMaps }) })),
     createXcframework: {
@@ -251,11 +281,20 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
   }
 }
 
+/**
+ * The packages of `.nitro/native` copied into the staging package: all but this library's own module, which the
+ * staging package builds from its own targets, and the modules left out of the binary (platform/left-out-modules.ts).
+ */
+async function stagedNativePackages(native: string, entries: string[]): Promise<string[]> {
+  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
+  return entries.filter((name) => name !== OWN_MODULE_PACKAGE && !leftOut.has(name)).map((name) => join(native, name))
+}
+
 export async function packageIOS(context: Context, contract: Contract, slices: Slice[], exportList: boolean, variant: Variant = 'release') {
   const { project, config, cache, library } = context
   const module = config.name
   const generated = emitSwift(contract, module)
-  const facadeKey = sha256(generated.text)
+  const facadeKey = iosFacadeKey(generated.text, context.contracts?.key)
   const logs = join(cache, 'logs')
   await rm(join(logs, 'ios'), { recursive: true, force: true })
   const log = (name: string) => join(logs, 'ios', `${name}.log`)
@@ -271,14 +310,12 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     context.log(`ios: new engine entry ${entry}`)
     await rm(entry, { recursive: true, force: true })
     await mkdir(staging, { recursive: true })
-    for (const name of entries) {
-      if (name === OWN_MODULE_PACKAGE) continue // the library's own wrapper: the staging package builds it instead
-      await run(['cp', '-RP', join(native, name), staging])
-    }
+    for (const path of await stagedNativePackages(native, entries)) await run(['cp', '-RP', path, staging])
     // The project's other Nitro modules: linked by the binary manifest and registered when the binary loads.
     const modules = projectModules(
       await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
       await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
+      await leftOutIOSModules(native, entries),
     )
     for (const file of stagedModuleFiles(modules)) {
       await mkdir(dirname(join(pkg, file.path)), { recursive: true })
@@ -357,14 +394,7 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   await rm(symbolsDirectory, { recursive: true, force: true })
   for (const slice of slices) {
     const { sdk, triple, directory } = SLICES[slice]
-    const engineMarker = join(entry, `engine-${slice}.json`)
-    const facadeEntry = join(entry, 'facade', slice, facadeKey.slice(0, 20))
-    const storedInterface = join(facadeEntry, `${module}.swiftinterface`)
-    const frameworkEntry = frameworkEntryPath(entry, slice, fingerprint, facadeKey, frameworkSourceKey)
-    const engineHit = existsSync(engineMarker)
-    const facadeStored = engineHit && existsSync(storedInterface)
-    const dsymName = `${module}.framework.dSYM`
-    const frameworkHit = facadeStored && existsSync(join(frameworkEntry, 'framework.json')) && existsSync(join(frameworkEntry, dsymName))
+    const { engineMarker, facadeEntry, storedInterface, frameworkEntry, dsymName, engineHit, facadeStored, frameworkHit } = iosSliceCache({ entry, slice, module, fingerprint, facadeKey, frameworkSourceKey })
     let engineReport: LayerReport = { platform: 'ios', layer: 'engine', target: slice, key: engine.hash, hit: engineHit, steps: 'none' }
     let facadeReport: LayerReport = { platform: 'ios', layer: 'facade', target: slice, key: facadeKey, hit: facadeStored, steps: 'none' }
     let frameworkReport: LayerReport = { platform: 'ios', layer: 'framework', target: slice, key: fingerprint, hit: frameworkHit, steps: 'none' }
@@ -486,11 +516,10 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   }
 
   const modules = []
-  for (const name of entries.filter((entry) => entry.startsWith('app-'))) {
-    const links = await readdir(join(native, name))
-    const target = links.find((link) => link !== 'Package.swift')
-    if (target === undefined) continue
-    const directory = dirname(await realpath(join(native, name, target)))
+  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
+  for (const name of entries.filter((entry) => entry.startsWith('app-') && !leftOut.has(entry))) {
+    const directory = await wrapperModuleDirectory(native, name)
+    if (directory === undefined) continue
     modules.push(await projectModule(directory, 'ios'))
   }
   context.log('ios: source map of main.hbc')

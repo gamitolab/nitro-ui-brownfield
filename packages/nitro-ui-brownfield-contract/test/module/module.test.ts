@@ -1,8 +1,9 @@
 /**
  * The package is a Nitro module: `nitro.json`, the `#nitro/*` imports, the exact `nitro-core` pin, and the
  * generated code under `generated/` that `Package.swift` and the Android library compile. The package ships no
- * contract code: `generated/` holds a placeholder that stops `nitro-ui prepare` with a message naming
- * `nitro-ui-contract generate`, and the Swift and Gradle builds stop with the same message.
+ * contract code: `generated/` holds a placeholder spec, the generator's registry for no contract, which nitrogen (and
+ * so `nitro-ui prepare`) accepts; the Swift and Gradle builds of the library stop with a message naming
+ * `nitro-ui-contract generate` until it has run.
  *
  * Nitrogen and Nitro UI's CLI are devDependencies of the package (`test/support/upstream.ts`); this file fails when
  * they are not installed.
@@ -15,6 +16,7 @@ import { join } from 'node:path'
 import { run } from '../../src/cli/main'
 import { FRAMEWORK_CLI, NITROGEN, NITRO_CORE, PKG } from '../support/upstream'
 import { KOTLIN, NITRO_MODULE, PACKAGE_NAME, SWIFT, nitroConfig } from '../../src/generator/emit/names'
+import { emptyRegistrySpec } from '../../src/generator/emit/spec'
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 
@@ -64,13 +66,18 @@ describe('the package ships no contract code', () => {
     expect(listed.stdout.trim().split('\n').sort()).toEqual(['generated/README.md', 'generated/specs/Contracts.nitro.ts'])
   })
 
-  test('without the generator, nitrogen (what nitro-ui prepare runs) fails and names the command', () => {
+  test("the placeholder spec is the generator's registry for no contract, and nitrogen (what nitro-ui prepare runs) accepts it", () => {
+    // Regenerate it with: bun -e "import { emptyRegistrySpec } from './src/generator/emit/spec'; await Bun.write('generated/specs/Contracts.nitro.ts', emptyRegistrySpec())"
+    expect(readFileSync(join(PKG, 'generated', 'specs', 'Contracts.nitro.ts'), 'utf8')).toBe(emptyRegistrySpec())
     const dir = shippedModule()
     try {
       const result = spawnSync(process.execPath, [NITROGEN, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
-      expect(result.status).not.toBe(0)
-      expect(`${result.stdout}${result.stderr}`).toContain(`not generated: run ${GENERATE} before building the app`)
-      expect(existsSync(join(dir, 'nitrogen', 'generated', 'apple'))).toBe(false)
+      expect(`${result.stdout}${result.stderr}`).not.toContain('error')
+      expect(result.status).toBe(0)
+      expect(existsSync(join(dir, 'nitrogen', 'generated', 'android', `${NITRO_MODULE.cxxLibName}+autolinking.cmake`))).toBe(true)
+      // The library's own builds still stop: neither Swift nor Kotlin facade code is shipped.
+      expect(existsSync(join(dir, 'generated', 'swift'))).toBe(false)
+      expect(existsSync(join(dir, 'generated', 'kotlin'))).toBe(false)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -86,7 +93,7 @@ describe('the package ships no contract code', () => {
       )
       expect(out).not.toContain('error')
       expect(code).toBe(0)
-      expect(readFileSync(join(dir, 'generated', 'specs', 'Contracts.nitro.ts'), 'utf8')).not.toContain('not generated')
+      expect(readFileSync(join(dir, 'generated', 'specs', 'Contracts.nitro.ts'), 'utf8')).not.toBe(emptyRegistrySpec())
       const result = spawnSync(process.execPath, [NITROGEN, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
       expect(result.status).toBe(0)
     } finally {

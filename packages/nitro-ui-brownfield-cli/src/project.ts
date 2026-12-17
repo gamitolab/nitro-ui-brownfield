@@ -21,6 +21,12 @@ export interface Context {
   normalize: string[]
   /** The dev variant only: the dev server URL the artifact records. Undefined for the release variant. */
   devServer?: string
+  /**
+   * A project with contracts only (contracts/generator.ts): `key` is the contract key, part of both platforms' facade
+   * keys; `engineExclusions` are the folders of the installed contract library that hold generated code, which the
+   * engine key does not read. Undefined for a project without contracts, whose keys are then what they always were.
+   */
+  contracts?: { key: string; engineExclusions: string[] }
   log: (line: string) => void
 }
 

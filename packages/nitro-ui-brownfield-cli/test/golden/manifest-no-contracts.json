@@ -1,0 +1,124 @@
+{
+  "schema": "nuib.manifest/6",
+  "artifact": {
+    "name": "ShopReact",
+    "version": "1.0.0",
+    "variant": "release"
+  },
+  "nitroUIVersion": "<version>",
+  "hashes": {
+    "contract": "4fd633cb51e68dcb22f738769d237b26a7320a639f5b206c91089c24eb06f546",
+    "ios": {
+      "engine": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "framework": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "facade": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "android": {
+      "engine": "1111111111111111111111111111111111111111111111111111111111111111",
+      "framework": "2222222222222222222222222222222222222222222222222222222222222222",
+      "facade": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  },
+  "contract": {
+    "schema": "nuib.contract/1",
+    "surfaces": [
+      {
+        "name": "Cart",
+        "props": [
+          {
+            "name": "label",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Profile",
+        "props": [
+          {
+            "name": "userName",
+            "optional": false,
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "optional": true,
+            "type": {
+              "kind": "enum",
+              "name": "Filter",
+              "values": [
+                "all",
+                "lastMonth"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "channels": []
+  },
+  "nativeModules": [
+    {
+      "name": "NitroUICore",
+      "package": "nitro-ui-core",
+      "version": "<version>"
+    },
+    {
+      "name": "NitroUINetworking",
+      "package": "nitro-networking",
+      "version": "<version>"
+    },
+    {
+      "name": "NitroUIRenderer",
+      "package": "nitro-ui-renderer",
+      "version": "<version>"
+    },
+    {
+      "name": "NitroUINavigation",
+      "package": "nitro-ui-navigation",
+      "version": "<version>"
+    }
+  ],
+  "platforms": {
+    "ios": {
+      "minimum": "16.0",
+      "module": "ShopReact",
+      "swiftPackage": "ios/ShopReact",
+      "slices": {
+        "ios-arm64": {
+          "binary": 1,
+          "frameworkObject": 1,
+          "frameworkCode": 1,
+          "facadeCode": 1,
+          "bytecode": 1,
+          "interface": 1
+        }
+      }
+    },
+    "android": {
+      "minSdk": 26,
+      "coordinate": "dev.example:shop-react:1.0.0",
+      "package": "dev.example.shopreact",
+      "repository": "android/maven",
+      "aar": 3,
+      "facadeClasses": 4,
+      "abis": {}
+    }
+  },
+  "toolchain": {
+    "bun": "<version>",
+    "nuib": "<version>",
+    "hermes": "<version>",
+    "xcode": "Xcode 27.2",
+    "swift": "6.4",
+    "ndk": "29.0.14206865"
+  },
+  "files": {
+    "android/maven/dev/example/shop-react/1.0.0/shop-react-1.0.0.aar": "c6f6c6df742f719738168244e020faed4a4a49b68defa68652c830a024ba7a08",
+    "ios/ShopReact/ShopReact.xcframework/ios-arm64/ShopReact.framework/ShopReact": "9a3a45d01531a20e89ac6ae10b0b0beb0492acd7216a368aa062d1a5fecaf9cd"
+  }
+}

@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { formatCheckReport, type CheckReport } from '../check/report'
 import { readBrownfieldConfig } from '../config'
 import { contractHash } from '../contract'
-import { readContract } from '../contract-reader'
+import { readProjectContract } from '../contracts/read'
 import { type Manifest, ManifestError, readManifestFile } from '../manifest'
 import { linkRefusal } from '../links'
 import { verifyPackaged } from '../packaged'
@@ -162,7 +162,7 @@ export async function publishCommand(options: PublishOptions, dependencies: Part
   const manifestFile = join(out, 'manifest.json')
   if (!existsSync(manifestFile)) throw new PublishError(`No packaged manifest at ${manifestFile}: run nuib package first.`)
   const manifest = await readManifestFile(manifestFile)
-  await checkPackaged(manifest, manifestFile, out, config, contractHash(await readContract(project, config.name)))
+  await checkPackaged(manifest, manifestFile, out, config, contractHash((await readProjectContract(project, config.name)).contract))
   const { name, version } = manifest.artifact
 
   // Refuse a republish before anything else is computed.

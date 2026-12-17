@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run } from '../../src/cli/main'
@@ -368,4 +368,36 @@ describe('nitro-ui-contract usage', () => {
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('nitro-ui-contract generate')
   })
+})
+
+describe('a shipped file that is a link into a store outside the output folders', () => {
+  // With Bun's `hardlink` backend an installed package's files are hard links into Bun's global cache, and with its
+  // `symlink` backend they are symbolic links into it. The run must replace the link, never write through it.
+  function linkedPlaceholder(kind: 'hardlink' | 'symlink') {
+    const dir = project()
+    const store = join(dir, 'store')
+    mkdirSync(store)
+    const shipped = '// the placeholder the package ships\n'
+    writeFileSync(join(store, 'Contracts.nitro.ts'), shipped)
+    mkdirSync(join(dir, 'out', 'specs'), { recursive: true })
+    const placeholder = join(dir, 'out', 'specs', 'Contracts.nitro.ts')
+    if (kind === 'hardlink') linkSync(join(store, 'Contracts.nitro.ts'), placeholder)
+    else symlinkSync(join(store, 'Contracts.nitro.ts'), placeholder)
+    return { dir, store, shipped, placeholder }
+  }
+
+  for (const kind of ['hardlink', 'symlink'] as const) {
+    test(`generate replaces a ${kind} and leaves the file it pointed at unchanged`, () => {
+      const { dir, store, shipped, placeholder } = linkedPlaceholder(kind)
+      const r = cli(dir, 'generate', 'contracts/*.contract.ts', ...outputs)
+      expect(r.stderr).toBe('')
+      expect(r.code).toBe(0)
+      expect(readFileSync(join(store, 'Contracts.nitro.ts'), 'utf8')).toBe(shipped)
+      expect(lstatSync(placeholder).isSymbolicLink()).toBe(false)
+      expect(lstatSync(placeholder).nlink).toBe(1)
+      expect(readFileSync(placeholder, 'utf8')).toContain('export declare class Contracts extends HybridObject')
+      // No temporary file is left next to the outputs.
+      expect(readdirSync(join(dir, 'out', 'specs')).filter((name) => name.includes('.tmp'))).toEqual([])
+    })
+  }
 })

@@ -6,8 +6,10 @@
  * built from source links that app package. The binary cannot: it would link a second copy of this library's own
  * module, which the binary package builds from its own targets. So `nuib package` reads the same two generated
  * files, leaves this library's module out, and writes the rest into the staging package (`modules/`), where the
- * binary manifest links them (scripts/ios/binary-package.swift in nitro-ui-brownfield).
+ * binary manifest links them (scripts/ios/binary-package.swift in nitro-ui-brownfield). The modules
+ * `left-out-modules.ts` names are left out the same way.
  */
+import type { LeftOutModule } from './left-out-modules'
 
 /** The prepared package of this library's own module, which the binary package replaces. */
 export const OWN_MODULE_PACKAGE = 'app-nitrobrownfieldcore'
@@ -24,15 +26,18 @@ export interface ProjectModules {
 
 /**
  * Reads the modules to link from `.nitro/app/Package.swift` and their registration from
- * `.nitro/app/Sources/NitroUIApp.cpp`. Throws when the two files do not name the same number of modules, which
- * means `nitro-ui prepare` changed their format.
+ * `.nitro/app/Sources/NitroUIApp.cpp`, without this library's own module and the `leftOut` ones. Throws when the two
+ * files do not name the same number of modules, which means `nitro-ui prepare` changed their format.
  */
-export function projectModules(appPackage: string, appSource: string): ProjectModules {
+export function projectModules(appPackage: string, appSource: string, leftOut: readonly LeftOutModule[] = []): ProjectModules {
+  const packagesOut = new Set([OWN_MODULE_PACKAGE, ...leftOut.map((module) => module.wrapper)])
+  const headersOut = [OWN_MODULE_HEADERS, ...leftOut.map((module) => `${module.appleModule}/`)]
+  const callsOut = new Set([OWN_MODULE_CALL, ...leftOut.map((module) => `margelo::nitro::${module.namespace}::registerHybridClasses`)])
   const packages = [...appPackage.matchAll(/\.product\(name: "([^"]+)", package: "(app-[^"]+)"\)/g)]
     .map((match) => ({ package: match[2]!, product: match[1]! }))
-    .filter((entry) => entry.package !== OWN_MODULE_PACKAGE)
-  const includes = [...appSource.matchAll(/^#include <([^>]+Autolinking\.hpp)>$/gm)].map((match) => match[1]!).filter((header) => !header.startsWith(OWN_MODULE_HEADERS))
-  const calls = [...appSource.matchAll(/^\s*(margelo::nitro::[\w:]+::registerHybridClasses)\(\);$/gm)].map((match) => match[1]!).filter((call) => call !== OWN_MODULE_CALL)
+    .filter((entry) => !packagesOut.has(entry.package))
+  const includes = [...appSource.matchAll(/^#include <([^>]+Autolinking\.hpp)>$/gm)].map((match) => match[1]!).filter((header) => !headersOut.some((prefix) => header.startsWith(prefix)))
+  const calls = [...appSource.matchAll(/^\s*(margelo::nitro::[\w:]+::registerHybridClasses)\(\);$/gm)].map((match) => match[1]!).filter((call) => !callsOut.has(call))
   if (includes.length !== packages.length || calls.length !== packages.length) {
     throw new Error(
       `the app package of nitro-ui prepare names ${packages.length} Nitro module(s) of the project, but its NitroUIApp.cpp has ${includes.length} autolinking header(s) and ${calls.length} registration call(s)`,

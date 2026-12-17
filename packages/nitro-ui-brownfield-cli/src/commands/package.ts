@@ -6,7 +6,8 @@ import { packageAndroid, planAndroid } from '../android'
 import { formatReport, ignoreItself, type LayerReport, writeJson } from '../cache'
 import { DEFAULT_DEV_PORT, type Platform, readBrownfieldConfig } from '../config'
 import { contractHash } from '../contract'
-import { readContract } from '../contract-reader'
+import { CONTRACT_PACKAGE, contractEngineExclusions, CONTRACTS_NOT_IN_BINARY_NOTICE, CONTRACTS_NOT_UP_TO_DATE, discoverContracts, generateContracts, generatorCommand, type ProjectContracts, staleContractOutput } from '../contracts/generator'
+import { readProjectContract } from '../contracts/read'
 import { type Slice, packageIOS, planIOS } from '../ios'
 import { buildManifest, MANIFEST_SCHEMA, type ManifestInput } from '../manifest'
 import { linkRefusal } from '../links'
@@ -33,6 +34,10 @@ project's path, and the substrings in ARTIFACT_LEAK_FORBID): the release variant
 the previous manifest is removed first, so a failed run leaves nothing nuib publish accepts.
 It reads the TypeScript contract (every registerSurface call and its props type) and generates the typed facade
 (one Swift and Kotlin type per surface, the entry type <name> with start and surfaces) into the artifact.
+Contracts: when ${CONTRACT_PACKAGE} is installed in the project and it has files named *.contract.ts under src,
+the library's generator runs first, before nitro-ui prepare and any build: a diagnostic or a name that collides
+with a surface, the entry type, the base API or a word the iOS facade barrier refuses stops the run. The manifest
+lists each contract with its hash, and the run prints one notice line about the contracts' native code.
 Configuration: the "brownfield" key of the project's package.json (see the README).
 The release variant is refused while <project>/.nuib/links.json records a link (nuib link, or one a nuib dev
 ios|android left behind): a linked app builds from this machine's artifact. Clear it with nuib unlink <app>.
@@ -56,7 +61,9 @@ Options:
                                Gradle wrapper, the library's scripts, nitro-ui-cli), the source directories, the
                                Gradle and xcodebuild command lines with their environment, and the output and cache
                                locations. It runs nitro-ui prepare (as the run does) and package-android.sh in its
-                               print-only mode; it builds nothing and writes nothing under --out
+                               print-only mode; it builds nothing and writes nothing under --out. For a project with
+                               contracts it also prints, on stderr, the generator command and whether the generated
+                               code on disk is up to date; it does not write it
   -h, --help                   this text`
 
 export interface PackageOptions {
@@ -217,6 +224,31 @@ async function resolveRun(options: PackageOptions, log: (line: string) => void, 
   return { project, config, platforms, variant, nuib, out, cache, cliDirectory, context }
 }
 
+/** What the platform steps take from the project's contracts: the key for the facade keys, the folders the engine key skips. */
+const contractsContext = (contracts: ProjectContracts): NonNullable<Context['contracts']> => ({ key: contracts.key, engineExclusions: contractEngineExclusions(contracts.library) })
+
+const contractsSummary = (contracts: ProjectContracts) =>
+  `contracts: ${contracts.channels.length} (${contracts.channels.map((channel) => channel.name).join(', ')}) from ${contracts.files.join(', ')}, ${CONTRACT_PACKAGE} ${contracts.library.version}, key ${contracts.key.slice(0, 16)}`
+
+/**
+ * The contracts part of `nuib package --plan`, undefined for a project without contracts: the contracts are read and
+ * their names cross-checked as the run does, and the generator's check mode says whether the generated code on disk
+ * is current. Nothing is written; code that is not up to date is a finding printed on the log (stderr), not a failure,
+ * and the plan JSON keeps its keys. What the platform steps take from the contracts is returned.
+ */
+export async function planContracts(project: string, artifact: string, log: (line: string) => void): Promise<Context['contracts']> {
+  const discovery = discoverContracts(project)
+  if (discovery.state === 'no-files') log(discovery.line)
+  if (discovery.state !== 'contracts') return undefined
+  const contracts = (await readProjectContract(project, artifact)).contracts!
+  const stale = await staleContractOutput(project, contracts)
+  log(contractsSummary(contracts))
+  log(`contracts: nuib package runs ${generatorCommand(contracts).join(' ')} (in ${resolve(project)})`)
+  if (stale.length === 0) log('contracts: the generated code on disk is up to date')
+  else log(`contracts: ${CONTRACTS_NOT_UP_TO_DATE}; nuib package generates them, --plan does not:\n${stale.map((line) => `  ${line}`).join('\n')}`)
+  return contractsContext(contracts)
+}
+
 /**
  * `nuib package --plan`: the resolved tools, sources, commands and outputs of a run, as one JSON document, without
  * building. Runs nitro-ui prepare (the platform steps read what it writes) and package-android.sh with PLAN=1.
@@ -227,6 +259,9 @@ export async function packagePlan(options: PackageOptions, log: (line: string) =
   const staged = (platform: Platform): Context => ({ ...context, out: join(staging, platform) })
   // The prepare log goes to the cache, which keeps git out of .nuib as a real run does.
   if (options.out === undefined || options.cacheDir === undefined) await ignoreItself(nuib)
+  // Contracts: read and checked as the run does, but nothing is generated.
+  const planned = await planContracts(project, config.name, log)
+  if (planned !== undefined) context.contracts = planned
   await prepare(context, join(cache, 'logs/plan/prepare.log'))
   const plan: Record<string, unknown> = {
     schema: 'nuib.package-plan/1',
@@ -261,9 +296,22 @@ export async function packageCommand(options: PackageOptions, log: (line: string
   await mkdir(cache, { recursive: true })
 
   const nitroUIVersion = await installedNitroUIVersion(project)
-  const contract = await readContract(project, config.name)
+  // Contracts first: the generator writes its output before the surfaces are read, nitro-ui prepare runs or anything
+  // is built, and a diagnostic or a name collision stops the run here.
+  const generatorLines: string[] = []
+  const { contract, discovery, contracts } = await readProjectContract(project, config.name, async (found) => {
+    generatorLines.push(...(await generateContracts(project, found)))
+  })
   log(`nuib package: ${config.name} ${config.version} (${variant}), ${platforms.join(' + ')}, out ${out}, cache ${cache}`)
   log(`contract: ${contract.surfaces.length} surfaces (${contract.surfaces.map((surface) => surface.name).join(', ')}), hash ${contractHash(contract).slice(0, 16)}`)
+  if (discovery.state === 'no-files') log(discovery.line)
+  if (contracts !== undefined) {
+    log(contractsSummary(contracts))
+    if (contracts.library.real !== resolve(contracts.library.directory)) log(`contracts: ${CONTRACT_PACKAGE} is a linked package: the generated code is written into ${contracts.library.real}`)
+    for (const line of generatorLines) log(line)
+    log(CONTRACTS_NOT_IN_BINARY_NOTICE)
+    context.contracts = contractsContext(contracts)
+  }
 
   const reports: LayerReport[] = []
   // The Bun that runs nitro-ui-cli and its bundler (context.bun), which may not be the runtime of this process.
@@ -273,6 +321,7 @@ export async function packageCommand(options: PackageOptions, log: (line: string
   const modules = new Map<string, { name: string; package: string; version: string }>(builtin.map((module) => [module.name, module]))
   const input: ManifestInput = { config, variant, nitroUIVersion, contract, nativeModules: [], toolchain }
   toolchain.hermes = (await packageVersion(packageDirectory('nitro-hermes', cliDirectory))).version
+  if (contracts !== undefined) toolchain.contractGenerator = contracts.toolchain
 
   // No manifest while the binaries change, and each platform's output moves into <out> only after its step
   // (build, checks, leak barrier) returned. A failed run leaves the previous binaries or a partial set, never a manifest.

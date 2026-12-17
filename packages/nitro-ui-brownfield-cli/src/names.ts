@@ -74,6 +74,17 @@ export const BASE_API_TYPES: readonly string[] = [
 ]
 
 /**
+ * The public type names of the contract library (`nitro-ui-brownfield-contract`), on either platform: the Swift and
+ * Kotlin runtime of the library declares them next to the generated facade, so a surface may not take one, whether the
+ * project uses contracts or not. A list of its own, so `BASE_API_TYPES` stays the base's public types and nothing
+ * else. The last two are Kotlin's names for what Swift calls `ContractError` and `ContractError.Reason`.
+ */
+export const CONTRACT_API_TYPES: readonly string[] = [
+  'Contracts', 'Contract', 'ConsumerTarget', 'ContractError', 'ContractCall', 'ContractSurface', 'Provision', 'ProvidedValue',
+  'ConsumedValue', 'ValueSubscription', 'JSValueSource', 'ContractFailureReason', 'ContractException',
+]
+
+/**
  * Standard-library and Foundation names that would shadow what generated or app code uses: in Swift the facade
  * module imports Foundation, so a surface named `Data` or `URL` would fail in xcodebuild instead of here.
  */
@@ -88,6 +99,7 @@ const LANGUAGE_TYPES = [
 /** Why a surface's generated type name cannot be used, or undefined. `artifact` is `brownfield.name`. */
 export function reservedTypeName(name: string, artifact?: string): string | undefined {
   if (BASE_API_TYPES.includes(name)) return 'the name is taken by the base API'
+  if (CONTRACT_API_TYPES.includes(name)) return 'the name is taken by the contract library (nitro-ui-brownfield-contract)'
   if (LANGUAGE_TYPES.includes(name)) return 'the name is taken by a standard type'
   if (artifact !== undefined && name === artifact) return 'the name is taken by the entry type (brownfield.name)'
   return undefined

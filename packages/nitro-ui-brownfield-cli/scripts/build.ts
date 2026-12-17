@@ -2,7 +2,8 @@
 // one into dist/, with relative specifiers rewritten to the emitted .js files, so dist/ mirrors src/ and modules that
 // locate files from their own path (viewer templates, the patch set) keep working. Fails when a module the bin reaches
 // uses a Bun-only API outside the temporary allow list below (empty), loads code through a computed import outside
-// BUN_LOADERS, or when the commands that reach either differ from src/runtime.ts BUN_RUNTIME_COMMANDS.
+// BUN_LOADERS and NODE_LOADERS, or when the commands that reach the allow list or BUN_LOADERS differ from
+// src/runtime.ts BUN_RUNTIME_COMMANDS.
 //
 //   bun scripts/build.ts            build into dist/
 //   bun scripts/build.ts --check    only run the checks
@@ -30,6 +31,16 @@ export const BUN_LOADERS: Record<string, string> = {
     "imports the TypeScript sources of nitro-ui-bundler, nitro-hermes and nitro-ui-cli from node_modules: Node does not strip types under node_modules, and that code uses Bun's APIs",
 }
 
+/**
+ * Modules that load plain JavaScript in process through a computed specifier, where that JavaScript runs on Node as it
+ * is. They are declared like the loaders above, but they gate nothing: the commands that reach them keep running on
+ * Node (`nuib check` and `nuib publish` among them).
+ */
+export const NODE_LOADERS: Record<string, string> = {
+  'contracts/generator.ts':
+    'imports the generator entry of the nitro-ui-brownfield-contract installed in the project (its package.json exports, ./generator): compiled ES modules for Node 24, loaded by path because the CLI does not depend on the package',
+}
+
 /** The module each command's code starts from (cli.ts dispatches to these). */
 export const COMMAND_MODULES: Record<string, string> = {
   package: 'commands/package.ts',
@@ -49,8 +60,12 @@ const BUN_ONLY: { pattern: RegExp; what: string }[] = [
   { pattern: /\bimport\(\s*(?!['"`])[^)\s]/, what: 'dynamic import of a computed specifier' },
 ]
 
-/** A use of process.execPath that is guarded by a Bun runtime check on the same line is not Bun-only. */
-const GUARDED = /process\.versions\.bun\s*!==\s*undefined/
+/**
+ * A use of process.execPath is not Bun-only when it is guarded by a Bun runtime check on the same line, or when the
+ * line says that either runtime is meant (`// either runtime`: this process's executable, Bun under Bun, Node under
+ * Node).
+ */
+const GUARDED = /process\.versions\.bun\s*!==\s*undefined|\/\/ either runtime\b/
 
 export interface Finding {
   file: string
@@ -113,17 +128,24 @@ export interface CheckResult {
   errors: string[]
   /** Uses inside allow-listed files: the remaining work, reported but not failing. */
   allowed: Finding[]
-  /** Computed imports inside the declared loaders (BUN_LOADERS). */
+  /** Computed imports inside the declared loaders (BUN_LOADERS and NODE_LOADERS). */
   loaded: Finding[]
   /** Commands whose code reaches an allow-listed file or a loader. */
   bunRuntimeCommands: string[]
 }
 
-export function check(srcDir: string, allowList: Record<string, string>, commandModules: Record<string, string>, declared: readonly string[], loaders: Record<string, string> = {}): CheckResult {
+export function check(
+  srcDir: string,
+  allowList: Record<string, string>,
+  commandModules: Record<string, string>,
+  declared: readonly string[],
+  loaders: Record<string, string> = {},
+  nodeLoaders: Record<string, string> = {},
+): CheckResult {
   const errors: string[] = []
   const files = reachable(join(srcDir, 'cli.ts'))
   const findings = bunOnlyUses(files, srcDir)
-  const isLoad = (finding: Finding) => finding.what === 'dynamic import of a computed specifier' && finding.file in loaders
+  const isLoad = (finding: Finding) => finding.what === 'dynamic import of a computed specifier' && (finding.file in loaders || finding.file in nodeLoaders)
   const allowed = findings.filter((finding) => finding.file in allowList && !isLoad(finding))
   const loaded = findings.filter(isLoad)
   for (const finding of findings.filter((f) => !(f.file in allowList) && !isLoad(f))) {
@@ -134,6 +156,10 @@ export function check(srcDir: string, allowList: Record<string, string>, command
   }
   for (const file of Object.keys(loaders)) {
     if (!loaded.some((finding) => finding.file === file)) errors.push(`src/${file} is in BUN_LOADERS but has no computed import any more (or is not reached): remove it`)
+  }
+  for (const file of Object.keys(nodeLoaders)) {
+    if (file in loaders) errors.push(`src/${file} is in both BUN_LOADERS and NODE_LOADERS: it is one or the other`)
+    if (!loaded.some((finding) => finding.file === file)) errors.push(`src/${file} is in NODE_LOADERS but has no computed import any more (or is not reached): remove it`)
   }
   const gated = new Set([...Object.keys(allowList), ...Object.keys(loaders)])
   const bunRuntimeCommands = Object.entries(commandModules)
@@ -161,7 +187,7 @@ export async function build(root = PACKAGE_ROOT): Promise<string[]> {
   const srcDir = join(root, 'src')
   const outDir = join(root, 'dist')
   const { BUN_RUNTIME_COMMANDS } = await import(join(srcDir, 'runtime.ts'))
-  const result = check(srcDir, BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS)
+  const result = check(srcDir, BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS, NODE_LOADERS)
   if (result.errors.length > 0) throw new Error(`build check failed:\n  ${result.errors.join('\n  ')}`)
   rmSync(outDir, { recursive: true, force: true })
   const transpiler = new Bun.Transpiler({ loader: 'ts', target: 'node' })
@@ -198,9 +224,9 @@ if (import.meta.main) {
   try {
     if (process.argv.includes('--check')) {
       const { BUN_RUNTIME_COMMANDS } = await import('../src/runtime')
-      const result = check(join(PACKAGE_ROOT, 'src'), BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS)
+      const result = check(join(PACKAGE_ROOT, 'src'), BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS, NODE_LOADERS)
       for (const finding of result.allowed) console.log(`allowed (temporary): src/${finding.file}:${finding.line} ${finding.what}`)
-      for (const finding of result.loaded) console.log(`loads code in process (BUN_LOADERS): src/${finding.file}:${finding.line}`)
+      for (const finding of result.loaded) console.log(`loads code in process (${finding.file in NODE_LOADERS ? 'NODE_LOADERS' : 'BUN_LOADERS'}): src/${finding.file}:${finding.line}`)
       if (result.errors.length > 0) throw new Error(result.errors.join('\n'))
       console.log('build check: ok')
     } else {

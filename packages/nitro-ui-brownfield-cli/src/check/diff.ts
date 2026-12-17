@@ -1,4 +1,4 @@
-import type { Contract, Prop, PropType, Surface } from '../contract'
+import type { Channel, Contract, Prop, PropType, Surface } from '../contract'
 
 /**
  * The contract diff of `nuib check` (a change in the React project, its manifest diff, the proposed version): every
@@ -32,6 +32,9 @@ export type ChangeKind =
   | 'enum-value-removed'
   | 'enum-values-reordered'
   | 'type-renamed'
+  | 'contract-added'
+  | 'contract-changed'
+  | 'contract-removed'
   | 'artifact-renamed'
   | 'ios-minimum-raised'
   | 'android-coordinate-changed'
@@ -41,7 +44,7 @@ export type ChangeKind =
 export interface Change {
   kind: ChangeKind
   impact: Impact
-  /** The surface, absent for artifact-level changes. */
+  /** The surface, absent for artifact-level changes and for changes of a contract (its name is in `detail`). */
   surface?: string
   /** The prop path inside the surface (`address.city`, `tags[]`), absent for surface-level changes. */
   path?: string
@@ -66,6 +69,37 @@ export function diffContracts(previous: Contract, current: Contract): Change[] {
       changes.push({ kind: 'surface-removed', impact: 'breaking', surface: name, detail: `surface "${name}" was removed: every use of its type stops compiling`, source: 'map' })
     } else {
       diffProps(old.props, now.props, { surface: name, prefix: '', nested: false, changes })
+    }
+  }
+  changes.push(...diffChannels(previous.channels ?? [], current.channels))
+  return changes
+}
+
+/**
+ * The typed two-way contracts (`channels`), compared by the hash the contract library's generator gives each one. The
+ * hash covers the contract's canonical form (members, their kinds, parameters, results and the types they reach), and
+ * both sides of a contract are compiled against it: a binary and a bundle with different hashes of one contract do not
+ * talk to each other. So any change of a contract is breaking, as is its removal; a new contract breaks nobody. A
+ * manifest written before contracts were listed has none.
+ */
+function diffChannels(previous: Channel[], current: Channel[]): Change[] {
+  const changes: Change[] = []
+  const before = new Map(previous.map((channel) => [channel.name, channel.hash]))
+  const after = new Map(current.map((channel) => [channel.name, channel.hash]))
+  for (const name of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    const old = before.get(name)
+    const now = after.get(name)
+    if (old === undefined) {
+      changes.push({ kind: 'contract-added', impact: 'additive', detail: `new contract "${name}": a new type is available`, source: 'decision' })
+    } else if (now === undefined) {
+      changes.push({ kind: 'contract-removed', impact: 'breaking', detail: `contract "${name}" was removed: every use of its types stops compiling`, source: 'decision' })
+    } else if (old !== now) {
+      changes.push({
+        kind: 'contract-changed',
+        impact: 'breaking',
+        detail: `contract "${name}" changed (hash ${old.slice(0, 12)} → ${now.slice(0, 12)}): native code written or built against the previous contract no longer matches it`,
+        source: 'decision',
+      })
     }
   }
   return changes

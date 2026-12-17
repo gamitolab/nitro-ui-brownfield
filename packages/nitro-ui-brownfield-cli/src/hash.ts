@@ -11,6 +11,15 @@ export function sha256(data: string | Uint8Array): string {
 }
 
 /**
+ * A facade key with the contract key of a project with contracts folded in (contracts/generator.ts): the generated
+ * contract code is compiled next to the facade, so a facade built from other contract sources must never be reused.
+ * Without a contract key the facade key is returned as it is, so a project without contracts keeps its keys.
+ */
+export function withContractKey(facadeKey: string, contractKey: string | undefined): string {
+  return contractKey === undefined ? facadeKey : sha256(`${facadeKey}\ncontracts ${contractKey}`)
+}
+
+/**
  * What the engine hash covers, per platform:
  * - `roots`: directories whose native sources are compiled into the engine. They are walked through symlinks
  *   (the prepared `.nitro/native` tree is mostly symlinks). A directory that resolves into `node_modules`
@@ -18,6 +27,11 @@ export function sha256(data: string | Uint8Array): string {
  * - `files`: single generated files (prepared manifests, CMake config, autolinking) hashed after replacing every
  *   path in `normalize` with `<root>`, so the hash does not depend on where the repository is checked out.
  * - `settings`: build settings and toolchain versions (slices or ABIs, minimum OS, export list, Xcode, NDK...).
+ * - `exclude`: real paths of directories that are not read, however a root reaches them. A project with contracts
+ *   names the folders of the installed contract library that hold generated code (`generated`, `nitrogen/generated`):
+ *   that code changes with every contract edit and is covered by the contract key in the facade keys. An installed
+ *   library counts as `name@version` whatever those folders hold; excluding them makes a linked library (a workspace
+ *   package, walked file by file) count the same way, so a contract edit does not change the engine key there either.
  */
 export interface EngineSpec {
   platform: Platform
@@ -25,6 +39,7 @@ export interface EngineSpec {
   files: { label: string; path: string }[]
   settings: Record<string, string>
   normalize: string[]
+  exclude?: string[]
 }
 
 export interface EngineHash {
@@ -67,6 +82,7 @@ async function packageIdentity(realPath: string): Promise<string> {
 
 async function walk(spec: EngineSpec, label: string, path: string, inputs: Map<string, string>, visiting: Set<string>) {
   const real = await realpath(path)
+  if (spec.exclude?.some((excluded) => real === excluded || real.startsWith(excluded + sep)) === true) return
   if (isInstalled(real)) {
     inputs.set(`${label}: ${await packageIdentity(real)}`, 'installed')
     return
