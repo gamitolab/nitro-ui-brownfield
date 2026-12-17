@@ -25,7 +25,7 @@ import nitroui.brownfield.LoadedContent
 import nitroui.brownfield.RuntimeState
 
 /**
- * Development loading of the library (delivery map, section 9), the counterpart of the iOS core's
+ * Development loading of the library, the counterpart of the iOS core's
  * `Development.swift`. Compiled only into Debug source builds and the dev variant of the artifact.
  *
  * ```

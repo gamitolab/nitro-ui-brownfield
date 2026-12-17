@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.annotation.RestrictTo
 
 /**
- * Development loading (delivery map, section 9). The implementation lives in `src/development` and compiles only
+ * Development loading. The implementation lives in `src/development` and compiles only
  * into Debug source builds and the dev variant of the packaged artifact, because it uses nitro-ui-dev, which only
  * those builds contain. A release build has no implementation: [find] returns null and the runtime never reads a
  * pairing nor contacts a server. Kotlin `internal` is public in bytecode, so it is also restricted for Java callers.

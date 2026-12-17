@@ -3,7 +3,7 @@ plugins {
   id("org.jetbrains.kotlin.android") version "2.2.0" apply false
 }
 
-// `-PbrownfieldVariant=release|dev` (delivery map, section 9). Both build the release build type, so Hermes, the
+// `-PbrownfieldVariant=release|dev`. Both build the release build type, so Hermes, the
 // engine's C++ and the embedded content (bytecode, compiled framework) are the release ones. The dev variant adds,
 // to that same release build, the pieces nitro-ui-runtime gives only to its debug build type: nitro-ui-dev's
 // Kotlin and its native module (`-DNITRO_UI_DEV_TOOLS=ON`). The library module adds its development loading

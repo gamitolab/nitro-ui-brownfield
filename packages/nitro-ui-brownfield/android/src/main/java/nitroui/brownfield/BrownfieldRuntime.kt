@@ -121,8 +121,7 @@ object BrownfieldRuntime {
    * `state == Failed`, never a crash.
    *
    * A later call replaces the configuration: a runtime that booted or failed is destroyed and boots
-   * again from the new [bundle], and hosts that were mounting or live remount from their descriptors
-   * (delivery map, section 9, "Recarga completa").
+   * again from the new [bundle], and hosts that were mounting or live remount from their descriptors.
    *
    * Also makes the development client's Reload replace this runtime (`HybridApplication.reloadHandler`).
    * Called from a listener callback, or from code that a JavaScript call reached (a host provider or listener that
