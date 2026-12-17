@@ -1,12 +1,4 @@
-node_modules/
-.nitro/
-.DS_Store
-*.tsbuildinfo
-android/.gradle/
-android/.kotlin/
-android/local.properties
-android/**/build/
 android/**/.cxx/
-# Written by `bun run contracts` (../contract-ios/scripts/contracts.ts): the staged library and the TypeScript half.
+# Written by `bun run setup` (../contract-ios/scripts/contracts.ts): the staged library and the TypeScript half.
 .contract-module/
 src/contracts/generated/

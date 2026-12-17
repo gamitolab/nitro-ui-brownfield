@@ -1,26 +1,29 @@
 /**
- * Generates this app's contract set and stages the library's native module with it. Run from the app's root
- * (`bun run contracts`); both example apps use this one script.
+ * Generates this app's contract set and stages the library's native module with it. Run from the app's root; both
+ * example apps use this one script (`bun run setup` runs it, then `nitro-ui prepare`).
  *
- *   bun ../contract-ios/scripts/contracts.ts             generate and stage (what `postinstall` runs)
+ *   bun ../contract-ios/scripts/contracts.ts             generate and stage
  *   bun ../contract-ios/scripts/contracts.ts --check     write nothing; exit 1 when the output is missing or stale
- *   bun ../contract-ios/scripts/contracts.ts --variant   stage the mismatch scenario (RUNSHEET.md): the same set, but
- *                                                        with src/contracts-variant/ replacing the files it names
+ *   bun ../contract-ios/scripts/contracts.ts --variant   stage the contract-mismatch case (README, "Running the
+ *                                                        scenarios"): the same set, but with src/contracts-variant/
+ *                                                        replacing the files it names
  *
- * Where the output goes (the rule this app follows, README "Where generated code lives"):
+ * Where the output goes (README, "Where generated code lives"):
  *
  * - The library compiles its generated native code only from its own folders `generated/` and `nitrogen/generated`
  *   (its Package.swift and android/library/build.gradle.kts), because the generated adapters use the library's
  *   package-internal symbols. So the native half of an app's contract set must sit inside the library's directory.
  * - In this repository the library is a workspace source package, so writing there would edit the library itself.
- *   The script therefore copies the library (without its `generated/` placeholder: it ships no contract code) to `<app>/.contract-module/`, writes the app's
- *   specs, Swift and Kotlin into that copy, runs nitrogen there, and links `<app>/node_modules/nitro-ui-brownfield-contract`
- *   to the copy. `nitro-ui prepare`, the Swift package and the Gradle settings all resolve the library through
- *   `node_modules`, so they pick the copy up. In an app that installs the library from a registry, the same outputs
- *   would go straight into `node_modules/nitro-ui-brownfield-contract`.
+ *   The script therefore copies the library (without its `generated/` placeholder: it ships no contract code) to
+ *   `<app>/.contract-module/`, writes the app's specs, Swift and Kotlin into that copy, runs nitrogen there, and links
+ *   `<app>/node_modules/nitro-ui-brownfield-contract` to the copy. `nitro-ui prepare`, the Swift package and the
+ *   Gradle settings all resolve the library through `node_modules`, so they pick the copy up. In an app that installs
+ *   the library from a registry, the same outputs would go straight into `node_modules/nitro-ui-brownfield-contract`.
  * - The TypeScript half goes next to the contracts, in `src/contracts/generated/`.
  *
  * Nothing it writes is committed: `.contract-module/`, `src/contracts/generated/` and `node_modules/` are ignored.
+ * A `bun install` at the repository root links `node_modules/nitro-ui-brownfield-contract` back to the workspace
+ * package; run the script again after it.
  */
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
@@ -73,10 +76,17 @@ function generate(outputs: { js: string; specs: string; swift: string; kotlin: s
   )
 }
 
-/** Copies the library without its `generated/` placeholder, its tests and build folders. */
+/**
+ * Copies the library without its `generated/` placeholder, its tests and build folders. The staged `generated/`
+ * folder is the generator's own output from the previous run, with its manifest: it is kept, so the generator can
+ * tell its own files from files edited by hand, and remove the files of a contract that is gone. Everything else in
+ * the copy is replaced on each run.
+ */
 function copyLibrary() {
-  rmSync(staged, { recursive: true, force: true })
   mkdirSync(staged, { recursive: true })
+  for (const name of readdirSync(staged)) {
+    if (name !== 'generated') rmSync(join(staged, name), { recursive: true, force: true })
+  }
   const skip = new Set(['node_modules', 'generated', 'nitrogen', 'test', 'scripts', '.build', '.swiftpm', 'build', '.gradle', '.kotlin', 'Tests'])
   cpSync(source, staged, {
     recursive: true,
