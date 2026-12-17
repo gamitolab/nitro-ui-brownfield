@@ -231,7 +231,16 @@ not searched). `src/contracts/` implements it.
   The manifest lists each contract in `contract.channels` with the hash the generator gives it, and
   `toolchain.contractGenerator` names the library version and the generator's canonical-form and emitter versions.
   The run prints one notice line: in this version the generated Swift and Kotlin are written but not compiled into the
-  XCFramework or the AAR, so an app that links the binary cannot provide or consume the contracts yet.
+  XCFramework or the AAR, so an app that links the binary cannot provide or consume the contracts yet. `nitro-ui
+  prepare` lists the library's Nitro module like any other module of the project; `nuib package` leaves it out of
+  the binary on both platforms (`src/platform/left-out-modules.ts`): on iOS it is neither copied into the staging
+  package nor linked nor registered, and on Android it is removed from the prepared `packages.json`, `modules.cmake`
+  and `NitroUIAppOnLoad.cpp` before the packaging build reads them (the next `nitro-ui prepare` writes them back).
+  The same holds for a project that has the library and no contract file.
+
+  One install of the library holds the generated code of one app: the generator and `nitro-ui prepare` write into the
+  library's own folder. In a workspace with several apps that use contracts, give each app its own copy of the
+  library; two apps that share one install overwrite each other's generated code.
 
 Nothing the generator writes is committed; add `src/contracts/generated` to the project's `.gitignore`. The
 TypeScript half there imports the specs written into the installed library in `node_modules`, so committing it alone
@@ -502,7 +511,10 @@ SHA-256 over sorted `label<TAB>digest` lines:
   For a project with contracts, the folders of the contract library that hold generated code (`generated/` and
   `nitrogen/generated/`, by real path) are skipped too, however a root reaches them: they change with every
   contract edit and the contract key in the facade keys covers them. An installed library counts as `name@version`
-  anyway; the exclusion makes a workspace library, walked file by file, count the same way.
+  anyway; the exclusion makes a workspace library, walked file by file, count the same way. So a contract edit is an
+  engine hit: measured on iOS with an installed library, the run after a contract edit compiled the facade and
+  linked the framework only (about 30 s for both slices, against about 190 s for the first run, which built the
+  engine).
 - **Generated files (Android).** `config.cmake`, `modules.cmake`, `NitroUIAppOnLoad.*`, `packages.json` and the
   generated `kotlin/` tree, plus the Gradle wrapper properties.
 - **Settings.**
