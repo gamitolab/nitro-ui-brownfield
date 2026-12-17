@@ -76,12 +76,23 @@ final class SourceCheckTests: XCTestCase {
   }
 
   func test_goldenFacade_typechecksAgainstRuntime() throws {
-    guard Self.run(["xcrun", "--find", "swiftc"]).status == 0 else { throw XCTSkip("swiftc not found") }
+    // xcrun on macOS, the swiftc on PATH elsewhere (the Linux toolchain has no xcrun). Without a compiler the test
+    // skips on a developer machine and fails in CI, where it must run.
+    let swiftc: [String]
+    if Self.run(["xcrun", "--find", "swiftc"]).status == 0 {
+      swiftc = ["xcrun", "swiftc"]
+    } else if Self.run(["swiftc", "--version"]).status == 0 {
+      swiftc = ["swiftc"]
+    } else if ProcessInfo.processInfo.environment["CI"] != nil {
+      return XCTFail("swiftc not found; CI must type-check the golden facades")
+    } else {
+      throw XCTSkip("swiftc not found")
+    }
     let runtime = try swiftFiles(in: Self.sources).map(\.path)
     let sets = try goldenFacadeSets()
     XCTAssertGreaterThanOrEqual(sets.count, 4)
     for (name, files) in sets {
-      let result = Self.run(["xcrun", "swiftc", "-typecheck", "-swift-version", "6", "-package-name", "contract",
+      let result = Self.run(swiftc + ["-typecheck", "-swift-version", "6", "-package-name", "contract",
         "-module-name", "NitroBrownfieldContract"] + runtime + files.map(\.path))
       XCTAssertEqual(result.status, 0, "golden set \(name):\n\(result.output)")
     }
