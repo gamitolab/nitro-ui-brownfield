@@ -1,0 +1,112 @@
+---
+title: The React side
+description: "Consume and provide contracts from React: useContract, consume, useValue, useProvide, provide, providedValue and ContractError."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+React code imports the functions from `nitro-ui-brownfield-contract`, and each contract's token from the TypeScript half the generator wrote into the `--js` directory: one `<file>.generated.ts` per contract file. The interface in the contract file is only a type; the token is what the functions take.
+
+```tsx
+import { useContract, useValue, useProvide, provide, providedValue } from 'nitro-ui-brownfield-contract'
+import { Shop } from './contracts/shop.contract.generated'
+import { Orders } from './contracts/orders.contract.generated'
+import { BackHandler } from './contracts/back-handler.contract.generated'
+import { Loyalty } from './contracts/loyalty.contract.generated'
+
+function Cart({ hasUnsavedChanges }: { hasUnsavedChanges: boolean }) {
+  const shop = useContract(Shop)                  // whoever provides Shop now
+  const session = useValue(shop.session)          // undefined until someone provides it
+  useProvide(Orders, { showOrder(id) { openOrder(id); return true } })
+  useProvide(BackHandler, { handleBack: () => discardDraft() }, { enabled: hasUnsavedChanges })
+  return <Text>{shop.translate('cart.title')} {session?.userId}</Text>
+}
+
+const points = providedValue(0)
+provide(Loyalty, { points, redeem: async (code) => redeemCode(code) })
+points.set(120)
+```
+
+The contracts here are `Shop` from [write a contract](/communication/writing/), and:
+
+```ts
+export interface Orders extends Contract { showOrder(id: string): boolean }
+export interface BackHandler extends Contract { handleBack(): boolean }
+export interface Loyalty extends Contract {
+  points: Value<number>
+  redeem(code: string): Promise<void>
+}
+```
+
+The package binds itself to the base library when it is imported; there is nothing to set up.
+
+## Consume
+
+| Function | What it does |
+| --- | --- |
+| `useContract(C)` | In a component: a reference to whoever provides `C`, the same object on every render. |
+| `consume(C)` | Outside components: the same reference. |
+| `useValue(ref)` | In a component: the current value of a `Value<T>` member, `undefined` while nobody provides it. Re-renders when it changes. |
+
+Each call on the reference goes to whoever provides `C` at the moment of the call, so keep the reference as long as you like. A sync call or a call with no answer throws `ContractError` when nobody provides the contract; a Promise call rejects with it instead.
+
+A `Value<T>` member of the reference has `get()`, which throws `ContractError` (`no-provider`) while nobody provides it, and `addListener(listener)`, which returns an object with `remove()` and follows the provider when it changes.
+
+**`useValue` and covered screens.** While the screen that renders the component is covered by another one, `useValue` does not re-render. When the screen is shown again, it renders once with the latest value. [Who answers a call](/communication/resolution/#active-covered-and-closed) says what counts as covered.
+
+## Provide
+
+| Function | What it does |
+| --- | --- |
+| `useProvide(C, implementation, { enabled })` | Provides `C` while the component is mounted, in the component's own surface. `enabled: false` stops answering without unmounting; the default is `true`. |
+| `provide(C, implementation)` | Provides `C` outside components, until `withdraw()`. Returns a handle with `withdraw()` and `setEnabled(enabled)`. A later `provide` of the same contract replaces it, which also covers a hot update that evaluates the module again. |
+| `providedValue(initial)` | A value a provider owns, with `get()` and `set(value)`. `set` reaches the native side at once. |
+
+An implementation has the contract's calls and, for each `Value<T>` member, either a plain value or a `providedValue`. In a component, a plain value is read after each commit and sent to native when it changed. In `provide`, a plain value is a constant.
+
+**The latest implementation answers.** `useProvide` registers once per mount, and native always calls the implementation of the latest render. There is no dependency list to keep.
+
+**One surface, one provider.** A provider made with `useProvide` belongs to the surface that renders it, and the library prefers it while that surface is the one the person sees. A provider made with `provide` belongs to no surface and answers when no visible surface provides the contract. See [who answers a call](/communication/resolution/).
+
+## When native calls a React provider
+
+**A sync call** runs the provider on the main thread before the native call returns. State changes that a component provider makes inside it are on screen when the call returns; app code never flushes.
+
+**A call with no answer** from the main thread runs the same way: the provider runs before the call returns, in order with the app's other calls, and a failure inside it throws `ContractError` (`provider-failed`) at the native call. From another thread, the native call returns at once and the provider runs on a later main-thread turn, in the order the calls were made; a failure there is dropped, because nobody waits for it.
+
+**A Promise call** resolves with whatever the provider's Promise resolves with, whenever that is. A rejection reaches the native caller as `provider-failed` with its message.
+
+<Aside type="note" title="Only component providers are flushed">
+A module-level `provide` belongs to no screen, so its functions run as they are: state it changes through a store is on screen in a later frame, not when the native call returns. A React state change that native must see in the same call belongs in a component provider.
+</Aside>
+
+## Errors
+
+Every failure is a `ContractError`, a subclass of `Error`:
+
+| Field | What it holds |
+| --- | --- |
+| `reason` | `'no-provider'`, `'not-provided-here'`, `'contract-mismatch'`, `'runtime-gone'`, `'wrong-thread'`, `'provider-failed'` or `'unknown-contract'`. |
+| `contract` | The contract's name. |
+| `member` | The member, when the failure belongs to one. |
+| `bundleHash`, `binaryHash` | For `contract-mismatch`: the hash the React bundle and the native app were each built with. |
+| `raw` | The message as it crossed from native, when the failure came from there. |
+
+```ts
+import { ContractError, consume } from 'nitro-ui-brownfield-contract'
+import { Shop } from './contracts/shop.contract.generated'
+
+try {
+  const token = await consume(Shop).getAccessToken()
+} catch (error) {
+  if (error instanceof ContractError && error.reason === 'no-provider') signInAgain()
+  else throw error
+}
+```
+
+What each reason means is in the table on [the native side](/communication/native/#errors). `unknown-contract` is React only: the native app was built without this contract, so generate and rebuild the native side.
+
+## Next
+
+- [Who answers a call](/communication/resolution/)
+- [The native side: Swift and Kotlin](/communication/native/)

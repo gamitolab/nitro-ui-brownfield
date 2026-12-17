@@ -1,0 +1,80 @@
+---
+title: Generate the code
+description: "The nitro-ui-contract generate command: its options, where each output goes, the manifest, --check, and what happens to a generated file edited by hand."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`nitro-ui-contract generate` reads the contract files, checks them, and writes the code for both sides. It is the command of the `nitro-ui-brownfield-contract` package and runs on Node 24 or later.
+
+```sh
+nitro-ui-contract generate 'src/**/*.contract.ts' --js src/contracts/generated \
+  --specs node_modules/nitro-ui-brownfield-contract/generated/specs \
+  --swift node_modules/nitro-ui-brownfield-contract/generated/swift \
+  --kotlin node_modules/nitro-ui-brownfield-contract/generated/kotlin
+```
+
+An input is a contract file or a pattern. The command expands patterns itself, so quote them; input order does not matter, and a directory is refused with a message that names it.
+
+## Options
+
+| Option | What goes there |
+| --- | --- |
+| `--js <dir>` | The TypeScript half: one `<file>.generated.ts` per contract file, with one token per contract and the contract's types re-exported. React code imports the tokens from here. |
+| `--specs <dir>` | The Nitro specs: `<Contract>.nitro.ts` per contract and `Contracts.nitro.ts`. This is the `src` folder of the Nitro module the native half lives in. |
+| `--swift <dir>` | `facade/<Contract>.swift`, what the app imports: the contract token, the value types, `<Contract>Provider` and `<Contract>Consumer`. `core/`: the adapters to nitrogen's code. |
+| `--kotlin <dir>` | `facade/nitroui/brownfield/contract/<Contract>.kt`, what the app imports. `core/`: the adapters. |
+| `--manifest <file>` | Every written file with its SHA-256, and every contract with its hash. Default `<specs>/nitro-ui-contract.manifest.json`. |
+| `--check` | Write nothing. Exit 1 and name each file that is missing, stale or left over. Use it in CI. |
+| `--help`, `-h` | Print the usage. |
+
+Exit codes: `0` when the output was written or was already up to date, `1` for diagnostics, stale output or a file that would be lost, `2` for a usage error.
+
+A second run with the same inputs writes nothing and says so. When a contract is removed, the files the previous manifest lists for it are removed. Files the manifest does not list are never removed.
+
+## Where the native half lives
+
+The specs, the Swift and the Kotlin must sit inside the contract package's own folder, `generated/specs`, `generated/swift` and `generated/kotlin`, as in the command above:
+
+- `nitro-ui prepare` runs nitrogen in the module's folder and writes its output there, and the Android build reads that folder from the module's path.
+- The generated adapters use the library runtime's internal Swift and Kotlin symbols, so they compile in the library's own Swift package and Gradle module.
+
+So the app cannot choose that folder. An app has its own copy of the package in `node_modules`, and the command writes into it before `nitro-ui prepare` and before every native build. A reinstall of the package puts back the empty folders, so run the command again after every install: a `postinstall` script is a good place. Where the package is a workspace package shared by several apps, each app stages its own copy and links `node_modules/nitro-ui-brownfield-contract` to it.
+
+Until the command has run into the package, the native side does not build, and each tool says what to run:
+
+- `nitro-ui prepare` stops on the placeholder spec the package ships, with the line `not generated: run nitro-ui-contract generate before building the app`.
+- Xcode or SwiftPM, without `prepare`: the build fails with an `#error` that names the command.
+- Gradle: the build throws an error that names the command.
+
+## Diagnostics
+
+When any contract has a diagnostic, the command prints every diagnostic, one per line, exits 1 and writes nothing. A diagnostic of a [numbered contract rule](/communication/writing/#the-contract-rules) reads `file:line:column: CODE (rule N): <rule text>. contract "C", member "m": message`; any other reads `file:line:column: CODE contract "C", member "m": message`.
+
+```txt
+contracts/bad.contract.ts:2:46: NULL_TYPE (rule 3): `null` is not a type of the contract language, alone or in a union. contract "Bad", member "a": null is not allowed in a contract; write `T | undefined` or `name?: T`
+```
+
+## Generated files are not edited by hand
+
+The first line of every generated source file says `Do not edit.` The manifest protects a file that was edited anyway. Before the command overwrites or removes a file the previous manifest lists, it compares the file with the SHA-256 recorded there. When they differ, the file changed since it was generated: the command names each such file, writes nothing, removes nothing and exits 1.
+
+```txt
+nitro-ui-contract: ios/Contracts/facade/Shop.swift was changed since it was generated, and this run would overwrite it; delete it or move it away, then run again
+nitro-ui-contract: 1 file would be lost; nothing written, nothing removed
+```
+
+Delete the file or move it away, then run the command again.
+
+<Aside type="note" title="Without a manifest entry, a file is written over">
+A file at an output path that the previous manifest does not list is not compared, and the command writes over it. That is how the first run replaces the placeholder spec the package ships, and what happens to every output file when the manifest was deleted. `--check` never writes or removes anything; it reports an edited file as stale or left over.
+</Aside>
+
+## Check in CI
+
+`--check` with the same options tells whether the files on disk are what the contracts generate now. It exits 1 and names every file that is missing, stale or left over, so a contract change that was not generated, or a generated file that was edited, fails the build.
+
+## Next
+
+- [The native side: Swift and Kotlin](/communication/native/)
+- [The React side](/communication/react/)

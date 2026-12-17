@@ -1,0 +1,28 @@
+---
+// The numbered contract rules, read at build time from the table the generator's diagnostics print
+// (packages/nitro-ui-brownfield-contract/src/generator/rules.ts). The page never restates them by hand, so the
+// list on the site is always the generator's own.
+import { CONTRACT_RULES } from '../../../packages/nitro-ui-brownfield-contract/src/generator/rules.ts';
+
+// A rule's text marks code with backticks; every odd piece of the split is code.
+const pieces = (text: string) => text.split('`').map((part, index) => ({ part, code: index % 2 === 1 }));
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Rule</th>
+      <th>What the generator refuses</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      CONTRACT_RULES.map((rule) => (
+        <tr>
+          <td>{rule.number}</td>
+          <td>{pieces(rule.text).map(({ part, code }) => (code ? <code>{part}</code> : part))}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

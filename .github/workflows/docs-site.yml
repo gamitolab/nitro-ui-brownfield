@@ -7,11 +7,15 @@ on:
   pull_request:
     paths:
       - 'website/**'
+      # The contract rules page reads its list from the generator's table at build time.
+      - 'packages/nitro-ui-brownfield-contract/src/generator/rules.ts'
       - '.github/workflows/docs-site.yml'
   push:
     branches: [main]
     paths:
       - 'website/**'
+      # The contract rules page reads its list from the generator's table at build time.
+      - 'packages/nitro-ui-brownfield-contract/src/generator/rules.ts'
       - '.github/workflows/docs-site.yml'
   workflow_dispatch:
 
@@ -27,7 +31,7 @@ env:
   BUN_VERSION: '1.4.4'
   # Exact page count of the build (every HTML file in dist/, 404 included). A change here means a page
   # was added, removed or turned into a draft: update the number in the same pull request.
-  EXPECTED_PAGES: '28'
+  EXPECTED_PAGES: '33'
 
 jobs:
   build:

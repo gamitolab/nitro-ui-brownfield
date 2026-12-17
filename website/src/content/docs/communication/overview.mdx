@@ -1,137 +1,106 @@
 ---
-title: Contracts, provide and consume
-description: "Coming soon: typed calls and values in both directions between the native app and React, in the package nitro-ui-brownfield-contract."
+title: "Contracts: overview"
+description: "Typed calls and values in both directions between the native app and React: what a contract is, who provides and who consumes it, and where it runs today."
 ---
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-## Coming soon
+A contract is a typed channel between the native app and React. It is a TypeScript interface that both sides share. One side provides it, the other consumes it, and either side can be either. There are no events and no subscriptions to manage: a call goes to one provider and comes back with its result.
 
-Typed communication between the native app and React ships in its own package, `nitro-ui-brownfield-contract`, after the base library. It is not released, and nothing on this page is part of Nitro UI Brownfield today. This page describes what its code already does:
+The contract library is its own package, `nitro-ui-brownfield-contract`, next to the base library `nitro-ui-brownfield`.
 
-- A contract is a TypeScript interface. A generator, the `nitro-ui-contract` command of the package, checks it and writes the TypeScript, Swift and Kotlin code for both sides.
-- The React side is written: `useContract`, `consume`, `useValue`, `useProvide` and `provide`.
-- The Swift and Kotlin sides are written, with the entry point `Contracts` (`Contracts.provide`, `Contracts.consume`).
-- The package is not yet connected to the base library, and it has not run on a device. Until it is connected, every call fails with a `ContractError` whose reason is `runtime-gone`.
-
-The rest of this page shows how the API is shaped.
-
-A contract is a typed channel in both directions. Either side can offer something and either side can call it. There are no events and no subscriptions to manage.
-
-To see it move, [follow one call step by step](/learn/calls/).
-
-## A contract is a TypeScript interface
-
-It carries no scope, no side and no props. The return type decides what each member is.
+## A contract
 
 ```ts title="shop.contract.ts"
 import type { Contract, Value } from 'nitro-ui-brownfield-contract'
 
+export type Session = { userId: string; signedIn: boolean }
+
 export interface Shop extends Contract {
-  translate(key: string): string
-  getAccessToken(): Promise<string>
-  openCheckout(order: Order): Promise<Outcome>
-  trackEvent(event: AnalyticsEvent): void
-  session: Value<Session>
+  translate(key: string): string        // a sync call
+  getAccessToken(): Promise<string>     // a Promise call
+  trackEvent(name: string): void        // a call with no answer
+  session: Value<Session>               // a value that can change
 }
 ```
 
-The file is shared by both sides. `Order`, `Outcome`, `AnalyticsEvent` and `Session` are types defined in the same file.
+The return type decides what each member is. [Write a contract](/communication/writing/) lists the types you can use and the rules the generator applies.
 
-- **A call** returns a value, a Promise or nothing. A late result is the call's own result.
-- **A value** is a current value that can change, such as the session.
+## Two directions
 
-## Provide and consume
+**The native app provides, React consumes.** The app implements the generated `ShopProvider` and registers it once. A component calls `shop.getAccessToken()` and reads `shop.session`.
 
-Either side may provide any contract. A provider lives as long as whoever provided it.
+**React provides, native consumes.** A component provides `Orders` while it is mounted. The app calls `Contracts.consume(Orders.self).showOrder(id: "A-42")` and gets the component's answer.
 
-<Tabs>
+<Tabs syncKey="lang">
 <TabItem label="React">
 
 ```tsx
-import { useContract, useValue, useProvide } from 'nitro-ui-brownfield-contract'
-import { Shop } from './shop.contract.generated'
-import { Orders } from './orders.contract.generated'
+import { useContract, useProvide, useValue } from 'nitro-ui-brownfield-contract'
+import { Shop } from './contracts/shop.contract.generated'
+import { Orders } from './contracts/orders.contract.generated'
 
-const shop = useContract(Shop)
-const session = useValue(shop.session)   // undefined until someone provides it
-const outcome = await shop.openCheckout(order)
-
-useProvide(Orders, {
-  showOrder(id) {
-    nav.push('Order', { id })
-    return true
-  },
-})
+function Cart() {
+  const shop = useContract(Shop)
+  const session = useValue(shop.session) // undefined until someone provides Shop
+  useProvide(Orders, { showOrder(id) { openOrder(id); return true } })
+  return <Text>{shop.translate('cart.title')} {session?.userId}</Text>
+}
 ```
-
-`Shop` and `Orders` here are not the interfaces: they are tokens from the TypeScript half that `nitro-ui-contract generate` writes, one `<file>.generated.ts` per contract file in the directory given to `--js`. The interface is only a type, so import the generated token, from wherever your `--js` directory is.
-
-- `useContract(C)`, and `consume(C)` outside components, return a reference. Each call goes to whoever provides `C` at that moment.
-- `useValue(ref)` re-renders when the value changes.
-- `useProvide(C, implementation, { enabled })` provides `C` while the component is mounted.
-- `provide(C, implementation)` provides `C` outside components and returns a handle with `withdraw()` and `setEnabled(enabled)`.
 
 </TabItem>
 <TabItem label="Swift">
 
 ```swift
-final class ShopHost: ShopProvider {
-  let session = ProvidedValue(Session(userId: "", signedIn: false))
-  func translate(key: String) -> String { … }
-  func getAccessToken() async throws -> String { … }
-  func openCheckout(order: Order) async throws -> Outcome { … }
-  func trackEvent(event: AnalyticsEvent) { … }
-}
+import NitroBrownfieldContract
+
 let provision = try Contracts.provide(Shop.self, ShopHost())
 
-let shown = try Contracts
-  .consume(Orders.self)
-  .showOrder(id: "A-42")
+let shown = try Contracts.consume(Orders.self).showOrder(id: "A-42")
 ```
 
-`ShopProvider`, `Order`, `Outcome` and the other types are generated from the contract. Kotlin has the same shape.
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+import nitroui.brownfield.contract.Contracts
+import nitroui.brownfield.contract.Orders
+import nitroui.brownfield.contract.Shop
+
+val provision = Contracts.provide(Shop, ShopHost())
+
+val shown = Contracts.consume(Orders).showOrder("A-42")
+```
 
 </TabItem>
 </Tabs>
 
-<Aside type="tip" title='Where does "surface" appear?'>
-Nowhere in your code, in the usual case. `useProvide` learns its surface from React context. The native side can also address one surface's provider explicitly; the name of that form is not final.
+`Shop` and `Orders` in React are the tokens the generator writes, not the interfaces; `ShopHost` is the app's class that implements `ShopProvider`. The full code of each side is on [the native side](/communication/native/) and [the React side](/communication/react/).
+
+## How the pieces fit
+
+1. You write contract files, `*.contract.ts`, in the React project.
+2. [`nitro-ui-contract generate`](/communication/generate/) checks them and writes the code for both sides: a TypeScript token per contract for React; for the app, Swift and Kotlin types that the app imports (`NitroBrownfieldContract` on iOS, the package `nitroui.brownfield.contract` on Android); and the Nitro specs and adapters that join the two.
+3. Each side provides or consumes. The library keeps one list of providers on the native side and, for each call, [picks the one that answers](/communication/resolution/): the provider in the screen the person sees, before a provider that belongs to no screen.
+4. A call that cannot be answered fails at once with a typed error that says why. Nothing waits for a provider to appear.
+
+## Where it runs today
+
+<Aside type="caution" title="Source builds only">
+Today the contract library reaches only a native app that builds Nitro UI and this library from source: `nitro-ui prepare` runs nitrogen on the package, and the app's own Xcode and Gradle builds compile the library's Swift, Kotlin and C++ next to Nitro UI. An app that takes the React project as the binary dependency `nuib package` produces cannot use contracts yet; compiling contracts into that binary is coming. The package is not on the npm registry yet: it is published with the next release.
 </Aside>
 
-## Who receives a call
+## The package
 
-Covered surfaces stay mounted, so "the last one registered" could answer for something the person cannot see. The library keeps one list on the native side and picks exactly one line. No React code runs until that single call.
+The app lists both `nitro-ui-brownfield` and `nitro-ui-brownfield-contract` as direct dependencies: `nitro-ui prepare` finds native modules among the app's own dependencies only, and the contract library's native code depends on the base's. Neither side calls a setup function. React code imports `nitro-ui-brownfield-contract`; contract files import only its types.
 
-| Contract | Provided by | Surface | Surface is | Enabled |
-| --- | --- | --- | --- | --- |
-| `Orders` | OrdersScreen | orders-1 | covered | yes |
-| `Orders` | OrdersSheet | orders-2 | **active, last** | yes |
-| `BackHandler` | EditProfile | profile-1 | active | no |
-| `Loyalty` | module level | none | | yes |
-
-In this list, a call to `Orders` that names no surface goes to the second line.
-
-The library applies four rules in order:
-
-1. **The app named the surface.** Use that surface's enabled line. None: fail at once, nobody is called.
-2. **The app named nobody.** Of the enabled lines whose surface is active, call the one that became active last.
-3. **No active surface provides it.** Call the line that has no surface, the module-level provider.
-4. **No line at all.** Fail at once with a cause. The app decides what to do.
-
-One call goes to one provider. It is never a broadcast.
-
-## Threads
-
-<Aside type="caution" title="Host to React, synchronous">
-Must be made on the main thread. From any other thread only the Promise form is possible.
-</Aside>
-
-<Aside type="caution" title="React to host, synchronous">
-Runs on the main thread, so the host's implementation must be fast.
-</Aside>
+The generated native code lives inside the package's own folder, so the generator runs again after every install. [Generate the code](/communication/generate/#where-the-native-half-lives) says why and how.
 
 ## Next
 
+- [Write a contract](/communication/writing/)
+- [Generate the code](/communication/generate/)
+- [The native side: Swift and Kotlin](/communication/native/)
+- [The React side](/communication/react/)
+- [Who answers a call](/communication/resolution/)
 - Board: [a call in each direction](/learn/calls/)
-- Board: [the life of a surface](/learn/surface-lifecycle/)
