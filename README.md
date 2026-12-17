@@ -215,8 +215,8 @@ All of these are known and left as they are in this preview. The full entries (w
 ## Not in this preview
 
 - SwiftUI and Compose wrappers are not part of it.
-- A typed contract library (`nitro-ui-brownfield-contract`) is built separately and is not delivered yet.
-- A typed two-way channel between React and the native app, and navigation between React and native screens.
+- Contracts in the packaged artifact. The contract library, `nitro-ui-brownfield-contract`, gives typed calls and values in both directions between React and the native app, but today it runs only in a native app that builds Nitro UI and this library from source; compiling contracts into the binary `nuib package` builds is coming. See [Contracts: overview](https://nuib.gamitolab.com/communication/overview/).
+- Navigation between React and native screens.
 
 ## Repository layout
 
@@ -224,6 +224,7 @@ All of these are known and left as they are in this preview. The full entries (w
 | --- | --- |
 | `packages/nitro-ui-brownfield` | The library: Swift facade, Kotlin, Nitro bindings, the JavaScript surface registry |
 | `packages/nitro-ui-brownfield-cli` | The `nuib` command, the Nitro UI patch set and the viewer apps |
+| `packages/nitro-ui-brownfield-contract` | The contract library: the `nitro-ui-contract` generator, the React side and the Swift and Kotlin runtimes |
 | `examples/surfaces` | The React project both example apps consume |
 | `examples/ios`, `examples/android` | An existing UIKit app and an existing Views app that consume it |
 | `examples/showcase` | A larger app on the published packages: native and Nitro UI lists side by side, measured |

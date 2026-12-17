@@ -41,7 +41,7 @@ import Plate from '../../components/home/Plate.astro';
     check, package, publish.
   </Sheet>
   <Sheet tab="board 4" loop="call" title="A call in each direction" href="/learn/calls/">
-    React calls native, native calls React. A preview of an API that is not released yet.
+    React calls native, native calls React, through a typed contract.
   </Sheet>
 </Grid>
 
@@ -72,9 +72,11 @@ import Plate from '../../components/home/Plate.astro';
   <Plate
     title="Talking to each other"
     links={[
-      { label: 'Contracts, provide and consume', href: '/communication/overview/' },
+      { label: 'Contracts: overview', href: '/communication/overview/' },
+      { label: 'Write a contract', href: '/communication/writing/' },
+      { label: 'Who answers a call', href: '/communication/resolution/' },
       { label: 'A call in each direction, step by step', href: '/learn/calls/' },
     ]}
-    note="Preview: this API is not released yet."
+    note="Contracts are not in the packaged artifact yet."
   />
 </Grid>
