@@ -6,10 +6,9 @@ This package holds the contract vocabulary, the generator (the reader, the valid
 
 > **State of this version.** The package holds both halves: the generator and the React runtime, and the native
 > runtimes in Swift and Kotlin with the Nitro module that joins them to an app ([The native half](#the-native-half)).
-> How it reaches a host is stated once, in that section. The Android library (`android/library`) binds to the base's
-> surface activity and runtime lifecycle API (`BrownfieldRuntime.activity`, `generation` and the
-> `BrownfieldRuntimeListener` callbacks for them), which the base has on iOS and gets on Android in a later change;
-> until then only the iOS half compiles in an app. Example apps and the website documentation are still to come.
+> How it reaches a host is stated once, in that section. Both native halves bind to the base's surface activity and
+> runtime lifecycle API (`BrownfieldRuntime.activity`, `generation` and the `BrownfieldRuntimeListener` callbacks for
+> them). Example apps and the website documentation are still to come.
 
 It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
 
