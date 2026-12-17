@@ -12,6 +12,7 @@ import { type Context, prepare, projectModule, requirePreparedPlatform } from '.
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
+import { leaveOutAndroidModules } from './platform/left-out-modules'
 import { moduleSetupOf } from './platform/module-setup'
 import { patchFiles } from './platform/patch-files'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
@@ -268,6 +269,8 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const pathsFile = await requirePreparedPlatform(project, 'android')
   const paths = (await readProperties(pathsFile)) as unknown as PathsProperties
   const configDirectory = paths.configDirectory
+  // Before anything reads the prepared configuration: the modules left out of the binary leave the build entirely.
+  await leaveOutAndroidModules(configDirectory)
   const packages = JSON.parse(await readFile(join(configDirectory, 'packages.json'), 'utf8')) as {
     packages: Record<string, string>
     modules: { directory: string; name: string }[]

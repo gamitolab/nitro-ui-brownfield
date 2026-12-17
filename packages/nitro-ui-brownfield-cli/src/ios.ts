@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readdir, readFile, realpath, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { formatReport, type LayerReport, readJson, writeJson } from './cache'
@@ -15,6 +15,7 @@ import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symb
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
 import { patchFiles } from './platform/patch-files'
+import { leftOutIOSModules, wrapperModuleDirectory } from './platform/left-out-modules'
 import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
@@ -269,7 +270,7 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
       nitrogen: join(library, 'nitrogen'),
       facade: join(library, 'facade'),
     },
-    stagedFromProject: engine.entries.filter((name) => name !== OWN_MODULE_PACKAGE).map((name) => join(engine.native, name)),
+    stagedFromProject: await stagedNativePackages(engine.native, engine.entries),
     bundle: iosBundleInvocation(context, content),
     xcodebuild: slices.map((slice) => ({ slice, ...xcodebuildInvocation({ module, slice, derivedData: engine.derivedData, pkg: engine.pkg, variant, prefixMaps }) })),
     createXcframework: {
@@ -278,6 +279,15 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
     barrier: { command: [join(library, 'scripts/check-facade-interface.sh'), xcframework] },
     outputs: { package: wrapper, xcframework, symbols: join(context.out, SYMBOLS_DIRECTORY, 'ios'), content, logs: join(cache, 'logs/ios') },
   }
+}
+
+/**
+ * The packages of `.nitro/native` copied into the staging package: all but this library's own module, which the
+ * staging package builds from its own targets, and the modules left out of the binary (platform/left-out-modules.ts).
+ */
+async function stagedNativePackages(native: string, entries: string[]): Promise<string[]> {
+  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
+  return entries.filter((name) => name !== OWN_MODULE_PACKAGE && !leftOut.has(name)).map((name) => join(native, name))
 }
 
 export async function packageIOS(context: Context, contract: Contract, slices: Slice[], exportList: boolean, variant: Variant = 'release') {
@@ -300,14 +310,12 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     context.log(`ios: new engine entry ${entry}`)
     await rm(entry, { recursive: true, force: true })
     await mkdir(staging, { recursive: true })
-    for (const name of entries) {
-      if (name === OWN_MODULE_PACKAGE) continue // the library's own wrapper: the staging package builds it instead
-      await run(['cp', '-RP', join(native, name), staging])
-    }
+    for (const path of await stagedNativePackages(native, entries)) await run(['cp', '-RP', path, staging])
     // The project's other Nitro modules: linked by the binary manifest and registered when the binary loads.
     const modules = projectModules(
       await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
       await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
+      await leftOutIOSModules(native, entries),
     )
     for (const file of stagedModuleFiles(modules)) {
       await mkdir(dirname(join(pkg, file.path)), { recursive: true })
@@ -508,11 +516,10 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   }
 
   const modules = []
-  for (const name of entries.filter((entry) => entry.startsWith('app-'))) {
-    const links = await readdir(join(native, name))
-    const target = links.find((link) => link !== 'Package.swift')
-    if (target === undefined) continue
-    const directory = dirname(await realpath(join(native, name, target)))
+  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
+  for (const name of entries.filter((entry) => entry.startsWith('app-') && !leftOut.has(entry))) {
+    const directory = await wrapperModuleDirectory(native, name)
+    if (directory === undefined) continue
     modules.push(await projectModule(directory, 'ios'))
   }
   context.log('ios: source map of main.hbc')

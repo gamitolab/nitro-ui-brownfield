@@ -1,4 +1,5 @@
-import { cp, mkdir, mkdtemp, readdir, realpath, symlink, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -27,16 +28,18 @@ export interface Orders extends Contract {
 `
 
 /**
- * A copy of the contract library as a registry install has it (its package.json, the built `dist`, `nitro.json` and
- * the `generated` placeholder it ships), in a temporary directory: the generator writes into the installed library,
- * and a test must never write into the repository's package. Its own dependencies resolve through a link to the
- * package's `node_modules`.
+ * A copy of the contract library as a registry install has it (package.json and every path its `files` lists that
+ * exists in the repository: the built `dist`, `nitro.json`, `Package.swift`, the native sources and the `generated`
+ * placeholder it ships), in a temporary directory: the generator and nitro-ui prepare write into the installed
+ * library, and a test must never write into the repository's package. Its own dependencies resolve through a link to
+ * the package's `node_modules`.
  */
 export async function installedLibraryCopy(directory: string): Promise<string> {
   await mkdir(directory, { recursive: true })
-  for (const path of ['package.json', 'nitro.json', 'dist', 'generated/README.md', 'generated/specs/Contracts.nitro.ts']) {
+  const files = (JSON.parse(await readFile(join(library, 'package.json'), 'utf8')) as { files: string[] }).files
+  for (const path of ['package.json', ...files.filter((entry) => !entry.startsWith('!') && existsSync(join(library, entry)))]) {
     await mkdir(dirname(join(directory, path)), { recursive: true })
-    await cp(join(library, path), join(directory, path), { recursive: true })
+    await cp(join(library, path), join(directory, path), { recursive: true, filter: (source) => !source.includes('/android/library/build') })
   }
   await symlink(join(library, 'node_modules'), join(directory, 'node_modules'))
   return directory
