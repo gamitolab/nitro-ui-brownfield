@@ -12,7 +12,7 @@ import { type Context, prepare, projectModule, requirePreparedPlatform } from '.
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
-import { leaveOutAndroidModules } from './platform/left-out-modules'
+import { androidModules, leaveOutAndroidModules } from './platform/left-out-modules'
 import { moduleSetupOf } from './platform/module-setup'
 import { patchFiles } from './platform/patch-files'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
@@ -205,8 +205,10 @@ export function androidPackagingInvocation(input: {
   sources: string
   kotlinPackageName: string
   prefixMaps: PrefixMap[]
+  /** The contract library's directory when its module is linked (platform/left-out-modules.ts, androidModules). */
+  contractLibrary?: string
 }): Invocation {
-  const { context, variant, abis, repository, sources, kotlinPackageName, prefixMaps } = input
+  const { context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary } = input
   const { group, artifact } = context.config.android!
   return {
     command: [join(context.library, 'scripts/package-android.sh'), context.project],
@@ -222,6 +224,9 @@ export function androidPackagingInvocation(input: {
       ...(variant === 'dev' ? { DEV_SERVER: context.devServer ?? 'http://localhost:8081' } : {}),
       GENERATED_SOURCES: sources,
       GENERATED_PACKAGE: kotlinPackageName,
+      // A project with contracts: the packaging build compiles the contract library as its fourth project and
+      // package-android.sh checks its API.
+      ...(contractLibrary === undefined ? {} : { CONTRACT_LIBRARY: contractLibrary }),
       // The Gradle wrapper, and Gradle's build directories and project cache under the cache, not in the
       // installed library (node_modules).
       GRADLEW: gradleWrapper(cliDirectoryOf(context)).gradlew,
@@ -269,8 +274,9 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const pathsFile = await requirePreparedPlatform(project, 'android')
   const paths = (await readProperties(pathsFile)) as unknown as PathsProperties
   const configDirectory = paths.configDirectory
-  // Before anything reads the prepared configuration: the modules left out of the binary leave the build entirely.
-  await leaveOutAndroidModules(configDirectory)
+  // Before anything reads the prepared configuration: the modules left out of the binary leave the build entirely;
+  // the contract library's module stays when the project has contracts.
+  const { contractLibrary } = await leaveOutAndroidModules(configDirectory, context.contracts !== undefined)
   const packages = JSON.parse(await readFile(join(configDirectory, 'packages.json'), 'utf8')) as {
     packages: Record<string, string>
     modules: { directory: string; name: string }[]
@@ -341,7 +347,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   // Every native compile maps the home directory to ~ and the workspace to ., so the shipped libraries and the
   // unstripped ones under symbols/ name no path of this machine (packaging/build.gradle.kts reads the property).
   const prefixMaps = await pathPrefixMaps({ workspace: context.normalize[0]!, home: homedir() }) // normalize[0]: the workspace root
-  const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps })
+  const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary })
   await run(invocation.command, { log, env: invocation.env })
   const seconds = (Date.now() - start) / 1000
 
@@ -493,7 +499,10 @@ export async function planAndroid(context: Context, abis: string[], variant: Var
   const repository = join(context.out, 'android/maven')
   const sources = join(cache, 'facade/android/src')
   const prefixMaps = await pathPrefixMaps({ workspace: context.normalize[0]!, home: homedir() })
-  const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps })
+  // The decision the run makes, read without changing the prepared files.
+  const prepared = JSON.parse(await readFile(join(paths.configDirectory!, 'packages.json'), 'utf8')) as { modules: { directory: string }[] }
+  const { contractLibrary } = androidModules(prepared.modules, context.contracts !== undefined)
+  const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary })
   const script = JSON.parse(await run(invocation.command, { env: { ...invocation.env, PLAN: '1' } })) as Record<string, unknown>
   const wrapper = gradleWrapper(cliDirectoryOf(context))
   return {

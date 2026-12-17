@@ -7,8 +7,9 @@ import { CONTRACT_PACKAGE } from '../contracts/generator'
  * The Nitro modules of the project that `nuib package` leaves out of the binary, decided here and nowhere else.
  *
  * Today that is the module of nitro-ui-brownfield-contract (decided by its package name): `nitro-ui prepare` lists it
- * like any other module of the project, but the binary does not compile the contracts' native code yet, so neither
- * platform step stages, links or registers it. A later change compiles it into the binary and removes it from here.
+ * like any other module of the project. The iOS binary does not compile the contracts' native code yet, so the iOS step
+ * neither stages, links nor registers it. The Android binary compiles it when the project has contracts
+ * (androidModules, below) and leaves it out otherwise.
  */
 export interface LeftOutModule {
   /** The module's package directory, as nitro-ui prepare resolved it (a real path). */
@@ -98,17 +99,42 @@ export function withoutAndroidModules(files: AndroidModuleFiles, leftOut: LeftOu
 }
 
 /**
- * Leaves the left-out modules out of the Android build: rewrites the three files of the prepared configuration
- * directory without them, before the packaging build reads it. nitro-ui prepare writes them again on its next run.
- * Returns the modules it left out.
+ * What the Android build does with the contract library's module, decided here and nowhere else: a project with
+ * contracts links it (the packaging build compiles the library as its fourth Gradle project, `contractLibrary`, and the
+ * module's C++ joins `libNitroUIRuntime.so` as `nitro-ui prepare` wires it); a project without contracts has no
+ * generated code to compile, so the module is left out. A module is in exactly one of the two.
  */
-export async function leaveOutAndroidModules(configDirectory: string): Promise<LeftOutModule[]> {
+export interface AndroidModules {
+  /** The modules the prepared files no longer list. */
+  leftOut: LeftOutModule[]
+  /** The contract library's directory when its module is linked, else undefined. */
+  contractLibrary?: string
+}
+
+/**
+ * The decision for the modules of the prepared `packages.json`; `contracts`: the project has contracts. Throws when
+ * the project has contracts and nitro-ui prepare listed no contract module: the binary would carry none of their code.
+ */
+export function androidModules(modules: { directory: string }[], contracts: boolean): AndroidModules {
+  const found = modules.map((module) => leftOutModule(module.directory)).filter((module): module is LeftOutModule => module !== undefined)
+  if (!contracts) return { leftOut: found }
+  if (found.length === 0) {
+    throw new Error(`The project has contracts, but nitro-ui prepare listed no Nitro module of ${CONTRACT_PACKAGE}: list it in the project's own dependencies and install`)
+  }
+  return { leftOut: [], contractLibrary: found[0]!.directory }
+}
+
+/**
+ * Applies the Android decision (androidModules) to the prepared configuration directory, before the packaging build
+ * reads it: the left-out modules leave its three files, which nitro-ui prepare writes again on its next run; a linked
+ * module stays as prepare wrote it. Returns the decision.
+ */
+export async function leaveOutAndroidModules(configDirectory: string, contracts: boolean): Promise<AndroidModules> {
   const paths = { packages: join(configDirectory, 'packages.json'), modulesCmake: join(configDirectory, 'modules.cmake'), onLoad: join(configDirectory, 'NitroUIAppOnLoad.cpp') }
   const packages = await readFile(paths.packages, 'utf8')
-  const modules = (JSON.parse(packages) as { modules: { directory: string }[] }).modules
-  const leftOut = modules.map((module) => leftOutModule(module.directory)).filter((module): module is LeftOutModule => module !== undefined)
-  if (leftOut.length === 0) return []
-  const files = withoutAndroidModules({ packages, modulesCmake: await readFile(paths.modulesCmake, 'utf8'), onLoad: await readFile(paths.onLoad, 'utf8') }, leftOut)
+  const decision = androidModules((JSON.parse(packages) as { modules: { directory: string }[] }).modules, contracts)
+  if (decision.leftOut.length === 0) return decision
+  const files = withoutAndroidModules({ packages, modulesCmake: await readFile(paths.modulesCmake, 'utf8'), onLoad: await readFile(paths.onLoad, 'utf8') }, decision.leftOut)
   for (const key of ['packages', 'modulesCmake', 'onLoad'] as const) await writeFile(paths[key], files[key])
-  return leftOut
+  return decision
 }
