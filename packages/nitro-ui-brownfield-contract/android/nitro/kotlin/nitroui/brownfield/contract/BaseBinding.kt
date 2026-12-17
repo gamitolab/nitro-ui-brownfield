@@ -1,9 +1,6 @@
 package nitroui.brownfield.contract
 
-import android.content.ContentProvider
-import android.content.ContentValues
-import android.database.Cursor
-import android.net.Uri
+import android.os.Looper
 import nitroui.brownfield.BrownfieldRuntime
 import nitroui.brownfield.BrownfieldRuntimeListener
 import nitroui.brownfield.SurfaceActivity
@@ -12,10 +9,19 @@ import nitroui.brownfield.SurfaceActivity
  * THE ANDROID BINDING: the runtime's ports bound to the base's real signals (`nitroui.brownfield`) and to
  * the platform's main thread ([AndroidMainThread]). Lives in the Android library only (`nitro/kotlin`); the JVM-tested
  * runtime (`src/main/kotlin`) never imports the base.
+ *
+ * `ContractRuntime` finds this object by name (`ContractRuntime.BINDER`) at the first entry into the library and calls
+ * its two static functions, which the library's consumer rules keep: [isMainThread], then, on the main thread only and
+ * under its lock, [bind]. The object is inert: loading it on any thread binds nothing, so a first entry off the main
+ * thread leaves it usable for the next one. Binding before `BrownfieldRuntime.configure` is safe (it only reads and adds
+ * a listener), so a host may provide in `Application.onCreate` before it configures the runtime.
  */
 internal object BaseBinding {
+  /** Whether the caller runs on the main thread: the platform's Looper only, never the base. */
+  @JvmStatic fun isMainThread(): Boolean = Looper.getMainLooper().isCurrentThread
+
   /** Binds once; later calls do nothing. Main thread (the base's `addListener` checks it). */
-  fun bind() {
+  @JvmStatic fun bind() {
     if (ContractRuntime.current() != null) return
     val signals = BaseSignals(
       readActivity = { id -> BrownfieldRuntime.activity(id)?.let { SurfaceActivityState(it.isActive, it.activatedAt) } },
@@ -32,26 +38,4 @@ internal object BaseBinding {
     )
     ContractRuntime.bind(RuntimePorts(AndroidMainThread, signals, signals))
   }
-}
-
-/**
- * Load time on Android: the library's manifest declares this provider, so the app process creates it on the main
- * thread before `Application.onCreate`, before any app code can call `Contracts`. It binds the runtime and serves no
- * data. Safe before `BrownfieldRuntime.configure`: binding only reads and adds a listener.
- */
-internal class ContractBindingProvider : ContentProvider() {
-  override fun onCreate(): Boolean {
-    BaseBinding.bind()
-    return true
-  }
-
-  override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
-
-  override fun getType(uri: Uri): String? = null
-
-  override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-
-  override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
-
-  override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 }

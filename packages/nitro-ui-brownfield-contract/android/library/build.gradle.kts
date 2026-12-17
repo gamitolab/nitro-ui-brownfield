@@ -23,7 +23,11 @@ if (file("../../generated/kotlin/facade").walkTopDown().none { it.isFile && it.e
 android {
   namespace = "nitroui.brownfield.contract"
   compileSdk = 36
-  defaultConfig { minSdk = 26 }
+  defaultConfig {
+    minSdk = 26
+    // Keeps what is found by name: the binding (ContractRuntime.BINDER) and the classes the engine calls through JNI.
+    consumerProguardFiles("consumer-rules.pro")
+  }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17

@@ -276,23 +276,73 @@ internal class ContractRuntime(ports: RuntimePorts) {
   }
 
   companion object {
+    /**
+     * The Android binding (`nitro/kotlin/.../BaseBinding.kt`), found by name at the first entry, the way the base finds
+     * the module setup its build generates: only bytecode names it, so the runtime here stays free of the base and of
+     * Android. An inert object (its class initializer binds nothing) with two static functions, `isMainThread` and
+     * `bind`, which the library's consumer rules keep (`android/library/consumer-rules.pro`).
+     */
+    const val BINDER = "nitroui.brownfield.contract.BaseBinding"
+
+    /** The class [require] looks up: [BINDER]; tests point it at a fake and [unbindForTests] restores it. */
+    @Volatile internal var binder: String = BINDER
+
+    /** Guards [bound]: binding is a check-then-act, so two binds must not interleave. */
+    private val lock = Any()
+
     @Volatile private var bound: ContractRuntime? = null
 
     /**
-     * THE BINDING POINT: the Android binding (`nitro/kotlin`) calls this once with the real ports. A later call replaces the ports in place and keeps
-     * every line. Tests call it with fakes.
+     * THE BINDING POINT: the Android binding calls this once with the real ports, from the first entry. A later call
+     * replaces the ports in place and keeps every line. Tests call it with fakes.
      */
-    fun bind(ports: RuntimePorts): ContractRuntime =
+    fun bind(ports: RuntimePorts): ContractRuntime = synchronized(lock) {
       bound?.also { it.rebind(ports) } ?: ContractRuntime(ports).also { bound = it }
+    }
 
-    /** The bound runtime, or `RuntimeGone` ("not bound") for [contract] and [member]. */
-    fun require(contract: String, member: String?): ContractRuntime =
-      bound ?: throw ContractException(
-        contract,
-        member,
-        ContractFailureReason.RuntimeGone,
-        "The contract runtime is not bound to the app yet: nothing can provide or consume $contract.",
-      )
+    /**
+     * The bound runtime. Unbound, this is the first entry into the library (a host's `Contracts.provide`, a consumer's
+     * call, a JavaScript consume or provide), which binds it: on the main thread only. Off the main thread nothing is
+     * bound and the call fails with `WrongThread`, like every other main-thread call, so the next main-thread entry
+     * binds; it never waits for the main thread. Without the binding class, `RuntimeGone` ("not bound").
+     */
+    fun require(contract: String, member: String?): ContractRuntime = bound ?: firstEntry(contract, member)
+
+    private fun firstEntry(contract: String, member: String?): ContractRuntime {
+      val name = binder
+      val binding = try {
+        Class.forName(name)
+      } catch (_: ClassNotFoundException) {
+        throw notBound(contract, member, name)
+      }
+      if (call(binding, "isMainThread", contract, member) != true) {
+        throw ContractException(contract, member, ContractFailureReason.WrongThread)
+      }
+      synchronized(lock) { if (bound == null) call(binding, "bind", contract, member) }
+      return bound ?: throw notBound(contract, member, name)
+    }
+
+    /** Calls a static function of the binding; what it throws reaches the caller as thrown. */
+    private fun call(binding: Class<*>, function: String, contract: String, member: String?): Any? {
+      val method = try {
+        binding.getMethod(function)
+      } catch (_: NoSuchMethodException) {
+        throw notBound(contract, member, "${binding.name}.$function")
+      }
+      return try {
+        method.invoke(null)
+      } catch (failure: java.lang.reflect.InvocationTargetException) {
+        throw failure.targetException
+      }
+    }
+
+    private fun notBound(contract: String, member: String?, missing: String) = ContractException(
+      contract,
+      member,
+      ContractFailureReason.RuntimeGone,
+      "The contract runtime is not bound to the app yet: nothing can provide or consume $contract " +
+        "($missing is missing; in a minified build, check that the library's keep rules are applied).",
+    )
 
     /** The bound runtime or null. */
     fun current(): ContractRuntime? = bound
@@ -300,6 +350,7 @@ internal class ContractRuntime(ports: RuntimePorts) {
     fun unbindForTests() {
       bound?.detachPorts()
       bound = null
+      binder = BINDER
     }
   }
 }
