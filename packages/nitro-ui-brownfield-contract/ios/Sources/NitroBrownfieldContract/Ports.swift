@@ -49,14 +49,17 @@ package protocol RuntimeLifecycleSource: AnyObject {
 /// No base bound: no scope is active, generation 0, no lifecycle events. Host-to-host contracts work.
 @MainActor
 package final class UnboundActivity: SurfaceActivitySource {
-  package init() {}
+  /// Nonisolated: it is a default argument of the runtime's initializer, which a Swift 5 module (the binary's facade)
+  /// evaluates outside the main actor.
+  nonisolated package init() {}
   package func activity(ofSurface id: String) -> SurfaceActivityState? { nil }
   package func observeActivityChanges(_ onChange: @escaping @MainActor (String) -> Void) -> PortCancel { {} }
 }
 
 @MainActor
 package final class UnboundLifecycle: RuntimeLifecycleSource {
-  package init() {}
+  /// Nonisolated for the same reason as `UnboundActivity.init()`.
+  nonisolated package init() {}
   package var generation: UInt64 { 0 }
   package func observeLifecycle(
     willDestroy: @escaping @MainActor (UInt64) -> Void,
