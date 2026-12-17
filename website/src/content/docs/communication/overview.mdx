@@ -52,7 +52,7 @@ function Cart() {
 <TabItem label="Swift">
 
 ```swift
-import NitroBrownfieldContract
+import NitroBrownfieldContract // with the binary nuib package builds: import its module (brownfield.name)
 
 let provision = try Contracts.provide(Shop.self, ShopHost())
 
@@ -80,7 +80,7 @@ val shown = Contracts.consume(Orders).showOrder("A-42")
 ## How the pieces fit
 
 1. You write contract files, `*.contract.ts`, in the React project.
-2. [`nitro-ui-contract generate`](/communication/generate/) checks them and writes the code for both sides: a TypeScript token per contract for React; for the app, Swift and Kotlin types that the app imports (`NitroBrownfieldContract` on iOS, the package `nitroui.brownfield.contract` on Android); and the Nitro specs and adapters that join the two.
+2. [`nitro-ui-contract generate`](/communication/generate/) checks them and writes the code for both sides: a TypeScript token per contract for React; for the app, Swift and Kotlin types that the app imports (on iOS, the binary's own module, or `NitroBrownfieldContract` in a source build; on Android, the package `nitroui.brownfield.contract`); and the Nitro specs and adapters that join the two.
 3. Each side provides or consumes. The library keeps one list of providers on the native side and, for each call, [picks the one that answers](/communication/resolution/): the provider in the screen the person sees, before a provider that belongs to no screen.
 4. A call that cannot be answered fails at once with a typed error that says why. Nothing waits for a provider to appear.
 

@@ -21,7 +21,7 @@ Implement the generated `<Contract>Provider` and pass it to `Contracts.provide`.
 <TabItem label="Swift">
 
 ```swift
-import NitroBrownfieldContract
+import NitroBrownfieldContract // with the binary nuib package builds: import its module (brownfield.name)
 
 final class ShopHost: ShopProvider {
   let session = ProvidedValue(Session(userId: "", signedIn: false))
