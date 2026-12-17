@@ -61,7 +61,7 @@ Packs each directory (or reads `--tarball`), reads the tarball itself, and print
 | --- | --- |
 | `manifest-missing` | no `package.json` in the tarball |
 | `private-package` | `private: true` |
-| `entry-missing` | an `exports`, `imports` (`./` targets), `main`, `module`, `types` or `bin` target is not in the tarball (`*` patterns supported) |
+| `entry-missing` | an `exports`, `imports` (`./` targets), `main`, `module`, `types` or `bin` target is not in the tarball (`*` patterns supported). One exception, for `imports` only: a target under `nitrogen/generated/` is accepted when the tarball has a `nitro.json` at its root and holds no file under `nitrogen/generated/`. Such a package is a Nitro module that ships no nitrogen output: `nitro-ui prepare` writes that folder in the app. A package that ships any nitrogen output, or has no `nitro.json`, gets the finding |
 | `exports-typescript-source` | with `--require-compiled`: an `exports`, `main` or `module` target is `.ts`/`.tsx` source (`.d.ts` is fine) |
 | `bin-not-node` | with `--require-node-bin`: a bin's first line is not a Node shebang |
 | `license-missing`, `repository-missing` | manifest field absent |

@@ -97,6 +97,22 @@ function targetExists(target: string, paths: Set<string>): boolean {
   return false;
 }
 
+const NITROGEN_OUTPUT = "nitrogen/generated/";
+
+/**
+ * True when `target` is nitrogen output that the app writes and the package does not ship: the target is under
+ * `nitrogen/generated/` (no `..` segment), the tarball has a `nitro.json` at its root (the package is a Nitro module,
+ * so `nitro-ui prepare` runs nitrogen on it in the app), and the tarball holds no file under `nitrogen/generated/`.
+ * A package that ships any nitrogen output is held to its targets like every other package.
+ */
+function writtenByNitrogenInTheApp(target: string, paths: Set<string>): boolean {
+  const t = normalizeTarget(target);
+  if (!t.startsWith(NITROGEN_OUTPUT) || t.split("/").includes("..")) return false;
+  if (!paths.has("nitro.json")) return false;
+  for (const p of paths) if (p.startsWith(NITROGEN_OUTPUT)) return false;
+  return true;
+}
+
 function binEntries(bin: unknown, name: string): { cmd: string; target: string }[] {
   if (typeof bin === "string") return [{ cmd: name.replace(/^@[^/]+\//, ""), target: bin }];
   if (bin && typeof bin === "object") {
@@ -178,6 +194,7 @@ export function auditTarball(tarballPath: string, options: AuditOptions): AuditR
   for (const { at, target } of [...entryTargets, ...importTargets]) {
     if (!target.startsWith("./") && at.startsWith("imports")) continue;
     if (!targetExists(target, paths)) {
+      if (at.startsWith("imports") && writtenByNitrogenInTheApp(target, paths)) continue;
       findings.push({ rule: "entry-missing", severity: "error", message: `${at} points at ${target}, which is not in the tarball`, path: normalizeTarget(target) });
     }
   }

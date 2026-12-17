@@ -88,6 +88,64 @@ describe("audit: rules", () => {
     expect(audit(bad).rules).toContain("entry-missing");
   });
 
+  describe("entry-missing: an imports target that nitrogen writes in the app", () => {
+    const NITROGEN_IMPORT = { "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs" };
+    const moduleFiles = ["dist", "LICENSE", "nitro.json"];
+
+    test("is accepted when the package root has a nitro.json and ships no nitrogen output", () => {
+      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
+      const { code, rules, report } = audit(dir, "--require-compiled");
+      expect(report.files.map((f) => f.path)).toContain("nitro.json");
+      expect(rules).toEqual([]);
+      expect(code).toBe(0);
+    });
+
+    test("still fails for the same package without a nitro.json", () => {
+      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] });
+      const { code, report } = audit(dir, "--require-compiled");
+      expect(report.findings.map((f) => [f.rule, f.path])).toEqual([["entry-missing", "nitrogen/generated/shared/javascript/*.cjs"]]);
+      expect(code).toBe(1);
+    });
+
+    test("still fails when the nitro.json is on disk but not in the tarball", () => {
+      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] }, { "nitro.json": "{}\n" });
+      expect(audit(dir).rules).toEqual(["entry-missing"]);
+    });
+
+    test("still fails for a target outside nitrogen/generated/, with a nitro.json", () => {
+      for (const target of ["./generated/shared/javascript/*.cjs", "./nitrogen/other/*.cjs", "./lib/nitrogen/generated/*.cjs", "./nitrogen/generated/../../lib/*.cjs"]) {
+        const dir = cleanPackage({ imports: { "#nitro/*": target }, files: moduleFiles }, { "nitro.json": "{}\n" });
+        const { code, rules } = audit(dir);
+        expect(rules).toEqual(["entry-missing"]);
+        expect(code).toBe(1);
+      }
+    });
+
+    test("still fails for an exports target under nitrogen/generated/, with a nitro.json", () => {
+      const dir = cleanPackage(
+        { exports: { ".": "./dist/index.js", "./spec": "./nitrogen/generated/shared/javascript/Spec.cjs" }, files: moduleFiles },
+        { "nitro.json": "{}\n" },
+      );
+      expect(audit(dir).rules).toEqual(["entry-missing"]);
+    });
+
+    test("still fails for a package that ships nitrogen output but not the target", () => {
+      const dir = cleanPackage(
+        { imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] },
+        { "nitro.json": "{}\n", "nitrogen/generated/apple/Module.swift": "// generated\n" },
+      );
+      expect(audit(dir).rules).toEqual(["entry-missing"]);
+    });
+
+    test("a package that ships the target passes, with or without a nitro.json", () => {
+      const shipped = { "nitrogen/generated/shared/javascript/Spec.cjs": "module.exports = {};\n" };
+      const withModule = cleanPackage({ imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] }, { "nitro.json": "{}\n", ...shipped });
+      expect(audit(withModule).rules).toEqual([]);
+      const plain = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE", "nitrogen/generated"] }, shipped);
+      expect(audit(plain).rules).toEqual([]);
+    });
+  });
+
   test("exports-typescript-source only with --require-compiled", () => {
     const dir = cleanPackage(
       { exports: { ".": "./src/index.ts" }, main: undefined, types: undefined, files: ["src", "LICENSE"] },
