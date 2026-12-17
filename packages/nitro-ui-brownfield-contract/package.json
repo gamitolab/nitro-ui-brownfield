@@ -1,0 +1,86 @@
+{
+  "name": "nitro-ui-brownfield-contract",
+  "version": "0.1.1",
+  "description": "Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.",
+  "keywords": [
+    "nitro-ui",
+    "brownfield",
+    "react",
+    "ios",
+    "android",
+    "swift",
+    "kotlin",
+    "contract",
+    "codegen"
+  ],
+  "homepage": "https://nuib.gamitolab.com",
+  "bugs": {
+    "url": "https://github.com/gamitolab/nitro-ui-brownfield/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamitolab/nitro-ui-brownfield.git",
+    "directory": "packages/nitro-ui-brownfield-contract"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "tag": "latest",
+    "access": "public"
+  },
+  "type": "module",
+  "types": "./dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    },
+    "./generator": {
+      "types": "./dist/generator/index.d.ts",
+      "default": "./dist/generator/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "bin": {
+    "nitro-ui-contract": "dist/cli/bin.js"
+  },
+  "files": [
+    "dist",
+    "generated/README.md",
+    "generated/specs/Contracts.nitro.ts",
+    "nitro.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "prepack": "bun scripts/build.ts",
+    "test": "bun run --cwd ../nitro-ui-brownfield build && bun scripts/build.ts && bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ts-morph/common": "0.29.1",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-brownfield": "0.1.1"
+  },
+  "peerDependencies": {
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.0",
+    "@types/react-reconciler": "0.34.1",
+    "nitro-ui-cli": "0.6.1",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "react-reconciler": "0.34.0",
+    "typescript": "6.0.3",
+    "@types/bun": "1.4.4"
+  }
+}

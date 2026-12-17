@@ -51,6 +51,9 @@ Commands:
                  the manifest; npm must be on the PATH)
                    --list <file>, --staging <dir>, --tarball <file>
                    --json, --require-compiled, --require-node-bin
+                   --allow-nitrogen-imports <name>  for the package with this name, accept imports targets
+                                       under nitrogen/generated/ that are not in the tarball, when it has a
+                                       nitro.json and ships no file under nitrogen/generated/ (repeatable)
                    --max-size <n[kb|mb]>   default 10mb
                    --source-maps deny|allow  default deny
                    --deny-config <file>    JSON { deny, allow, replaceDefaults, sourceMaps }
@@ -178,6 +181,7 @@ async function main(argv: string[]): Promise<number> {
         json: { type: "boolean", default: false },
         "require-compiled": { type: "boolean", default: false },
         "require-node-bin": { type: "boolean", default: false },
+        "allow-nitrogen-imports": { type: "string", multiple: true, default: [] },
         "max-size": { type: "string" },
         "source-maps": { type: "string", default: "deny" },
         "deny-config": { type: "string" },
@@ -199,6 +203,7 @@ async function main(argv: string[]): Promise<number> {
     const options = {
       requireCompiled: values["require-compiled"]!,
       requireNodeBin: values["require-node-bin"]!,
+      allowNitrogenImports: values["allow-nitrogen-imports"] ?? [],
       maxSizeBytes: parseSize(values["max-size"]),
       sourceMaps: sourceMaps as "deny" | "allow",
       denyConfig,

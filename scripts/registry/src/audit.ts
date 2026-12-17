@@ -23,6 +23,11 @@ export type AuditOptions = {
   denyConfig?: DenyConfig;
   snapshotDir?: string;
   updateSnapshot: boolean;
+  /**
+   * Names of the packages whose `imports` targets under `nitrogen/generated/` may be absent from the tarball, because
+   * nitrogen writes that folder in the app. Any other package gets `entry-missing` for such a target.
+   */
+  allowNitrogenImports?: string[];
   /** Source manifest, when the tarball was packed from a directory. */
   sourceManifest?: Record<string, unknown>;
 };
@@ -95,6 +100,24 @@ function targetExists(target: string, paths: Set<string>): boolean {
   const pattern = new RegExp(`^${t.split("*").map(escape).join(".+")}$`);
   for (const p of paths) if (pattern.test(p)) return true;
   return false;
+}
+
+const NITROGEN_OUTPUT = "nitrogen/generated/";
+
+/**
+ * True when `target` is nitrogen output that the app writes and the package does not ship: the target is under
+ * `nitrogen/generated/` (no `..` segment), the tarball has a `nitro.json` at its root (the package is a Nitro module,
+ * so `nitro-ui prepare` runs nitrogen on it in the app), and the tarball holds no file under `nitrogen/generated/`.
+ * A package that ships any nitrogen output is held to its targets like every other package. The caller asks this
+ * only for a package it opted in (`allowNitrogenImports`): a package that ships its nitrogen output never opts in, so
+ * losing that folder from its tarball is a finding.
+ */
+function writtenByNitrogenInTheApp(target: string, paths: Set<string>): boolean {
+  const t = normalizeTarget(target);
+  if (!t.startsWith(NITROGEN_OUTPUT) || t.split("/").includes("..")) return false;
+  if (!paths.has("nitro.json")) return false;
+  for (const p of paths) if (p.startsWith(NITROGEN_OUTPUT)) return false;
+  return true;
 }
 
 function binEntries(bin: unknown, name: string): { cmd: string; target: string }[] {
@@ -174,10 +197,12 @@ export function auditTarball(tarballPath: string, options: AuditOptions): AuditR
     if (typeof manifest[field] === "string") entryTargets.push({ at: field, target: manifest[field] as string });
   }
   const importTargets: { at: string; target: string }[] = [];
+  const optedIn = (options.allowNitrogenImports ?? []).includes(name);
   collectTargets(manifest.imports, "imports", importTargets);
   for (const { at, target } of [...entryTargets, ...importTargets]) {
     if (!target.startsWith("./") && at.startsWith("imports")) continue;
     if (!targetExists(target, paths)) {
+      if (optedIn && at.startsWith("imports") && writtenByNitrogenInTheApp(target, paths)) continue;
       findings.push({ rule: "entry-missing", severity: "error", message: `${at} points at ${target}, which is not in the tarball`, path: normalizeTarget(target) });
     }
   }

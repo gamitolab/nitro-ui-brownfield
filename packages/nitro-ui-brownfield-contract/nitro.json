@@ -1,0 +1,21 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "nitrouibrownfieldcontract"
+  ],
+  "apple": {
+    "moduleName": "NitroBrownfieldContractCore"
+  },
+  "android": {
+    "namespace": [
+      "nitrouibrownfieldcontract"
+    ],
+    "cxxLibName": "NitroBrownfieldContractCore"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm",
+    "**/test/**"
+  ]
+}

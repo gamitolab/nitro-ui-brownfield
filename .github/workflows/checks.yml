@@ -134,4 +134,6 @@ jobs:
           mapfile -t packages < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" publishable)
           dirs=()
           for dir in "${packages[@]}"; do dirs+=("$GITHUB_WORKSPACE/$dir"); done
-          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin
+          # Per-package audit arguments from ci-config.json (the opt-in names the one package it applies to).
+          mapfile -t flags < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" audit-flags)
+          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin "${flags[@]}"
