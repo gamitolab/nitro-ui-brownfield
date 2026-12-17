@@ -32,7 +32,7 @@ public struct Outcome: Sendable, Equatable {
   }
 }
 
-public enum OutcomeStatus: String, Sendable, Equatable, CaseIterable {
+@frozen public enum OutcomeStatus: String, Sendable, Equatable, CaseIterable {
   case `paid` = "paid"
   case `cancelled` = "cancelled"
 }

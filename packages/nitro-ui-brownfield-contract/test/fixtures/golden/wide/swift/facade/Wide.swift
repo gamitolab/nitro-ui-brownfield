@@ -51,19 +51,19 @@ public struct Item: Sendable, Equatable {
   }
 }
 
-public enum Kind: String, Sendable, Equatable, CaseIterable {
+@frozen public enum Kind: String, Sendable, Equatable, CaseIterable {
   case `inStore` = "in-store"
   case `homeDelivery` = "home delivery"
   case `_3d` = "3d"
   case `class` = "class"
 }
 
-public enum Level: Int32, Sendable, Equatable, CaseIterable {
+@frozen public enum Level: Int32, Sendable, Equatable, CaseIterable {
   case `low` = 0
   case `high` = 5
 }
 
-public enum Amount: Sendable, Equatable {
+@frozen public enum Amount: Sendable, Equatable {
   case string(String)
   case number(Double)
 }
@@ -78,7 +78,7 @@ public struct Blob: Sendable, Equatable {
   }
 }
 
-public enum Flag: Sendable, Equatable {
+@frozen public enum Flag: Sendable, Equatable {
   case boolean(Bool)
   case int64(Int64)
 }
