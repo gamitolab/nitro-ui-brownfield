@@ -513,7 +513,7 @@ SHA-256 over sorted `label<TAB>digest` lines:
   contract edit and the contract key in the facade keys covers them. An installed library counts as `name@version`
   anyway; the exclusion makes a workspace library, walked file by file, count the same way. So a contract edit is an
   engine hit: measured on iOS with an installed library, the run after a contract edit compiled the facade and
-  linked the framework only (about 30 s for both slices, against about 190 s for the first run, which built the
+  linked the framework only (about 30 s for both slices, against about 200 s for the first run, which built the
   engine).
 - **Generated files (Android).** `config.cmake`, `modules.cmake`, `NitroUIAppOnLoad.*`, `packages.json` and the
   generated `kotlin/` tree, plus the Gradle wrapper properties.
