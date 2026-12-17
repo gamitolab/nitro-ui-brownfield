@@ -165,3 +165,19 @@ export function registrySpec(contracts: readonly ContractModel[], header: string
   lines.push('}', '')
   return lines.join('\n')
 }
+
+/**
+ * The registry for no contract: what the package ships as `generated/specs/Contracts.nitro.ts` in place of an app's
+ * contract code (test/module/module.test.ts compares the two). nitrogen accepts it, so `nitro-ui prepare` passes in a
+ * project that has the package and no generated code yet; the library's own Swift and Gradle builds still stop,
+ * since they look for the generated facade (`Package.swift`, `android/library/build.gradle.kts`).
+ */
+export function emptyRegistrySpec(): string {
+  return registrySpec(
+    [],
+    [
+      "// Shipped by nitro-ui-brownfield-contract in place of an app's contract code: the registry for no contract, which",
+      '// nitrogen accepts. `nitro-ui-contract generate` (README "Generating") replaces this file. Do not edit.',
+    ].join('\n'),
+  )
+}

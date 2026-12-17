@@ -193,6 +193,10 @@ contracts/bad.contract.ts:2:46: NULL_TYPE (rule 3): `null` is not a type of the 
 
 A second run with the same inputs writes nothing and says so. When a contract is removed, the files the previous manifest lists for it are removed; files the manifest does not list are never removed.
 
+Every file is written to a temporary file next to it and then renamed over the old one, never written in place. A file of an installed package can be a hard link (Bun's default install backend on Linux and Windows) or a symbolic link (`bun install --backend symlink`) into Bun's global cache; the rename replaces the link, so the cache and the other projects installed from it keep the shipped placeholder.
+
+One install of the package holds the generated code of one app: the command and `nitro-ui prepare` write into the package's own folder. In a workspace with several apps that use contracts, give each app its own copy of the package (see [Where an app's generated native half lives](#where-an-apps-generated-native-half-lives)); two apps that share one install overwrite each other's generated code.
+
 The manifest also protects a generated file that was edited by hand. Before the command overwrites or removes a file the previous manifest lists, it compares the file's content with the SHA-256 recorded there. When they differ, the file was changed since it was generated: the command names each such file, writes nothing, removes nothing and exits 1. Delete the file or move it away, then run the command again. For example:
 
 ```
@@ -220,9 +224,10 @@ The package root is a Nitro module (`nitro.json`). Its `#nitro/*` import points 
 `nitro-ui prepare` writes in the app and the package never ships.
 
 The package ships no contract code: `generated/` holds only its README and a placeholder
-`generated/specs/Contracts.nitro.ts`, and `nitrogen/generated` is empty. Until `nitro-ui-contract generate` has run
-into the package, `nitro-ui prepare` stops: nitrogen stops on the placeholder and prints its line, `not generated: run
-nitro-ui-contract generate before building the app`. The command replaces the placeholder.
+`generated/specs/Contracts.nitro.ts`, and `nitrogen/generated` is empty. The placeholder is the registry the generator
+writes for no contract (no `consume`/`provide` static), so `nitro-ui prepare` passes in an app that has the package
+and has not generated yet; the native builds of the library still stop (below). `nitro-ui-contract generate`
+replaces the placeholder.
 
 ## The native half
 
@@ -248,7 +253,7 @@ the sample contracts of `test/generator/samples` into the package and compiles i
 Simulator and for Android; `bun scripts/compile-fixture.ts reset` puts back what the package ships.
 
 Until `nitro-ui-contract generate` has run into the package, the native builds stop with a message that names the
-command, like `nitro-ui prepare` does:
+command:
 
 - Xcode or SwiftPM, without `prepare`: the facade compiles `ios/NotGenerated`, whose `#error` names the command, and
   the package declares no other target.
