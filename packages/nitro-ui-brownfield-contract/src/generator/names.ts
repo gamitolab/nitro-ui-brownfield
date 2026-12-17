@@ -35,7 +35,7 @@ export const VALUE_SUBSCRIPTION = SPEC.valueSubscription
  * Class and type names the generated code declares or names unqualified whatever the contracts are: the Nitro
  * classes of the module (`Contracts`, `Registration`, `ValueSubscription` and their implementation classes) and the
  * fixed runtime symbols the emitted Swift, Kotlin and TypeScript reference (`emit/names.ts`, `FIXED_RUNTIME`).
- * Rules 1 and 15: no contract and no named type may take one of these, ignoring case.
+ * Rules 1 and 11: no contract and no named type may take one of these, ignoring case.
  */
 export const FIXED_GENERATED_NAMES: readonly string[] = FIXED_NAMES
 

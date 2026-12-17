@@ -17,7 +17,7 @@ const showLocation = (l: SourceLocation) => `${l.file}:${l.line}:${l.column}`
 
 /**
  * Checks a member, parameter or struct field name: ASCII (nitrogen refuses non-ASCII), a plain identifier
- * that Swift, Kotlin and C++ all accept, and not reserved in any target (rule 12). Returns the diagnostic, if any.
+ * that Swift, Kotlin and C++ all accept, and not reserved in any target (rule 9). Returns the diagnostic, if any.
  */
 export function checkName(
   name: string,
@@ -71,7 +71,7 @@ export interface ModuleVerdict {
 
 /**
  * The rules that need the whole set of files passed to `readContracts`: rule 1 (one declaration per name,
- * ignoring case), rule 2 (names generated for a value), rule 15 (contract names against each other and against
+ * ignoring case), rule 2 (names generated for a value), rule 11 (contract names against each other and against
  * generated names).
  */
 export function validateModule(contracts: readonly ReadContract[], types: readonly ReadType[]): ModuleVerdict {
@@ -79,7 +79,7 @@ export function validateModule(contracts: readonly ReadContract[], types: readon
   const refusedContracts = new Set<string>()
   const refusedTypes = new Set<string>()
 
-  // Rule 15: contracts unique ignoring case, and not named like a generated class.
+  // Rule 11: contracts unique ignoring case, and not named like a generated class.
   const contractByKey = new Map<string, ReadContract>()
   const generated = new Map(generatedNames(contracts).map((n) => [n.toLowerCase(), n]))
   for (const contract of contracts) {
@@ -148,7 +148,7 @@ export function validateModule(contracts: readonly ReadContract[], types: readon
     }
   }
 
-  // Rules 1 and 15: the argument, result and value structs of two members may not take one name, ignoring
+  // Rules 1 and 11: the argument, result and value structs of two members may not take one name, ignoring
   // case (`Shop.showOrder` and `ShopShow.order` both give `ShopShowOrderArguments`). After rule 2, which already
   // refuses two values of one contract that differ only by case. One refusal per member.
   // Seeded with the names derived from each contract name, so `Hybrid.x` (`HybridXResult`) and the contract

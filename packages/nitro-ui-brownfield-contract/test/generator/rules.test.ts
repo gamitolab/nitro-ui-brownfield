@@ -28,7 +28,7 @@ describe('the table of contract rules', () => {
   })
 
   test('contractRule returns the row of a number', () => {
-    expect(contractRule(4)).toBe(CONTRACT_RULES.find((rule) => rule.number === 4)!)
+    expect(contractRule(3)).toBe(CONTRACT_RULES.find((rule) => rule.number === 3)!)
   })
 })
 
@@ -38,7 +38,7 @@ describe('a printed diagnostic', () => {
     expect(diagnostics.length).toBe(1)
     const d = diagnostics[0]!
     expect(formatDiagnostic(d)).toBe(
-      `${d.file}:2:46: NULL_TYPE (rule 4): ${contractRule(4).text}. contract "Bad", member "a": null is not allowed in a contract; write \`T | undefined\` or \`name?: T\``,
+      `${d.file}:2:46: NULL_TYPE (rule 3): ${contractRule(3).text}. contract "Bad", member "a": null is not allowed in a contract; write \`T | undefined\` or \`name?: T\``,
     )
   })
 

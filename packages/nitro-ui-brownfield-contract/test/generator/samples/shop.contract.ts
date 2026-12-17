@@ -1,4 +1,4 @@
-// The main sample, with the structs it names. `Outcome.status` is a named union (rule 8 refuses inline unions).
+// The main sample, with the structs it names. `Outcome.status` is a named union (rule 7 refuses inline unions).
 import type { Contract, Value } from 'nitro-ui-brownfield-contract'
 
 export type Order = { id: string; total: number; items: string[] }

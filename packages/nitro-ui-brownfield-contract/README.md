@@ -36,19 +36,19 @@ Everything else is refused with a diagnostic that names the file, line, contract
 
 ## Contract rules
 
-The numbered rules that refuse a contract. The numbers are stable and have gaps: a missing number refuses nothing. A diagnostic that applies one prints its number and this text. The list is `CONTRACT_RULES` in `src/generator/rules.ts` (exported from `nitro-ui-brownfield-contract/generator`), and `test/generator/rules.test.ts` fails when the two differ.
+The numbered rules that refuse a contract. A number is stable once published. A diagnostic that applies one prints its number and this text. The list is `CONTRACT_RULES` in `src/generator/rules.ts` (exported from `nitro-ui-brownfield-contract/generator`), and `test/generator/rules.test.ts` fails when the two differ.
 
-- Rule 1: One declaration per type name in a module, ignoring case, and no generic type or call other than `Value<T>`
-- Rule 2: A value `x` generates the names `getX` and `addOnXChangedListener`; no other member of the contract may take them
-- Rule 4: A missing value is `undefined` (`T | undefined` or `name?: T`), never `null`
-- Rule 5: `number` is a double; a 64-bit integer is `Int64` or `UInt64`, and a set of numbers is a numeric `enum`
-- Rule 6: An error is never a value; a failure rejects the Promise or throws the typed error of the library
-- Rule 7: A union may not hold a struct; use one struct with an enum field for the kind
-- Rule 8: A union is a named type, never written inline
-- Rule 9: No tuples; a group of values is a named struct
-- Rule 12: A member, a parameter or a struct field may not take a name that is reserved in C++, Swift, Kotlin or TypeScript
-- Rule 13: No function types; a late result is a `Promise` and something that changes is a `Value<T>`
-- Rule 15: Contract names differ ignoring case, and no contract, type or member may take a name the generated code declares
+- Rule 1: A type name has one shape, differs from every other type name by more than case, and is not the name of a contract or of a vocabulary type; no contract, call or type is generic except the vocabulary's `Value<T>`
+- Rule 2: A value `x` generates the names `getX` and `addOnXChangedListener`; no member of the contract may have one of them, and no two values may generate the same ones
+- Rule 3: `null` is not a type of the contract language, alone or in a union
+- Rule 4: No bare `bigint`, and no number literal type or union of number literals
+- Rule 5: `Error` and the other built-in error classes are not value types
+- Rule 6: A named union may not have a struct among its cases
+- Rule 7: A union is a named type; the only union written inline is `T | undefined`
+- Rule 8: No tuple types
+- Rule 9: A member, a parameter or a struct field may not take a name that is reserved in C++, Swift, Kotlin, TypeScript or Nitro
+- Rule 10: No function type, constructor type or `Function` as a type
+- Rule 11: Contract names differ by more than case; no contract or type may take a name the generated code declares, a prefix nitrogen uses for its own types, or `J` followed by another declared name; no member may generate a struct name that another member or a contract also generates
 
 The other diagnostics have no numbered rule: a shape nitrogen rejects, or one the contract language does not have.
 
@@ -175,7 +175,7 @@ nitro-ui-contract generate 'src/**/*.contract.ts' \
 The command reads the contracts, checks them and writes the generated code. When any contract has a diagnostic, it prints every diagnostic on one line, exits 1 and writes nothing. A diagnostic of a numbered rule is `file:line:column: CODE (rule N): <rule text>. contract "C", member "m": message`, with the text of [Contract rules](#contract-rules); any other is `file:line:column: CODE contract "C", member "m": message`. For example:
 
 ```
-contracts/bad.contract.ts:2:46: NULL_TYPE (rule 4): A missing value is `undefined` (`T | undefined` or `name?: T`), never `null`. contract "Bad", member "a": null is not allowed in a contract; write `T | undefined` or `name?: T`
+contracts/bad.contract.ts:2:46: NULL_TYPE (rule 3): `null` is not a type of the contract language, alone or in a union. contract "Bad", member "a": null is not allowed in a contract; write `T | undefined` or `name?: T`
 ```
 
  Patterns are expanded by the command; input order does not matter. The command runs on Node 24 or later.

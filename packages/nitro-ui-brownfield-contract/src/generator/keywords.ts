@@ -1,5 +1,5 @@
 /**
- * Rule 12: names that a member, a parameter or a struct field may not take, one list per target.
+ * Rule 9: names that a member, a parameter or a struct field may not take, one list per target.
  * The generator refuses them with a message; it never renames.
  *
  * Evidence: nitrogen accepted and the target compiler rejected `signed`, `unsigned` and

@@ -13,26 +13,26 @@ export const DIAGNOSTICS = {
   GENERIC_TYPE: { rule: 1 },
   // Rule 2: names generated for a value.
   VALUE_NAME_COLLISION: { rule: 2 },
-  // Rule 4: optional only, never null.
-  NULL_TYPE: { rule: 4 },
-  // Rule 5: number against 64-bit.
-  BARE_BIGINT: { rule: 5 },
-  NUMBER_LITERAL_UNION: { rule: 5 },
-  // Rule 6: errors.
-  ERROR_TYPE: { rule: 6 },
-  // Rule 7: unions of structs.
-  UNION_OF_STRUCTS: { rule: 7 },
-  // Rule 8: inline unions.
-  INLINE_UNION: { rule: 8 },
-  // Rule 9: tuples.
-  TUPLE: { rule: 9 },
-  // Rule 12: reserved and keyword names.
-  RESERVED_NAME: { rule: 12 },
-  // Rule 13: callback parameters.
-  CALLBACK: { rule: 13 },
-  // Rule 15: contract names against class names.
-  CONTRACT_NAME_CONFLICT: { rule: 15 },
-  GENERATED_NAME_CONFLICT: { rule: 15 },
+  // Rule 3: optional only, never null.
+  NULL_TYPE: { rule: 3 },
+  // Rule 4: number against 64-bit.
+  BARE_BIGINT: { rule: 4 },
+  NUMBER_LITERAL_UNION: { rule: 4 },
+  // Rule 5: errors.
+  ERROR_TYPE: { rule: 5 },
+  // Rule 6: unions of structs.
+  UNION_OF_STRUCTS: { rule: 6 },
+  // Rule 7: inline unions.
+  INLINE_UNION: { rule: 7 },
+  // Rule 8: tuples.
+  TUPLE: { rule: 8 },
+  // Rule 9: reserved and keyword names.
+  RESERVED_NAME: { rule: 9 },
+  // Rule 10: callback parameters.
+  CALLBACK: { rule: 10 },
+  // Rule 11: contract names against class names.
+  CONTRACT_NAME_CONFLICT: { rule: 11 },
+  GENERATED_NAME_CONFLICT: { rule: 11 },
   // Names the emitters use: platform type names, and enum values as Swift cases and Kotlin entries.
   PLATFORM_TYPE_NAME: { rule: null },
   ENUM_CASE_COLLISION: { rule: null },

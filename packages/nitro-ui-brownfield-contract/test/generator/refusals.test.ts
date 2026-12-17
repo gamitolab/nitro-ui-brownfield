@@ -108,9 +108,9 @@ const cases: Case[] = [
     contract: 'A',
     member: 'addOnSessionChangedListener',
   },
-  // Rule 4: optional only.
+  // Rule 3: optional only.
   {
-    name: 'rule 4: null as a type',
+    name: 'rule 3: null as a type',
     body: 'export interface A extends Contract { a(): string | null }\n',
     code: 'NULL_TYPE',
     line: 2,
@@ -119,14 +119,14 @@ const cases: Case[] = [
     says: 'undefined',
   },
   {
-    name: 'rule 4: null in a struct field',
+    name: 'rule 3: null in a struct field',
     body: 'export type S = { a: string | null }\nexport interface A extends Contract { a(s: S): void }\n',
     code: 'NULL_TYPE',
     line: 2,
   },
-  // Rule 5: number against 64-bit.
+  // Rule 4: number against 64-bit.
   {
-    name: 'rule 5: a bare bigint',
+    name: 'rule 4: a bare bigint',
     body: 'export interface A extends Contract { a(n: bigint): void }\n',
     code: 'BARE_BIGINT',
     line: 2,
@@ -135,23 +135,23 @@ const cases: Case[] = [
     says: 'Int64',
   },
   {
-    name: 'rule 5: a named number-literal union',
+    name: 'rule 4: a named number-literal union',
     body: 'export type Level = 1 | 2\nexport interface A extends Contract { a(l: Level): void }\n',
     code: 'NUMBER_LITERAL_UNION',
     line: 2,
     says: 'enum',
   },
   {
-    name: 'rule 5: an inline number-literal union',
+    name: 'rule 4: an inline number-literal union',
     body: 'export interface A extends Contract { a(l: 1 | 2): void }\n',
     code: 'NUMBER_LITERAL_UNION',
     line: 2,
     contract: 'A',
     member: 'a',
   },
-  // Rule 6: Error as a value.
+  // Rule 5: Error as a value.
   {
-    name: 'rule 6: Error as a value type',
+    name: 'rule 5: Error as a value type',
     body: 'export interface A extends Contract { a(): Promise<Error> }\n',
     code: 'ERROR_TYPE',
     line: 2,
@@ -159,22 +159,22 @@ const cases: Case[] = [
     member: 'a',
     says: 'reject',
   },
-  // Rule 7: unions of structs.
+  // Rule 6: unions of structs.
   {
-    name: 'rule 7: a union of structs without a tag',
+    name: 'rule 6: a union of structs without a tag',
     body: 'export type Card = { last4: string }\nexport type Cash = { amount: number }\nexport type Payment = Card | Cash\nexport interface A extends Contract { a(p: Payment): void }\n',
     code: 'UNION_OF_STRUCTS',
     line: 4,
   },
   {
-    name: 'rule 7: a union of one struct and a primitive (v1: refused too)',
+    name: 'rule 6: a union of one struct and a primitive (v1: refused too)',
     body: 'export type Card = { last4: string }\nexport type Payment = Card | string\nexport interface A extends Contract { a(p: Payment): void }\n',
     code: 'UNION_OF_STRUCTS',
     line: 3,
   },
-  // Rule 8: inline unions.
+  // Rule 7: inline unions.
   {
-    name: 'rule 8: an inline string union as a result',
+    name: 'rule 7: an inline string union as a result',
     body: "export interface A extends Contract { status(): 'paid' | 'cancelled' }\n",
     code: 'INLINE_UNION',
     line: 2,
@@ -183,22 +183,22 @@ const cases: Case[] = [
     says: 'named type',
   },
   {
-    name: 'rule 8: an inline string union in a struct field',
+    name: 'rule 7: an inline string union in a struct field',
     body: "export type Outcome = { status: 'paid' | 'cancelled' }\nexport interface A extends Contract { a(): Outcome }\n",
     code: 'INLINE_UNION',
     line: 2,
   },
   {
-    name: 'rule 8: an inline union of primitives in an optional parameter',
+    name: 'rule 7: an inline union of primitives in an optional parameter',
     body: 'export interface A extends Contract { a(x?: string | number): void }\n',
     code: 'INLINE_UNION',
     line: 2,
     contract: 'A',
     member: 'a',
   },
-  // Rule 9: tuples.
+  // Rule 8: tuples.
   {
-    name: 'rule 9: a tuple',
+    name: 'rule 8: a tuple',
     body: 'export interface A extends Contract { pair(): [number, string] }\n',
     code: 'TUPLE',
     line: 2,
@@ -206,20 +206,20 @@ const cases: Case[] = [
     member: 'pair',
     says: 'struct',
   },
-  // Rule 12: reserved and keyword names, members, parameters and struct fields.
-  { name: 'rule 12: a member named like a C++ keyword', body: 'export interface A extends Contract { unsigned(n: number): number }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'unsigned', says: 'C++' },
-  { name: 'rule 12: a member named delete (C++)', body: 'export interface A extends Contract { delete(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'delete' },
-  { name: 'rule 12: a member named like a Kotlin keyword', body: 'export interface A extends Contract { val(): number }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'val', says: 'Kotlin' },
-  { name: 'rule 12: a member named like a Swift keyword', body: 'export interface A extends Contract { func(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'func', says: 'Swift' },
-  { name: 'rule 12: a value named like a keyword', body: 'export interface A extends Contract { object: Value<string> }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'object' },
-  { name: 'rule 12: a parameter named like a keyword', body: 'export interface A extends Contract { a(val: string): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'a', says: 'parameter' },
-  { name: 'rule 12: a struct field named like a keyword', body: 'export type S = { in: string }\nexport interface A extends Contract { a(s: S): void }\n', code: 'RESERVED_NAME', line: 2, says: 'field' },
-  { name: 'rule 12: members of every hybrid object: equals', body: 'export interface A extends Contract { equals(o: string): boolean }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'equals', says: 'Nitro' },
-  { name: 'rule 12: members of every hybrid object: dispose', body: 'export interface A extends Contract { dispose(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'dispose' },
-  { name: 'rule 12: members of every hybrid object: toString', body: 'export interface A extends Contract { toString(): string }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'toString' },
-  // Rule 13: callbacks.
+  // Rule 9: reserved and keyword names, members, parameters and struct fields.
+  { name: 'rule 9: a member named like a C++ keyword', body: 'export interface A extends Contract { unsigned(n: number): number }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'unsigned', says: 'C++' },
+  { name: 'rule 9: a member named delete (C++)', body: 'export interface A extends Contract { delete(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'delete' },
+  { name: 'rule 9: a member named like a Kotlin keyword', body: 'export interface A extends Contract { val(): number }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'val', says: 'Kotlin' },
+  { name: 'rule 9: a member named like a Swift keyword', body: 'export interface A extends Contract { func(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'func', says: 'Swift' },
+  { name: 'rule 9: a value named like a keyword', body: 'export interface A extends Contract { object: Value<string> }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'object' },
+  { name: 'rule 9: a parameter named like a keyword', body: 'export interface A extends Contract { a(val: string): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'a', says: 'parameter' },
+  { name: 'rule 9: a struct field named like a keyword', body: 'export type S = { in: string }\nexport interface A extends Contract { a(s: S): void }\n', code: 'RESERVED_NAME', line: 2, says: 'field' },
+  { name: 'rule 9: members of every hybrid object: equals', body: 'export interface A extends Contract { equals(o: string): boolean }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'equals', says: 'Nitro' },
+  { name: 'rule 9: members of every hybrid object: dispose', body: 'export interface A extends Contract { dispose(): void }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'dispose' },
+  { name: 'rule 9: members of every hybrid object: toString', body: 'export interface A extends Contract { toString(): string }\n', code: 'RESERVED_NAME', line: 2, contract: 'A', member: 'toString' },
+  // Rule 10: callbacks.
   {
-    name: 'rule 13: a callback parameter',
+    name: 'rule 10: a callback parameter',
     body: 'export interface A extends Contract { withValue(cb: (n: number) => void): void }\n',
     code: 'CALLBACK',
     line: 2,
@@ -228,14 +228,14 @@ const cases: Case[] = [
     says: 'Promise',
   },
   {
-    name: 'rule 13: a function-typed struct field',
+    name: 'rule 10: a function-typed struct field',
     body: 'export type S = { onDone: () => void }\nexport interface A extends Contract { a(s: S): void }\n',
     code: 'CALLBACK',
     line: 2,
   },
-  // Rule 15: contract names.
+  // Rule 11: contract names.
   {
-    name: 'rule 15: two contracts with the same name in two files',
+    name: 'rule 11: two contracts with the same name in two files',
     body: 'export interface Shop extends Contract { a(): void }\n',
     extra: [{ path: '/virtual/b.contract.ts', text: "import type { Contract } from 'nitro-ui-brownfield-contract'\nexport interface Shop extends Contract { b(): void }\n" }],
     code: 'CONTRACT_NAME_CONFLICT',
@@ -243,48 +243,48 @@ const cases: Case[] = [
     contract: 'Shop',
   },
   {
-    name: 'rule 15: two contracts whose names differ only by case',
+    name: 'rule 11: two contracts whose names differ only by case',
     body: 'export interface Shop extends Contract { a(): void }\nexport interface SHOP extends Contract { b(): void }\n',
     code: 'CONTRACT_NAME_CONFLICT',
     line: 3,
     contract: 'SHOP',
   },
   {
-    name: 'rule 15: a contract named like a generated class',
+    name: 'rule 11: a contract named like a generated class',
     body: 'export interface Registration extends Contract { a(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
     contract: 'Registration',
   },
   {
-    name: 'rule 15: a contract named like the provider struct of another contract',
+    name: 'rule 11: a contract named like the provider struct of another contract',
     body: 'export interface Shop extends Contract { a(): void }\nexport interface ShopProvider extends Contract { b(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 3,
     contract: 'ShopProvider',
   },
   {
-    name: 'rule 15: a struct named like a generated class',
+    name: 'rule 11: a struct named like a generated class',
     body: 'export type ValueSubscription = { id: string }\nexport interface A extends Contract { a(): ValueSubscription }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
   },
   // Names the emitters derive.
   {
-    name: 'rule 15: a struct named like the consumer type of a contract',
+    name: 'rule 11: a struct named like the consumer type of a contract',
     body: 'export type ShopConsumer = { id: string }\nexport interface Shop extends Contract { a(c: ShopConsumer): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
     says: 'ShopConsumer',
   },
   {
-    name: 'rule 15: a struct named like the hybrid class nitrogen generates for a contract',
+    name: 'rule 11: a struct named like the hybrid class nitrogen generates for a contract',
     body: 'export type HybridShopSpec = { id: string }\nexport interface Shop extends Contract { a(c: HybridShopSpec): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
   },
   {
-    name: 'rule 15: a contract named like a fixed runtime type',
+    name: 'rule 11: a contract named like a fixed runtime type',
     body: 'export interface ContractCall extends Contract { a(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
@@ -292,14 +292,14 @@ const cases: Case[] = [
   },
   // The native error names are reserved like the fixed runtime types.
   {
-    name: 'rule 15: a contract named like the native error type',
+    name: 'rule 11: a contract named like the native error type',
     body: 'export interface ContractException extends Contract { a(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
     contract: 'ContractException',
   },
   {
-    name: 'rule 15: a struct named like the Kotlin failure reason type',
+    name: 'rule 11: a struct named like the Kotlin failure reason type',
     body: 'export type ContractFailureReason = { id: string }\nexport interface A extends Contract { a(): ContractFailureReason }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
@@ -327,7 +327,7 @@ const cases: Case[] = [
     says: 'ShopShelfValue',
   },
   {
-    name: 'rule 15: two members whose argument structs take one name',
+    name: 'rule 11: two members whose argument structs take one name',
     body: 'export interface Shop extends Contract { showOrder(): void }\nexport interface ShopShow extends Contract { order(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 3,
@@ -336,7 +336,7 @@ const cases: Case[] = [
     says: 'ShopShowOrderArguments',
   },
   {
-    name: 'rule 15: a member whose result struct takes the hybrid class name of another contract',
+    name: 'rule 11: a member whose result struct takes the hybrid class name of another contract',
     body: 'export interface Hybrid extends Contract { x(): string }\nexport interface XResult extends Contract { y(): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
@@ -345,7 +345,7 @@ const cases: Case[] = [
     says: 'HybridXResult',
   },
   {
-    name: 'rule 15: a struct named like the JNI class of an argument struct',
+    name: 'rule 11: a struct named like the JNI class of an argument struct',
     body: 'export type JShopShowOrderArguments = { id: string }\nexport interface Shop extends Contract { showOrder(a: JShopShowOrderArguments): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
@@ -362,14 +362,14 @@ const cases: Case[] = [
     says: 'shorten the contract name',
   },
   {
-    name: 'rule 15: a struct with a name nitrogen uses for its helper types',
+    name: 'rule 11: a struct with a name nitrogen uses for its helper types',
     body: 'export type Variant_A = { id: string }\nexport interface A extends Contract { a(v: Variant_A): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 2,
     says: 'Variant_',
   },
   {
-    name: 'rule 15: a struct named like the JNI class of another type',
+    name: 'rule 11: a struct named like the JNI class of another type',
     body: 'export type Order = { id: string }\nexport type JOrder = { id: number }\nexport interface A extends Contract { a(o: Order, j: JOrder): void }\n',
     code: 'GENERATED_NAME_CONFLICT',
     line: 3,
@@ -480,7 +480,7 @@ test('the file-name boundary: a contract name that makes a nitrogen file name of
 
 test('the refusal table covers every numbered rule that concerns contract input', () => {
   const rules = new Set(cases.flatMap((c) => c.name.match(/^rule (\d+): /)?.[1] ?? []).map(Number))
-  expect([...rules].sort((a, b) => a - b)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 12, 13, 15])
+  expect([...rules].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
 })
 
 test('every diagnostic code is exercised by the table', () => {
