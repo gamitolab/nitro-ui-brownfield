@@ -1,66 +1,23 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { readdir, readFile, realpath, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { CONTRACT_PACKAGE } from '../contracts/generator'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { type ContractModule, contractModule } from './contract-module'
 
 /**
  * The Nitro modules of the project that `nuib package` leaves out of the binary, decided here and nowhere else.
  *
- * Today that is the module of nitro-ui-brownfield-contract (decided by its package name): `nitro-ui prepare` lists it
- * like any other module of the project, but the binary does not compile the contracts' native code yet, so neither
- * platform step stages, links or registers it. A later change compiles it into the binary and removes it from here.
+ * Today that is the module of nitro-ui-brownfield-contract (decided by its package name), on the platforms of
+ * [LEFT_OUT_PLATFORMS]: `nitro-ui prepare` lists it like any other module of the project, but the Android binary does
+ * not compile the contracts' native code yet, so the Android step neither compiles nor registers it. The iOS binary
+ * compiles it (platform/contract-module.ts). When no platform is left, this file goes.
  */
-export interface LeftOutModule {
-  /** The module's package directory, as nitro-ui prepare resolved it (a real path). */
-  directory: string
-  /** `apple.moduleName` of its nitro.json: the SwiftPM product and the header directory of its autolinking. */
-  appleModule: string
-  /** The package nitro-ui prepare writes for it in `.nitro/native`. */
-  wrapper: string
-  /** `cxxNamespace` of its nitro.json, joined with `::`. */
-  namespace: string
-  /** `android.cxxLibName` of its nitro.json. */
-  androidLibrary: string
-}
+export type LeftOutModule = ContractModule
 
-/** The module in `directory` when `nuib package` leaves it out of the binary, else undefined. */
-export function leftOutModule(directory: string): LeftOutModule | undefined {
-  const manifest = join(directory, 'package.json')
-  if (!existsSync(manifest)) return undefined
-  if ((JSON.parse(readFileSync(manifest, 'utf8')) as { name?: unknown }).name !== CONTRACT_PACKAGE) return undefined
-  const nitro = JSON.parse(readFileSync(join(directory, 'nitro.json'), 'utf8')) as {
-    cxxNamespace: string[]
-    apple: { moduleName: string }
-    android: { cxxLibName: string }
-  }
-  return {
-    directory,
-    appleModule: nitro.apple.moduleName,
-    wrapper: `app-${nitro.apple.moduleName.toLowerCase()}`,
-    namespace: nitro.cxxNamespace.join('::'),
-    androidLibrary: nitro.android.cxxLibName,
-  }
-}
+/** The platforms whose binary leaves the contract library's module out. */
+export const LEFT_OUT_PLATFORMS: readonly ('ios' | 'android')[] = ['android']
 
-/**
- * The package directory of a module package nitro-ui prepare wrote in `.nitro/native` (a copy of the module's
- * Package.swift next to links into the module's folder), or undefined when it holds no link.
- */
-export async function wrapperModuleDirectory(native: string, wrapper: string): Promise<string | undefined> {
-  const links = await readdir(join(native, wrapper))
-  const target = links.find((link) => link !== 'Package.swift')
-  return target === undefined ? undefined : dirname(await realpath(join(native, wrapper, target)))
-}
-
-/** The left-out modules among the module packages (`app-*`) of `.nitro/native`. */
-export async function leftOutIOSModules(native: string, entries: string[]): Promise<LeftOutModule[]> {
-  const found: LeftOutModule[] = []
-  for (const name of entries.filter((entry) => entry.startsWith('app-'))) {
-    const directory = await wrapperModuleDirectory(native, name)
-    const module = directory === undefined ? undefined : leftOutModule(directory)
-    if (module !== undefined) found.push(module)
-  }
-  return found
+/** The module in `directory` when `nuib package` leaves it out of the `platform` binary, else undefined. */
+export function leftOutModule(directory: string, platform: 'ios' | 'android'): LeftOutModule | undefined {
+  return LEFT_OUT_PLATFORMS.includes(platform) ? contractModule(directory) : undefined
 }
 
 /** The three files of `.nitro/android` that bring a project module into the Android build. */
@@ -106,7 +63,7 @@ export async function leaveOutAndroidModules(configDirectory: string): Promise<L
   const paths = { packages: join(configDirectory, 'packages.json'), modulesCmake: join(configDirectory, 'modules.cmake'), onLoad: join(configDirectory, 'NitroUIAppOnLoad.cpp') }
   const packages = await readFile(paths.packages, 'utf8')
   const modules = (JSON.parse(packages) as { modules: { directory: string }[] }).modules
-  const leftOut = modules.map((module) => leftOutModule(module.directory)).filter((module): module is LeftOutModule => module !== undefined)
+  const leftOut = modules.map((module) => leftOutModule(module.directory, 'android')).filter((module): module is LeftOutModule => module !== undefined)
   if (leftOut.length === 0) return []
   const files = withoutAndroidModules({ packages, modulesCmake: await readFile(paths.modulesCmake, 'utf8'), onLoad: await readFile(paths.onLoad, 'utf8') }, leftOut)
   for (const key of ['packages', 'modulesCmake', 'onLoad'] as const) await writeFile(paths[key], files[key])

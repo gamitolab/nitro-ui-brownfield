@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { copyFile, mkdir, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, readlink, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { formatReport, type LayerReport, readJson, writeJson } from './cache'
@@ -15,7 +15,7 @@ import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symb
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
 import { patchFiles } from './platform/patch-files'
-import { leftOutIOSModules, wrapperModuleDirectory } from './platform/left-out-modules'
+import { CONTRACT_FACADE_DIRECTORY, type ContractModule, contractFacadeLinks, contractGeneratedFiles, preparedContractModule, wrapperModuleDirectory } from './platform/contract-module'
 import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
@@ -50,6 +50,14 @@ import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant }
  * `facade-name.txt` and names the facade target, product and framework after it, and the core, whose sources
  * `import NitroBrownfield`, is compiled with `-module-alias NitroBrownfield=<name>`. In a source build (the
  * library's Package.swift) the module stays `NitroBrownfield`.
+ *
+ * Contracts: for a project with contracts, the contract library's module is compiled into the same binary
+ * ([stageContractFacade]). Its app-facing Swift (the fixed runtime, the binding to the base and the generated
+ * per-contract code) is linked into the facade target, so the app imports one module; its Nitro core is a set of
+ * targets of the binary manifest, compiled from the installed library (`contract/` in the staging package) with
+ * `-module-alias NitroBrownfieldContract=<name>`. Its autolinking registers it when the binary loads. The generated
+ * code is outside the engine key (EngineSpec.exclude) and inside the facade key, so a contract edit reuses the
+ * engine entry and recompiles what changed there.
  */
 
 export type Slice = 'simulator' | 'device'
@@ -188,8 +196,29 @@ export function iosEngineSettings(input: {
   exportList: boolean
   variant: Variant
   toolchain: { xcode: string; swift: string }
+  /** The contract library's module is compiled in: the staging package then has other targets. Absent otherwise, so a project without contracts keeps its key. */
+  contracts?: boolean
 }): Record<string, string> {
-  return { minimum: input.minimum, module: input.module, exportList: String(input.exportList), arch: 'arm64', variant: input.variant, ...input.toolchain, pathMap: PATH_MAP_VERSION }
+  return {
+    minimum: input.minimum,
+    module: input.module,
+    exportList: String(input.exportList),
+    arch: 'arm64',
+    variant: input.variant,
+    ...input.toolchain,
+    pathMap: PATH_MAP_VERSION,
+    ...(input.contracts === true ? { contracts: 'compiled in' } : {}),
+  }
+}
+
+/**
+ * The contract library's module as nitro-ui prepare listed it (`prepared`), and the same module when the iOS binary
+ * compiles it in (`compiledIn`): for a project with contracts. With none there is nothing to compile
+ * (platform/contract-module.ts); the binary never links it from its prepared package either way.
+ */
+export async function iosContractModule(native: string, entries: string[], hasContracts: boolean): Promise<{ prepared?: ContractModule; compiledIn?: ContractModule }> {
+  const prepared = await preparedContractModule(native, entries)
+  return { prepared, compiledIn: hasContracts ? prepared : undefined }
 }
 
 /** A command `nuib package` runs, as `--plan` prints it. */
@@ -212,6 +241,7 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
     swift: await versionOf(['xcrun', 'swift', '--version']),
   }
   const entries = (await readdir(native)).sort()
+  const { prepared: preparedContract, compiledIn: contract } = await iosContractModule(native, entries, context.contracts !== undefined)
   const spec: EngineSpec = {
     platform: 'ios',
     roots: [
@@ -220,14 +250,14 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
       { label: 'package/nitro-ui-cli', path: dirname(dirname(context.cli)) },
     ],
     files: await patchFiles(project),
-    settings: iosEngineSettings({ minimum: config.ios!.minimum, module: config.name, exportList, variant, toolchain }),
+    settings: iosEngineSettings({ minimum: config.ios!.minimum, module: config.name, exportList, variant, toolchain, contracts: contract !== undefined }),
     normalize: context.normalize,
     exclude: context.contracts?.engineExclusions,
   }
   const engine = await engineHash(spec)
   const entry = join(cache, 'engine/ios', engine.hash.slice(0, 20))
   const staging = join(entry, 'native')
-  return { native, toolchain, entries, engine, entry, staging, pkg: join(staging, 'nitro-ui-brownfield'), derivedData: join(entry, 'dd') }
+  return { native, toolchain, entries, engine, entry, staging, pkg: join(staging, 'nitro-ui-brownfield'), derivedData: join(entry, 'dd'), preparedContract, contract }
 }
 
 /** The release bundle of the project (main.hbc and NitroUIFramework.c), by nitro-ui-cli's `bundle --xcode`. */
@@ -270,7 +300,7 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
       nitrogen: join(library, 'nitrogen'),
       facade: join(library, 'facade'),
     },
-    stagedFromProject: await stagedNativePackages(engine.native, engine.entries),
+    stagedFromProject: stagedNativePackages(engine.native, engine.entries, engine.preparedContract),
     bundle: iosBundleInvocation(context, content),
     xcodebuild: slices.map((slice) => ({ slice, ...xcodebuildInvocation({ module, slice, derivedData: engine.derivedData, pkg: engine.pkg, variant, prefixMaps }) })),
     createXcframework: {
@@ -282,12 +312,46 @@ export async function planIOS(context: Context, slices: Slice[], exportList: boo
 }
 
 /**
- * The packages of `.nitro/native` copied into the staging package: all but this library's own module, which the
- * staging package builds from its own targets, and the modules left out of the binary (platform/left-out-modules.ts).
+ * The packages of `.nitro/native` copied into the staging package: all but this library's own module and the contract
+ * library's, which the staging package builds from its own targets (the contract library's only when the project has
+ * contracts: platform/contract-module.ts).
  */
-async function stagedNativePackages(native: string, entries: string[]): Promise<string[]> {
-  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
-  return entries.filter((name) => name !== OWN_MODULE_PACKAGE && !leftOut.has(name)).map((name) => join(native, name))
+function stagedNativePackages(native: string, entries: string[], contract: ContractModule | undefined): string[] {
+  return entries.filter((name) => name !== OWN_MODULE_PACKAGE && name !== contract?.wrapper).map((name) => join(native, name))
+}
+
+/**
+ * Links the contract library's app-facing Swift into `facade/contract/` of the staging package
+ * (platform/contract-module.ts, [contractFacadeLinks]), or removes that folder when `library` is undefined. Run on
+ * every run, not only for a new engine entry: the engine key leaves the generated code out, so one entry sees the
+ * contracts change. Links that are already right are left alone, so Xcode recompiles only what changed. When the
+ * generated files the binary compiles are not the ones of the last run, the binary manifest's time is set, so Xcode
+ * reads it again and compiles the new files (it keeps the file lists of the last manifest it read).
+ */
+export async function stageContractFacade(pkg: string, library: string | undefined): Promise<{ links: number; changed: boolean }> {
+  const folder = join(pkg, 'facade', CONTRACT_FACADE_DIRECTORY)
+  const record = join(pkg, 'contract-files.txt')
+  if (library === undefined) {
+    await rm(folder, { recursive: true, force: true })
+    await rm(record, { force: true })
+    return { links: 0, changed: false }
+  }
+  const links = await contractFacadeLinks(library)
+  await mkdir(folder, { recursive: true })
+  const wanted = new Map(links.map((link) => [link.name, link.target]))
+  for (const name of await readdir(folder)) {
+    const target = wanted.get(name)
+    if (target === undefined || (await readlink(join(folder, name)).catch(() => undefined)) !== target) await rm(join(folder, name), { force: true })
+  }
+  for (const { name, target } of links) if (!existsSync(join(folder, name))) await symlink(target, join(folder, name))
+  const files = `${(await contractGeneratedFiles(library)).join('\n')}\n`
+  const changed = !existsSync(record) || (await readFile(record, 'utf8')) !== files
+  if (changed) {
+    await writeFile(record, files)
+    const now = new Date()
+    await utimes(join(pkg, 'Package.swift'), now, now)
+  }
+  return { links: links.length, changed }
 }
 
 export async function packageIOS(context: Context, contract: Contract, slices: Slice[], exportList: boolean, variant: Variant = 'release') {
@@ -304,18 +368,18 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   await prepare(context, log('prepare'))
   await requirePreparedPlatform(project, 'ios')
 
-  const { toolchain, entries, engine, entry, staging, pkg, derivedData } = await iosEngine(context, exportList, variant)
+  const { toolchain, entries, engine, entry, staging, pkg, derivedData, preparedContract, contract: contractModule } = await iosEngine(context, exportList, variant)
   const stored = await readJson<EngineEntry>(join(entry, 'engine.json'))
   if (stored?.key !== engine.hash) {
     context.log(`ios: new engine entry ${entry}`)
     await rm(entry, { recursive: true, force: true })
     await mkdir(staging, { recursive: true })
-    for (const path of await stagedNativePackages(native, entries)) await run(['cp', '-RP', path, staging])
+    for (const path of stagedNativePackages(native, entries, preparedContract)) await run(['cp', '-RP', path, staging])
     // The project's other Nitro modules: linked by the binary manifest and registered when the binary loads.
     const modules = projectModules(
       await readFile(join(project, '.nitro/app/Package.swift'), 'utf8'),
       await readFile(join(project, '.nitro/app/Sources/NitroUIApp.cpp'), 'utf8'),
-      await leftOutIOSModules(native, entries),
+      preparedContract === undefined ? [] : [preparedContract],
     )
     for (const file of stagedModuleFiles(modules)) {
       await mkdir(dirname(join(pkg, file.path)), { recursive: true })
@@ -325,6 +389,8 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
     await mkdir(join(pkg, 'interface'), { recursive: true })
     await copyFile(join(library, 'scripts/ios/binary-package.swift'), join(pkg, 'Package.swift'))
     for (const source of ['ios', 'nitrogen']) await symlink(join(library, source), join(pkg, source))
+    // The contract library, whose Nitro core the binary manifest compiles when this link exists.
+    if (contractModule !== undefined) await symlink(contractModule.directory, join(pkg, 'contract'))
     // The facade target: the library's hand-written base API (linked file by file) plus the generated Swift.
     await mkdir(join(pkg, 'facade'))
     for (const file of (await readdir(join(library, 'facade'))).filter((name) => name.endsWith('.swift')).sort()) {
@@ -373,7 +439,11 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   // compiled facade otherwise. One file: the previous contract's file is replaced, not kept beside it.
   const generatedPath = join(pkg, 'facade', generated.path)
   for (const file of await readdir(join(pkg, 'facade'))) {
-    if (file !== generated.path && !existsSync(join(library, 'facade', file))) await rm(join(pkg, 'facade', file))
+    if (file !== generated.path && file !== CONTRACT_FACADE_DIRECTORY && !existsSync(join(library, 'facade', file))) await rm(join(pkg, 'facade', file))
+  }
+  const staged = await stageContractFacade(pkg, contractModule?.directory)
+  if (contractModule !== undefined) {
+    context.log(`ios: contracts compiled in: ${staged.links} Swift files of ${contractModule.appleModule} linked into the facade${staged.changed ? ', generated files changed' : ''}`)
   }
   const generatedChanged = !existsSync(generatedPath) || (await readFile(generatedPath, 'utf8')) !== generated.text
   if (generatedChanged) await writeFile(generatedPath, generated.text)
@@ -516,8 +586,8 @@ export async function packageIOS(context: Context, contract: Contract, slices: S
   }
 
   const modules = []
-  const leftOut = new Set((await leftOutIOSModules(native, entries)).map((module) => module.wrapper))
-  for (const name of entries.filter((entry) => entry.startsWith('app-') && !leftOut.has(entry))) {
+  // The contract library's module is in the binary only when it was compiled in.
+  for (const name of entries.filter((entry) => entry.startsWith('app-') && (entry !== preparedContract?.wrapper || contractModule !== undefined))) {
     const directory = await wrapperModuleDirectory(native, name)
     if (directory === undefined) continue
     modules.push(await projectModule(directory, 'ios'))

@@ -15,6 +15,11 @@
 // - the project's own Nitro modules (`modules/modules.txt`, one `<package> <product>` per line) and the file that
 //   registers their hybrid classes when the binary loads (`modules/ProjectModules.cpp`), both written by
 //   `nuib package`. A source build gets them from the same NitroUIApp package;
+// - for a project with contracts, the contract library (`contract/`, a link to the installed
+//   nitro-ui-brownfield-contract written by `nuib package`): its app-facing Swift is linked into the facade
+//   (`facade/contract/`), so the app imports one module, and its Nitro core is the four `NitroBrownfieldContractCore`
+//   targets below, whose `import NitroBrownfieldContract` resolves to the facade through `-module-alias`. Its
+//   generated autolinking registers it when the binary loads;
 // - the app's compiled React framework (`content/NitroUIFramework.c`), from the same bundler run as `main.hbc`;
 // - the Nitro, renderer, runtime and Hermes code, linked statically because their products are automatic;
 // - in the dev variant only (`variant.txt`), NitroUIDev: the dev client's native side, developer menu and error sheet.
@@ -93,6 +98,73 @@ let projectModuleTargets: [Target] =
     )
   ] : []
 
+// The contract library's Nitro core, laid out as in its own Package.swift (keep the two in step). The names are the
+// library's: `apple.moduleName` of its nitro.json, and the module its sources import the facade by.
+let contractName = "NitroBrownfieldContractCore"
+let contractFacade = "NitroBrownfieldContract"
+let contractRoot = "contract"
+let hasContracts = FileManager.default.fileExists(atPath: root + "/\(contractRoot)/nitro.json")
+let contractSwiftSources = ["ios/Core", "generated/swift/core", "\(generated)/apple/swift"].filter {
+  FileManager.default.fileExists(atPath: root + "/\(contractRoot)/\($0)")
+}
+let contractBridgeSources = [
+  "c++", "\(contractName)-Swift-Cxx-Bridge.cpp", "\(contractName)Autolinking.cpp", "\(contractName)Autolinking.mm",
+]
+let contractTargets: [Target] =
+  !hasContracts
+  ? []
+  : [
+    .target(
+      name: "\(contractName)Cxx",
+      dependencies: [.product(name: "NitroModules", package: "nitro-core")],
+      path: "\(contractRoot)/\(generated)/shared/c++",
+      publicHeadersPath: "include",
+      cxxSettings: cxxSettings
+    ),
+    .target(
+      name: "\(contractName)AppleCxx",
+      dependencies: [.target(name: "\(contractName)Cxx"), .product(name: "NitroModules", package: "nitro-core")],
+      path: "\(contractRoot)/\(generated)/apple/\(contractName)AppleCxx",
+      cxxSettings: cxxSettings
+    ),
+    .target(
+      name: contractName,
+      dependencies: [
+        .target(name: facade), .target(name: "\(contractName)AppleCxx"),
+        .product(name: "NitroModules", package: "nitro-core"),
+      ],
+      path: contractRoot,
+      exclude: excludes(in: contractRoot, keeping: contractSwiftSources),
+      sources: contractSwiftSources,
+      cxxSettings: cxxSettings,
+      swiftSettings: [
+        .swiftLanguageMode(.v5),
+        .unsafeFlags(["-strict-concurrency=minimal"]),
+        .enableUpcomingFeature("InternalImportsByDefault"),
+        .interoperabilityMode(.Cxx),
+        .unsafeFlags(["-Xfrontend", "-clang-header-expose-decls=has-expose-attr-or-stdlib"]),
+        .unsafeFlags([
+          "-Xfrontend", "-clang-header-expose-module",
+          "-Xfrontend", "NitroModules=NitroModules-Swift.h",
+        ]),
+      ] + (facade == contractFacade ? [] : [.unsafeFlags(["-module-alias", "\(contractFacade)=\(facade)"])])
+    ),
+    .target(
+      name: "\(contractName)SwiftBridge",
+      dependencies: [
+        .target(name: contractName), .target(name: "\(contractName)AppleCxx"),
+        .product(name: "NitroModules", package: "nitro-core"),
+      ],
+      path: "\(contractRoot)/\(generated)/apple",
+      exclude: excludes(in: "\(contractRoot)/\(generated)/apple", keeping: contractBridgeSources) + ["c++/include"],
+      sources: contractBridgeSources,
+      publicHeadersPath: "c++/include",
+      cxxSettings: cxxSettings + [
+        .unsafeFlags(["-I${GENERATED_MODULEMAP_DIR}", "-fno-modules"])
+      ]
+    ),
+  ]
+
 let package = Package(
   name: facade,
   platforms: platforms,
@@ -100,7 +172,7 @@ let package = Package(
     .library(
       name: facade, type: .dynamic,
       targets: [facade, "\(name)Cxx", name, "\(name)SwiftBridge", "\(facade)Content"]
-        + projectModuleTargets.map(\.name))
+        + projectModuleTargets.map(\.name) + contractTargets.map(\.name))
   ],
   dependencies: [
     .package(path: "../nitro-core"),
@@ -188,7 +260,7 @@ let package = Package(
       ],
       linkerSettings: exportList()
     ),
-  ] + projectModuleTargets,
+  ] + projectModuleTargets + contractTargets,
   cxxLanguageStandard: .cxx20
 )
 

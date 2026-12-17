@@ -7,7 +7,7 @@ import { readContract } from '../../src/contract-reader'
 import { discoverContracts, readProjectContracts } from '../../src/contracts/generator'
 import { emitKotlin, emitSwift } from '../../src/emit'
 import { sha256 } from '../../src/hash'
-import { iosFacadeKey, iosSliceCache } from '../../src/ios'
+import { iosEngineSettings, iosFacadeKey, iosSliceCache } from '../../src/ios'
 import { contractsProject, SHOP_CONTRACT } from './fixture'
 
 /*
@@ -84,5 +84,12 @@ describe('the facade keys of a project without contracts are what they were', ()
     expect(iosFacadeKey('swift text', 'k1')).not.toBe(iosFacadeKey('swift text', 'k2'))
     expect(androidFacadeKey({ path: 'a/B.kt', text: 't' }, 's', 'k1')).not.toBe(androidFacadeKey({ path: 'a/B.kt', text: 't' }, 's'))
     expect(androidFacadeKey({ path: 'a/B.kt', text: 't' }, 's', 'k1')).not.toBe(androidFacadeKey({ path: 'a/B.kt', text: 't' }, 's', 'k2'))
+  })
+  test('iOS engine: the contract module compiled in is a setting of its own, absent without contracts', () => {
+    const input = { minimum: '16.0', module: 'ShopReact', exportList: true, variant: 'release' as const, toolchain: { xcode: 'Xcode 27.2', swift: '6.4.2' } }
+    const without = iosEngineSettings(input)
+    expect(iosEngineSettings({ ...input, contracts: false })).toEqual(without)
+    expect(Object.keys(without)).not.toContain('contracts')
+    expect(iosEngineSettings({ ...input, contracts: true })).toEqual({ ...without, contracts: 'compiled in' })
   })
 })
