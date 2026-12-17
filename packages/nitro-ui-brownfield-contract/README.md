@@ -2,13 +2,14 @@
 
 Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.
 
-This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command) and the React side of the runtime, bound to the base `nitro-ui-brownfield`.
+This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command), the React side of the runtime and the native runtimes for iOS (Swift) and Android (Kotlin), all bound to the base `nitro-ui-brownfield`.
 
-> **State of this version.** The package holds the JavaScript half only: the generator and the React runtime. The
-> native half (the Swift and Kotlin runtimes, `Package.swift`, `ios/` and `android/`) arrives in the next change,
-> and the example apps after it. Until then the Swift and Kotlin code the generator writes has no runtime to compile
-> against, and what this README says about a host app describes the library with its native half. The section
-> [The native half](#the-native-half-not-in-this-version-yet) describes files that are not in the package yet.
+> **State of this version.** The package holds both halves: the generator and the React runtime, and the native
+> runtimes in Swift and Kotlin with the Nitro module that joins them to an app ([The native half](#the-native-half)).
+> How it reaches a host is stated once, in that section. The Android library (`android/library`) binds to the base's
+> surface activity and runtime lifecycle API (`BrownfieldRuntime.activity`, `generation` and the
+> `BrownfieldRuntimeListener` callbacks for them), which the base has on iOS and gets on Android in a later change;
+> until then only the iOS half compiles in an app. Example apps and the website documentation are still to come.
 
 It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
 
@@ -223,10 +224,7 @@ The package ships no contract code: `generated/` holds only its README and a pla
 into the package, `nitro-ui prepare` stops: nitrogen stops on the placeholder and prints its line, `not generated: run
 nitro-ui-contract generate before building the app`. The command replaces the placeholder.
 
-## The native half (not in this version yet)
-
-Everything in this section describes the package with its native half, which arrives in the next change. None of
-the files it names (`Package.swift`, `ios/`, `android/`) is in the package now.
+## The native half
 
 > **How the library reaches a host.** The host app compiles this library from source: `nitro-ui prepare`
 > runs nitrogen on the package, and the host's own Xcode and Gradle builds compile the library's Swift, Kotlin and
@@ -242,8 +240,12 @@ Its native code is built from three parts:
 On iOS, `Package.swift` builds the facade `NitroBrownfieldContract` (pure Swift, what the app imports) and the core
 `NitroBrownfieldContractCore` (nitrogen's code and the adapters) in one SwiftPM package. On Android,
 `android/library` is the Gradle project `:nitro-ui-brownfield-contract`, and `android/nitro-ui.gradle` keeps Nitro UI's
-`:runtime` from compiling the same Kotlin twice. `ios/Package.swift` and `android/build.gradle.kts` build the fixed
-runtime alone, for the unit tests.
+`:runtime` from compiling the same Kotlin twice.
+
+In the repository, `ios/Package.swift` and `android/build.gradle.kts` build the fixed runtime alone, for its unit
+tests (`ios/Tests/README.md`); they are not part of the published package. `bun scripts/compile-fixture.ts` generates
+the sample contracts of `test/generator/samples` into the package and compiles it as an app would, for the iOS
+Simulator and for Android; `bun scripts/compile-fixture.ts reset` puts back what the package ships.
 
 Until `nitro-ui-contract generate` has run into the package, the native builds stop with a message that names the
 command, like `nitro-ui prepare` does:

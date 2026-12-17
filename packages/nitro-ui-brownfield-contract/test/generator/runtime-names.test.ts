@@ -7,7 +7,6 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { FIXED_GENERATED_NAMES } from '../../src/generator/names'
-import { nativeHalfTest as scanTest } from '../support/native-half'
 import { read } from './helpers'
 
 const PKG = join(import.meta.dir, '..', '..')
@@ -35,11 +34,11 @@ function declaredTypeNames(): string[] {
 
 
 describe('names the fixed native runtime declares are reserved', () => {
-  scanTest('the scan finds the runtime (sanity)', () => {
+  test('the scan finds the runtime (sanity)', () => {
     expect(declaredTypeNames()).toEqual(expect.arrayContaining(['ContractSurface', 'ContractRuntime', 'Wire', 'Relay', 'Line', 'RuntimePorts']))
   })
 
-  scanTest('every top-level type of the fixed Swift and Kotlin runtime is a reserved name', () => {
+  test('every top-level type of the fixed Swift and Kotlin runtime is a reserved name', () => {
     const missing = declaredTypeNames().filter((name) => !FIXED_GENERATED_NAMES.includes(name))
     expect(missing).toEqual([])
   })
