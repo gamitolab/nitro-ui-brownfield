@@ -76,6 +76,7 @@ ios/Tests/DevelopmentProbeTests.swift
 ios/Tests/DevelopmentServerSourceTests.swift
 ios/Tests/FakeEngine.swift
 ios/Tests/JavaScriptEntryProbeTests.swift
+ios/Tests/LoadedContentTests.swift
 ios/Tests/MemoryWarningTests.swift
 ios/Tests/README.md
 ios/Tests/RestartInsideJavaScriptTests.swift
