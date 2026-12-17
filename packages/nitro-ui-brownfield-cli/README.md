@@ -198,6 +198,50 @@ and a dev AAR without them.
   (`nitro-ui-renderer/Sources/NitroUIRenderer/Components/Image/BundledImage.swift`). An asset catalog inside
   the framework would never be found. The fix belongs in the renderer.
 
+### Contracts (`nitro-ui-brownfield-contract`)
+
+A project can declare typed two-way contracts with the `nitro-ui-brownfield-contract` library. There is no
+configuration key and no option: a project has contracts when `nitro-ui-brownfield-contract` resolves from the project
+(Node's lookup of the name) and it has files matching `src/**/*.contract.ts` (`node_modules` and dot directories are
+not searched). `src/contracts/` implements it.
+
+- **Neither:** nothing about contracts runs or is printed, and the run is the same as before contracts existed.
+- **The library without a contract file:** nothing runs, and one line says so.
+- **Contract files without the library:** an error that names the package to add to the project's dependencies.
+- **Both:** before nitro-ui prepare and any native build, `nuib package`:
+  1. reads the contracts with the generator of the library installed in the project (its `./generator` entry, loaded
+     from the project: the CLI does not depend on the library). A diagnostic stops the run with the generator's own
+     lines (`file:line:column: CODE (rule N): …`);
+  2. checks every type name the contract set declares (each contract and each named type it reaches) against the
+     entry type (`brownfield.name`), the base API types and the words the iOS facade barrier refuses in a public
+     interface (read from the library's `scripts/check-facade-interface.sh` itself); a collision stops the run before
+     anything is written;
+  3. writes the generated code with the library's own command (`nitro-ui-contract generate`, the package's `bin`),
+     which keeps its rules about what it may overwrite: a generated file that was edited by hand stops the run with
+     the command's own message;
+  4. reads the surfaces and checks the contract type names against the types generated for them (a surface and the
+     named types of its props), so neither a contract nor a surface can take the other's name.
+
+  Where the generated code goes: the Nitro specs, the Swift and the Kotlin into the installed library's
+  `generated/specs`, `generated/swift` and `generated/kotlin` (through `node_modules/nitro-ui-brownfield-contract`,
+  which is a link into the workspace package when the library is a workspace package), and the TypeScript half into
+  `<project>/src/contracts/generated`, the location the library's README gives for apps.
+
+  The manifest lists each contract in `contract.channels` with the hash the generator gives it, and
+  `toolchain.contractGenerator` names the library version and the generator's canonical-form and emitter versions.
+  The run prints one notice line: in this version the generated Swift and Kotlin are written but not compiled into the
+  XCFramework or the AAR, so an app that links the binary cannot provide or consume the contracts yet.
+
+`nuib package --plan` reads and checks the contracts as the run does, prints the generator command and runs the
+generator's check mode: it reports on stderr whether the generated code on disk is up to date (`contracts are not up
+to date` and the files) and writes nothing. `nuib check` does the same; see [docs/check.md](docs/check.md).
+`nuib dev ios|android` (with or without `--viewer`) and `nuib link` package through the same code, so they generate
+the same way. `nuib dev` without a platform only starts the dev server: it does not package and does not run the
+generator, so run `nuib package` (or `nuib dev ios|android`) once after a contract changes.
+
+The library's public Swift and Kotlin types (`Contracts`, `Contract`, `Provision`, …, `CONTRACT_API_TYPES` in
+`src/names.ts`) are refused as surface names in every project, with or without contracts.
+
 ## `nuib dev`
 
 ```sh
@@ -285,7 +329,8 @@ the typed surfaces of the facade as Swift and Kotlin source, compiled into the a
   `tsconfig.json`, without declaration files or `node_modules`). A function of the same name that is not the
   library's is ignored.
 - **The name** must be a string literal, unique in the project, and must not take the name of a base API type
-  (`SurfaceDescriptor`, `BootPolicy`, …, `src/names.ts`) or of the artifact.
+  (`SurfaceDescriptor`, `BootPolicy`, …, `src/names.ts`), of a public type of the contract library (`Contracts`,
+  `Provision`, …, `CONTRACT_API_TYPES`) or of the artifact.
 - **The props** come from the type argument (`registerSurface<PointsHistoryProps>('PointsHistory', PointsHistory)`)
   when there is one, otherwise from the component's first parameter; a component without parameters has no props.
   They are resolved with the TypeScript compiler API: TypeScript 6.0 from `@ts-morph/common` (the one Nitrogen
@@ -324,8 +369,9 @@ The TypeScript side checks a looser rule while typing: `registerSurface<P extend
 
 A data structure independent of the output languages, `nuib.contract/1`: surfaces sorted by name, each with its
 props in declaration order; a prop has a name, `optional` and a type (`string`, `number`, `boolean`, `enum` with its
-name and values, `object` with its name and properties, `array` with its element). `channels` is reserved for
-channels between the app and the surfaces (one generator will emit surfaces and channels) and is always empty here.
+name and values, `object` with its name and properties, `array` with its element). `channels` lists the project's
+contracts (see [Contracts](#contracts-nitro-ui-brownfield-contract)), sorted by name, each as `{ "name", "hash" }`
+with the hash the contract library's generator gives it; it is empty for a project without contracts.
 
 ### What is generated (`src/emit.ts`)
 
@@ -405,7 +451,7 @@ value stops the run with a message that names the field and the file.
 | Layer | Key | Stored | A hit means |
 | --- | --- | --- | --- |
 | engine | engine hash (below) | iOS: `<cache>/engine/ios/<key>/` (staging package and Xcode DerivedData), with one marker per slice. Android: `<cache>/engine/android/engine.json`, a marker for the build tree `<project>/.nitro/android/{cxx,runtime-build}`. That tree's location is fixed by the runtime's Gradle project. When the key changes, the tree and its marker move to `<cache>/engine/android/trees/<key>/` and the new key's tree comes back from there if it was kept; one tree is kept aside (the release and dev engines differ: the dev one compiles nitro-ui-dev's native module). A tree without a marker (a failed build) is wiped. | Nothing of the engine compiles. |
-| facade | SHA-256 of the generated source (per platform) | iOS: the generated Swift in the staging package's `facade/`, and its interface under `<engine entry>/facade/<slice>/<key>/`. Android: `<cache>/facade/android/src/` and a marker. | No Swift or Kotlin of the facade compiles. |
+| facade | SHA-256 of the generated source (per platform), with the contract key of a project with contracts | iOS: the generated Swift in the staging package's `facade/`, and its interface under `<engine entry>/facade/<slice>/<key>/`. Android: `<cache>/facade/android/src/` and a marker. | No Swift or Kotlin of the facade compiles. |
 | framework object | the framework fingerprint, per slice/ABI; on iOS also the SHA-256 of the emitted `NitroUIFramework.c` | iOS: `<engine entry>/framework/<slice>/<fingerprint>/<facade key>/<C key>/`, the slice binary linked with the compiled framework and facade (the C key covers the bundler's `shermes` step, which no other key does). Android: `NitroUIFramework.c.o` in the engine tree; the marker records the last fingerprint per ABI. | iOS (with a facade hit): no `xcodebuild` at all. Android: ninja does not recompile the object. |
 | content | none | `<cache>/content/` | Never a hit: the bytecode and assets are rebuilt every run. |
 
@@ -417,6 +463,12 @@ artifact name and the emitter, and with nothing else. Source locations are not i
 component or adding a comment changes neither. A facade miss compiles Swift only on iOS (the facade module and the
 core's Swift that imports it) and the library's Kotlin on Android; it never compiles the engine's C or C++. An
 app-only change with the same contract and the same framework exports therefore still rebuilds only the content.
+
+**With contracts, both facade keys also cover the contract key:** the library version, the generator's versions and
+the SHA-256 of every generated spec, Swift and Kotlin file as the generator's manifest lists them. An edit of a
+contract leaves the surfaces' Swift and Kotlin as they were, so without it the second run would reuse the first run's
+facade and framework binary (on iOS, a framework hit starts no `xcodebuild`) next to a bundle built from the new
+contract. A project without contracts keeps the facade keys it had.
 
 Each run prints, per layer and slice or ABI, `HIT` or `MISS`, the key (first 16 characters), the time and the compile
 steps that ran. The same report goes to `<cache>/last-run.json`.
@@ -440,6 +492,10 @@ SHA-256 over sorted `label<TAB>digest` lines:
 
   Skipped: `node_modules`, `build`, `.build`, `.gradle`, `.cxx`, `.nitro`, test and example directories, and the
   other platform's directories (`android` for iOS; `ios` and `apple` for Android). JS and TS are never hashed.
+  For a project with contracts, the folders of the contract library that hold generated code (`generated/` and
+  `nitrogen/generated/`, by real path) are skipped too, however a root reaches them: they change with every
+  contract edit and the contract key in the facade keys covers them. An installed library counts as `name@version`
+  anyway; the exclusion makes a workspace library, walked file by file, count the same way.
 - **Generated files (Android).** `config.cmake`, `modules.cmake`, `NitroUIAppOnLoad.*`, `packages.json` and the
   generated `kotlin/` tree, plus the Gradle wrapper properties.
 - **Settings.**
@@ -534,7 +590,7 @@ leak barrier passed. A failed run therefore leaves no manifest, and `nuib publis
       { "name": "Cart", "props": [{ "name": "label", "optional": false, "type": { "kind": "string" } }] },
       { "name": "Wizard", "props": [] }
     ],
-    "channels": []
+    "channels": [{ "name": "Orders", "hash": "<sha256 the contract generator gives the contract>" }]
   },
   "nativeModules": [{ "name": "NitroBrownfieldCore", "package": "nitro-ui-brownfield", "version": "0.0.1-alpha.17" }],
   "platforms": {
@@ -574,10 +630,13 @@ leak barrier passed. A failed run therefore leaves no manifest, and `nuib publis
   its unstripped path, and the bytecode source map (or why there is none). Paths are relative to the output
   directory, and to the version directory once published.
 - **`nativeModules`.** The Nitro modules every engine carries, plus the project's own.
-- **`contract`.** The contract model below, as read: surfaces sorted by name, props in declaration order. The
-  contract hash is SHA-256 over its canonical JSON (schema, every surface name and props schema, channels), so a
-  renamed or removed surface, a new prop, a changed type, optionality or order all change it; the order of the
-  `registerSurface` calls and source locations do not.
+- **`contract`.** The contract model below, as read: surfaces sorted by name, props in declaration order, and the
+  project's contracts in `channels` (empty without contracts). The contract hash is SHA-256 over its canonical JSON
+  (schema, every surface name and props schema, channels), so a renamed or removed surface, a new prop, a changed
+  type, optionality or order, and any change of a contract all change it; the order of the `registerSurface` calls
+  and source locations do not. A project without contracts keeps the hash it had.
+- **`toolchain.contractGenerator`.** Only for a project with contracts: the version of the contract library and the
+  versions of its generator's canonical form and emitter, as `0.1.1 (canonical form 1, emitter 7)`.
 
 ## Tests
 

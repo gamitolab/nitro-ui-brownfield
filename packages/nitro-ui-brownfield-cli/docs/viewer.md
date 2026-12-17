@@ -49,8 +49,8 @@ API.
 The map's "Host simulado" answers calls from a surface to the app. Those calls belong to the communication block,
 which is not built yet. `ViewerHostSimulator` (`viewer/ios/Viewer/SurfaceSession.swift`,
 `viewer/android/app/src/main/java/dev/nitroui/brownfield/viewer/SurfaceSession.kt`) marks where that will go.
-When the contract gains `channels`, the viewer data will carry a form per channel, and an implementation of that
-protocol will answer each call from the form's values.
+The contracts a project lists in `channels` are not part of the viewer data yet; when they are, the viewer data will
+carry a form per contract, and an implementation of that protocol will answer each call from the form's values.
 
 ## `nuib dev ios --viewer`
 
