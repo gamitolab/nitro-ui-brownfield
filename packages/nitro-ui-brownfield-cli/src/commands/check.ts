@@ -10,7 +10,7 @@ import { checkVersion, requiredLevel } from '../check/version'
 import { readBrownfieldConfig } from '../config'
 import { CONTRACT_SCHEMA, type Contract, contractHash } from '../contract'
 import { ContractError, type ContractProblem } from '../contract-reader'
-import { CONTRACTS_NOT_UP_TO_DATE, type ProjectContracts, staleContractOutput } from '../contracts/generator'
+import { CONTRACTS_NOT_UP_TO_DATE, MissingContractLibraryError, type ProjectContracts, staleContractOutput } from '../contracts/generator'
 import { readProjectContract } from '../contracts/read'
 import { installedNitroUIVersion } from '../project'
 import { registrySource } from '../publish/registry'
@@ -169,8 +169,10 @@ export async function runCheck(options: CheckOptions, dependencies?: Partial<Che
   try {
     ;({ contract, contracts } = await readProjectContract(project, config.name))
   } catch (error) {
-    if (!(error instanceof ContractError)) throw error
-    problems = error.located
+    // A missing contract library is a problem of the contract check like any other, so --json still prints a report.
+    if (error instanceof MissingContractLibraryError) problems = [{ message: error.message }]
+    else if (error instanceof ContractError) problems = error.located
+    else throw error
   }
   // nuib check writes nothing. Generated contract code that is missing or stale on disk (always so on a fresh checkout,
   // before nuib package) is a notice, not a finding: the hashes, the diff and the version come from the contract files.

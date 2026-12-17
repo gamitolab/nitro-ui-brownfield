@@ -70,6 +70,17 @@ describe('nuib check with contracts', () => {
     expect({ project: await snapshot(join(project, 'src')), library: await snapshot(library!) }).toEqual(before)
   }, 60_000)
 
+  test('contract files without the library: a failed contract check in the report and its JSON, naming the package to install', async () => {
+    const { project } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT }, { install: 'none' })
+    const report = await runCheck({ project, json: true }, deps)
+    expect(report.contract.status).toBe('failed')
+    expect(report.failures).toContain('contract')
+    expect(report.contract.errors).toEqual([
+      expect.objectContaining({ message: `The project has contract files (src/shop.contract.ts) but nitro-ui-brownfield-contract is not installed in ${project}: add nitro-ui-brownfield-contract to the project's dependencies and run bun install.` }),
+    ])
+    expect(JSON.parse(JSON.stringify(report)).schema).toBe(report.schema)
+  }, 60_000)
+
   test('up to date: ok; a changed contract is breaking (major), an added one additive, in text and --json', async () => {
     const { project } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT })
     const previous = await previousManifest(project)

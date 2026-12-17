@@ -101,13 +101,18 @@ export type ContractDiscovery =
   | { state: 'no-files'; library: ContractLibrary; line: string }
   | { state: 'contracts'; library: ContractLibrary; files: string[] }
 
+/** Contract files in a project that cannot resolve the contract library. */
+export class MissingContractLibraryError extends Error {
+  override name = 'MissingContractLibraryError'
+}
+
 /** Applies the convention. Contract files without the library are an error that names the package to install. */
 export function discoverContracts(project: string): ContractDiscovery {
   const library = contractLibrary(project)
   const files = contractFiles(project)
   if (library === undefined) {
     if (files.length === 0) return { state: 'none' }
-    throw new Error(
+    throw new MissingContractLibraryError(
       `The project has contract files (${files.slice(0, 3).join(', ')}${files.length > 3 ? `, and ${files.length - 3} more` : ''}) but ${CONTRACT_PACKAGE} is not installed in ${project}: ` +
         `add ${CONTRACT_PACKAGE} to the project's dependencies and run bun install.`,
     )
@@ -297,6 +302,12 @@ export function generatorCommand(contracts: ProjectContracts, check = false): st
 
 const lines = (text: string) => text.split('\n').map((line) => line.trimEnd()).filter((line) => line !== '')
 
+/** The error text of a generator run that exited with `status`: what it printed on standard error, else on standard output. */
+export function generatorFailure(status: number, stdout: string, stderr: string): string {
+  const printed = lines(stderr).length > 0 ? lines(stderr) : lines(stdout)
+  return printed.length > 0 ? printed.join('\n') : `nitro-ui-contract generate exited with ${status}`
+}
+
 /**
  * Writes the generated code with the library's command and returns the lines it printed. When the command refuses
  * (a generated file was edited by hand and would be lost, a path it cannot write), the error is what it printed,
@@ -304,7 +315,7 @@ const lines = (text: string) => text.split('\n').map((line) => line.trimEnd()).f
  */
 export async function generateContracts(project: string, contracts: ProjectContracts): Promise<string[]> {
   const { status, stdout, stderr } = await spawnText(generatorCommand(contracts), { cwd: resolve(project) })
-  if (status !== 0) throw new Error(lines(stderr).join('\n') || `nitro-ui-contract generate exited with ${status}`)
+  if (status !== 0) throw new Error(generatorFailure(status, stdout, stderr))
   return lines(stdout)
 }
 
@@ -313,10 +324,9 @@ export async function generateContracts(project: string, contracts: ProjectContr
  * contracts give, else the lines the command printed (each file that is missing, stale or left over).
  */
 export async function staleContractOutput(project: string, contracts: ProjectContracts): Promise<string[]> {
-  const { status, stderr } = await spawnText(generatorCommand(contracts, true), { cwd: resolve(project) })
+  const { status, stdout, stderr } = await spawnText(generatorCommand(contracts, true), { cwd: resolve(project) })
   if (status === 0) return []
-  const printed = lines(stderr)
-  return printed.length > 0 ? printed : [`nitro-ui-contract generate --check exited with ${status}`]
+  return generatorFailure(status, stdout, stderr).split('\n')
 }
 
 /** The finding of `nuib check` and `nuib package --plan` when the generated code on disk is not up to date. */

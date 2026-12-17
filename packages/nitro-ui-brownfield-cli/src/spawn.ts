@@ -50,10 +50,10 @@ export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export const bunExecutable = () => (process.versions.bun !== undefined ? process.execPath : 'bun')
 
 /**
- * The runtime for a plain JavaScript command of an installed package (one that runs on Node and on Bun): this
- * process when it runs on Bun, else `node` from PATH, the runtime this CLI itself was started with.
+ * The runtime for a plain JavaScript command of an installed package (one that runs on Node and on Bun): the
+ * executable of this process, Bun or Node, so the command never depends on what PATH holds.
  */
-export const javaScriptRuntime = () => (process.versions.bun !== undefined ? process.execPath : 'node')
+export const javaScriptRuntime = () => process.execPath
 
 /** Whether an executable named `name` is in one of the PATH directories. */
 export function onPath(name: string, path = process.env.PATH ?? ''): boolean {
