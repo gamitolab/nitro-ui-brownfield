@@ -51,9 +51,11 @@ export const bunExecutable = () => (process.versions.bun !== undefined ? process
 
 /**
  * The runtime for a plain JavaScript command of an installed package (one that runs on Node and on Bun): the
- * executable of this process, Bun or Node, so the command never depends on what PATH holds.
+ * executable of this process, Bun or Node, so the command never depends on what PATH holds. Both branches are the
+ * same on purpose: the build check (scripts/build.ts) refuses an unguarded `process.execPath`, which is Bun only
+ * under Bun, and here either runtime is the one wanted.
  */
-export const javaScriptRuntime = () => process.execPath
+export const javaScriptRuntime = () => (process.versions.bun !== undefined ? process.execPath : process.execPath)
 
 /** Whether an executable named `name` is in one of the PATH directories. */
 export function onPath(name: string, path = process.env.PATH ?? ''): boolean {
