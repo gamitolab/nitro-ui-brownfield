@@ -12,7 +12,7 @@ import { type Context, prepare, projectModule, requirePreparedPlatform } from '.
 import { writeBytecodeSourceMap } from './publish/sourcemap'
 import { androidSdk, hasDebugInfo, ndkTools, parseBuildId, parseCodeSize, SYMBOLS_DIRECTORY } from './publish/symbols'
 import { leakForbidList, symbolsPolicy } from './platform/leaks'
-import { androidModules, leaveOutAndroidModules } from './platform/left-out-modules'
+import { androidContractModule, applyAndroidContractModule } from './platform/contract-module'
 import { moduleSetupOf } from './platform/module-setup'
 import { patchFiles } from './platform/patch-files'
 import { gradlePrefixMapProperty, PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps } from './platform/prefix-map'
@@ -205,7 +205,7 @@ export function androidPackagingInvocation(input: {
   sources: string
   kotlinPackageName: string
   prefixMaps: PrefixMap[]
-  /** The contract library's directory when its module is linked (platform/left-out-modules.ts, androidModules). */
+  /** The contract library's directory when its module is compiled in (platform/contract-module.ts, androidContractModule). */
   contractLibrary?: string
 }): Invocation {
   const { context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary } = input
@@ -274,9 +274,9 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const pathsFile = await requirePreparedPlatform(project, 'android')
   const paths = (await readProperties(pathsFile)) as unknown as PathsProperties
   const configDirectory = paths.configDirectory
-  // Before anything reads the prepared configuration: the modules left out of the binary leave the build entirely;
-  // the contract library's module stays when the project has contracts.
-  const { contractLibrary } = await leaveOutAndroidModules(configDirectory, context.contracts !== undefined)
+  // Before anything reads the prepared configuration: the contract library's module stays when the project has
+  // contracts and leaves the build entirely when it has none.
+  const { contractLibrary } = await applyAndroidContractModule(configDirectory, context.contracts !== undefined)
   const packages = JSON.parse(await readFile(join(configDirectory, 'packages.json'), 'utf8')) as {
     packages: Record<string, string>
     modules: { directory: string; name: string }[]
@@ -501,7 +501,7 @@ export async function planAndroid(context: Context, abis: string[], variant: Var
   const prefixMaps = await pathPrefixMaps({ workspace: context.normalize[0]!, home: homedir() })
   // The decision the run makes, read without changing the prepared files.
   const prepared = JSON.parse(await readFile(join(paths.configDirectory!, 'packages.json'), 'utf8')) as { modules: { directory: string }[] }
-  const { contractLibrary } = androidModules(prepared.modules, context.contracts !== undefined)
+  const { contractLibrary } = androidContractModule(prepared.modules, context.contracts !== undefined)
   const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary })
   const script = JSON.parse(await run(invocation.command, { env: { ...invocation.env, PLAN: '1' } })) as Record<string, unknown>
   const wrapper = gradleWrapper(cliDirectoryOf(context))

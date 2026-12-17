@@ -1,15 +1,19 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { readdir, realpath } from 'node:fs/promises'
+import { readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { CONTRACT_PACKAGE } from '../contracts/generator'
 
 /**
- * The Nitro module of nitro-ui-brownfield-contract, as `nitro-ui prepare` lists it among the project's modules.
+ * The Nitro module of nitro-ui-brownfield-contract, as `nitro-ui prepare` lists it among the project's modules, and
+ * what each binary does with it, decided here and nowhere else.
  *
- * On iOS it is never linked from the package nitro-ui prepare writes for it: for a project with contracts the binary
- * manifest (scripts/ios/binary-package.swift in nitro-ui-brownfield) compiles it into the binary from its own targets,
- * and for a project without contracts there is nothing to compile (the library ships no contract code: its Nitro core
- * needs the code the generator writes).
+ * A project with contracts: both binaries compile it in. iOS compiles it into the binary's one public module from the
+ * binary manifest's own targets (scripts/ios/binary-package.swift in nitro-ui-brownfield), never from the package
+ * nitro-ui prepare writes for it (iosContractModule); Android compiles the library as the packaging build's fourth
+ * Gradle project, and the module's C++ joins `libNitroUIRuntime.so` as nitro-ui prepare wires it (androidContractModule).
+ * A project without contracts: neither binary carries it, because there is no generated code to compile (the
+ * library's Nitro core needs the code the generator writes). iOS does not link it; Android strips it from the
+ * prepared files (applyAndroidContractModule).
  */
 export interface ContractModule {
   /** The module's package directory, as nitro-ui prepare resolved it (a real path). */
@@ -51,6 +55,19 @@ export async function wrapperModuleDirectory(native: string, wrapper: string): P
   const links = await readdir(join(native, wrapper))
   const target = links.find((link) => link !== 'Package.swift')
   return target === undefined ? undefined : dirname(await realpath(join(native, wrapper, target)))
+}
+
+/**
+ * `found` (the prepared contract module, or what stands for it) when the project has contracts, undefined without.
+ * Throws when the project has contracts and nitro-ui prepare listed no contract module: the binary would carry none of
+ * their code while the manifest lists them.
+ */
+export function contractModuleToCompile<T>(found: T | undefined, hasContracts: boolean): T | undefined {
+  if (!hasContracts) return undefined
+  if (found === undefined) {
+    throw new Error(`The project has contracts, but nitro-ui prepare listed no Nitro module of ${CONTRACT_PACKAGE}: declare it in the project's dependencies and install`)
+  }
+  return found
 }
 
 /** The contract library's module among the module packages (`app-*`) of `.nitro/native`, or undefined. */
@@ -112,4 +129,80 @@ export async function contractGeneratedFiles(library: string): Promise<string[]>
   await visit('nitrogen/generated/apple')
   await visit('nitrogen/generated/shared')
   return found
+}
+
+/**
+ * The iOS decision: the contract library's module as nitro-ui prepare listed it (`prepared`), which the staging
+ * package never links or registers from its prepared package, and the same module when the binary compiles it in
+ * (`compiledIn`): for a project with contracts only (contractModuleToCompile).
+ */
+export async function iosContractModule(native: string, entries: string[], hasContracts: boolean): Promise<{ prepared?: ContractModule; compiledIn?: ContractModule }> {
+  const prepared = await preparedContractModule(native, entries)
+  return { prepared, compiledIn: contractModuleToCompile(prepared, hasContracts) }
+}
+
+/** The three files of `.nitro/android` that bring a project module into the Android build. */
+export interface AndroidModuleFiles {
+  /** `packages.json`: its `modules` list gives `:runtime` the module's Kotlin and its `android/nitro-ui.gradle`. */
+  packages: string
+  /** `modules.cmake`: the module's native library, linked into `libNitroUIRuntime.so`. */
+  modulesCmake: string
+  /** `NitroUIAppOnLoad.cpp`: registers the module's JNI natives when the library loads. */
+  onLoad: string
+}
+
+/**
+ * The three files without `module`, as nitro-ui prepare (0.6.1) writes them for a project without it. Throws when the
+ * module is not where that format puts it, which means nitro-ui prepare changed its format.
+ */
+export function withoutAndroidModule(files: AndroidModuleFiles, module: ContractModule): AndroidModuleFiles {
+  const packages = JSON.parse(files.packages) as { modules: { directory: string; androidLibrary: string }[] }
+  const name = module.androidLibrary
+  const start = files.modulesCmake.indexOf(`add_library(${name} STATIC)\n`)
+  const endLine = `target_link_libraries(NitroUIRuntime PRIVATE ${name})\n`
+  const end = files.modulesCmake.indexOf(endLine, start)
+  const include = `#include <${name}/private/${name}OnLoad.hpp>\n`
+  const call = `  margelo::nitro::${module.namespace}::registerAllNatives();\n`
+  if (start < 0 || end < 0 || !files.onLoad.includes(include) || !files.onLoad.includes(call)) {
+    throw new Error(`nitro-ui prepare listed the Nitro module ${name} in a format nuib package does not read (.nitro/android/modules.cmake, NitroUIAppOnLoad.cpp)`)
+  }
+  packages.modules = packages.modules.filter((entry) => entry.androidLibrary !== name)
+  return {
+    packages: `${JSON.stringify(packages, undefined, 2)}\n`,
+    modulesCmake: files.modulesCmake.slice(0, start) + files.modulesCmake.slice(end + endLine.length),
+    onLoad: files.onLoad.replace(include, '').replace(call, ''),
+  }
+}
+
+/** The Android decision for the contract library's module: at most one of the two is set. */
+export interface AndroidContractModule {
+  /** A project without contracts: the module the prepared files no longer list, so nothing of the library is compiled. */
+  stripped?: ContractModule
+  /** A project with contracts: the library's directory, which the packaging build compiles as its fourth Gradle project. */
+  contractLibrary?: string
+}
+
+/**
+ * The Android decision for the modules of the prepared `packages.json`, read without changing anything (`--plan`
+ * uses it as is). Throws when the project has contracts and nitro-ui prepare listed no contract module.
+ */
+export function androidContractModule(modules: { directory: string }[], hasContracts: boolean): AndroidContractModule {
+  const found = modules.map((module) => contractModule(module.directory)).find((module) => module !== undefined)
+  if (!hasContracts) return found === undefined ? {} : { stripped: found }
+  return { contractLibrary: contractModuleToCompile(found, true)!.directory }
+}
+
+/**
+ * Applies the Android decision (androidContractModule) to the prepared configuration directory, before the packaging
+ * build reads it: a stripped module leaves its three files, which nitro-ui prepare writes again on its next run; a
+ * compiled-in module stays as prepare wrote it. Returns the decision.
+ */
+export async function applyAndroidContractModule(configDirectory: string, hasContracts: boolean): Promise<AndroidContractModule> {
+  const paths = { packages: join(configDirectory, 'packages.json'), modulesCmake: join(configDirectory, 'modules.cmake'), onLoad: join(configDirectory, 'NitroUIAppOnLoad.cpp') }
+  const packages = await readFile(paths.packages, 'utf8')
+  const decision = androidContractModule((JSON.parse(packages) as { modules: { directory: string }[] }).modules, hasContracts)
+  if (decision.stripped === undefined) return decision
+  const files = withoutAndroidModule({ packages, modulesCmake: await readFile(paths.modulesCmake, 'utf8'), onLoad: await readFile(paths.onLoad, 'utf8') }, decision.stripped)
+  for (const key of ['packages', 'modulesCmake', 'onLoad'] as const) await writeFile(paths[key], files[key])
+  return decision
 }

@@ -15,7 +15,7 @@ import { parseCodeSize, parseMachOUuid, SYMBOLS_DIRECTORY } from './publish/symb
 import { neutralizeDsymRelocations } from './platform/dsym'
 import { PATH_MAP_VERSION, type PrefixMap, pathPrefixMaps, xcodePrefixMapSettings } from './platform/prefix-map'
 import { patchFiles } from './platform/patch-files'
-import { CONTRACT_FACADE_DIRECTORY, type ContractModule, contractFacadeLinks, contractGeneratedFiles, preparedContractModule, wrapperModuleDirectory } from './platform/contract-module'
+import { CONTRACT_FACADE_DIRECTORY, type ContractModule, contractFacadeLinks, contractGeneratedFiles, iosContractModule, wrapperModuleDirectory } from './platform/contract-module'
 import { stagedModuleFiles, OWN_MODULE_PACKAGE, projectModules } from './platform/project-modules'
 import { DEV_SERVER_INFO_KEY, iosBuildSettings, VARIANT_INFO_KEY, type Variant } from './variant'
 
@@ -209,16 +209,6 @@ export function iosEngineSettings(input: {
     pathMap: PATH_MAP_VERSION,
     ...(input.contracts === true ? { contracts: 'compiled in' } : {}),
   }
-}
-
-/**
- * The contract library's module as nitro-ui prepare listed it (`prepared`), and the same module when the iOS binary
- * compiles it in (`compiledIn`): for a project with contracts. With none there is nothing to compile
- * (platform/contract-module.ts); the binary never links it from its prepared package either way.
- */
-export async function iosContractModule(native: string, entries: string[], hasContracts: boolean): Promise<{ prepared?: ContractModule; compiledIn?: ContractModule }> {
-  const prepared = await preparedContractModule(native, entries)
-  return { prepared, compiledIn: hasContracts ? prepared : undefined }
 }
 
 /** A command `nuib package` runs, as `--plan` prints it. */

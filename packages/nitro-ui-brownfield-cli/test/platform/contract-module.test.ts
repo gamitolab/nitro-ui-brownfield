@@ -3,18 +3,16 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { discoverContracts, generateContracts, readProjectContracts } from '../../src/contracts/generator'
-import { iosContractModule } from '../../src/ios'
-import { wrapperModuleDirectory } from '../../src/platform/contract-module'
-import { leaveOutAndroidModules, leftOutModule } from '../../src/platform/left-out-modules'
+import { applyAndroidContractModule, contractModule, iosContractModule, withoutAndroidModule, wrapperModuleDirectory } from '../../src/platform/contract-module'
 import { projectModules } from '../../src/platform/project-modules'
 import { contractsProject, ORDERS_CONTRACT } from '../contracts/fixture'
 
 /*
- * The contract library's Nitro module on iOS: the binary compiles it in for a project with contracts (the Android
- * decision: android-modules.test.ts). These tests run the real `nitro-ui prepare` (the one examples/surfaces installs) on a project that
- * depends on nitro-links and on a copy of nitro-ui-brownfield-contract as a registry install has it, then feed what it
- * wrote to the functions that decide what the iOS staging package links and registers and what the Android packaging
- * build compiles.
+ * The contract library's Nitro module in the binaries: compiled in for a project with contracts, absent from both
+ * binaries without (the Android decision in detail: android-modules.test.ts). These tests run the real `nitro-ui
+ * prepare` (the one examples/surfaces installs) on a project that depends on nitro-links and on a copy of
+ * nitro-ui-brownfield-contract as a registry install has it, then feed what it wrote to the functions that decide what
+ * the iOS staging package links and registers and what the Android packaging build compiles.
  */
 
 type State = 'no contract file' | 'contract files, nothing generated' | 'one contract generated'
@@ -42,16 +40,16 @@ async function preparedProject(state: State, contract = true) {
 const read = (path: string) => readFile(path, 'utf8')
 
 describe('the contract module in the binary', () => {
-  test('decided by the package name: the contract library may be left out of the Android binary, another Nitro module never', async () => {
+  test('decided by the package name: the contract library is the contract module, another Nitro module never', async () => {
     const { project, library } = await preparedProject('no contract file')
-    expect(leftOutModule(library!)).toEqual({
+    expect(contractModule(library!)).toEqual({
       directory: library!,
       appleModule: 'NitroBrownfieldContractCore',
       wrapper: 'app-nitrobrownfieldcontractcore',
       namespace: 'nitrouibrownfieldcontract',
       androidLibrary: 'NitroBrownfieldContractCore',
     })
-    expect(leftOutModule(join(project, 'node_modules/nitro-links'))).toBeUndefined()
+    expect(contractModule(join(project, 'node_modules/nitro-links'))).toBeUndefined()
   }, 60_000)
 
   for (const state of ['no contract file', 'contract files, nothing generated', 'one contract generated'] as const) {
@@ -79,37 +77,55 @@ describe('the contract module in the binary', () => {
   }
 })
 
-describe('no module is both left out of a binary and linked into it', () => {
-  // When the last platform stops leaving the contract module out, left-out-modules.ts goes, and this test with it.
-  test('one contract generated: what each platform links is not what left-out-modules.ts leaves out of it', async () => {
-    const { project } = await preparedProject('one contract generated')
+/** What each platform does with the contract module of a prepared project: whether the binary carries it, and whether it is kept out. */
+async function contractModuleInBinaries(project: string, hasContracts: boolean) {
+  const native = join(project, '.nitro/native')
+  const entries = (await readdir(native)).sort()
+  const appPackage = await read(join(project, '.nitro/app/Package.swift'))
+  const appSource = await read(join(project, '.nitro/app/Sources/NitroUIApp.cpp'))
+  // iOS: compiled in from the binary manifest's targets, or absent; never linked from the package nitro-ui prepare wrote.
+  const ios = await iosContractModule(native, entries, hasContracts)
+  const iosLinked = await Promise.all(projectModules(appPackage, appSource, [ios.prepared!]).packages.map(async (entry) => (await wrapperModuleDirectory(native, entry.package))!))
+  // Android: compiled in as the fourth Gradle project with the prepared files untouched, or stripped from them.
+  const config = join(project, '.nitro/android')
+  const android = await applyAndroidContractModule(config, hasContracts)
+  const androidListed = (JSON.parse(await read(join(config, 'packages.json'))).modules as { directory: string }[]).map((module) => module.directory)
+  const directory = ios.prepared!.directory
+  return {
+    ios: { compiledIn: ios.compiledIn?.directory === directory, keptOut: ios.compiledIn === undefined && !iosLinked.includes(directory) },
+    android: { compiledIn: android.contractLibrary === directory && androidListed.includes(directory), keptOut: android.stripped?.directory === directory && !androidListed.includes(directory) },
+  }
+}
+
+describe('the contract module is either in a binary or kept out of it, never both', () => {
+  for (const [state, hasContracts] of [
+    ['no contract file', false],
+    ['one contract generated', true],
+  ] as const) {
+    test(`${state}: on iOS and on Android`, async () => {
+      const { project } = await preparedProject(state)
+      const both = await contractModuleInBinaries(project, hasContracts)
+      expect(both).toEqual({
+        ios: { compiledIn: hasContracts, keptOut: !hasContracts },
+        android: { compiledIn: hasContracts, keptOut: !hasContracts },
+      })
+    }, 60_000)
+  }
+
+  test('contracts without a prepared contract module stop the iOS run instead of packaging none of their code', async () => {
+    const { project } = await preparedProject('no contract file', false)
     const native = join(project, '.nitro/native')
     const entries = (await readdir(native)).sort()
-    const appPackage = await read(join(project, '.nitro/app/Package.swift'))
-    const appSource = await read(join(project, '.nitro/app/Sources/NitroUIApp.cpp'))
-
-    // iOS: the project's modules the staging package links, plus the contract module compiled in.
-    const contract = await iosContractModule(native, entries, true)
-    const iosLinked = [
-      ...(await Promise.all(projectModules(appPackage, appSource, [contract.prepared!]).packages.map(async (entry) => (await wrapperModuleDirectory(native, entry.package))!))),
-      contract.compiledIn!.directory,
-    ]
-    // Android: the modules packages.json lists after the Android step left its modules out.
-    const config = join(project, '.nitro/android')
-    const decision = await leaveOutAndroidModules(config, true)
-    const androidLinked = (JSON.parse(await read(join(config, 'packages.json'))).modules as { directory: string }[]).map((module) => module.directory)
-
-    const leftOut = decision.leftOut.map((module) => module.directory)
-    expect(iosLinked).toContain(contract.prepared!.directory)
-    expect(androidLinked).toContain(contract.prepared!.directory)
-    expect(androidLinked.filter((directory) => leftOut.includes(directory))).toEqual([])
+    expect(await iosContractModule(native, entries, false)).toEqual({ prepared: undefined, compiledIn: undefined })
+    await expect(iosContractModule(native, entries, true)).rejects.toThrow(
+      "The project has contracts, but nitro-ui prepare listed no Nitro module of nitro-ui-brownfield-contract: declare it in the project's dependencies and install",
+    )
   }, 60_000)
 })
 
 test('a module missing from the prepared Android files is a format change, not a silent pass', async () => {
-  const { withoutAndroidModules } = await import('../../src/platform/left-out-modules')
   const module = { directory: '/m', appleModule: 'M', wrapper: 'app-m', namespace: 'm', androidLibrary: 'M' }
-  expect(() => withoutAndroidModules({ packages: '{"modules":[]}', modulesCmake: '', onLoad: '' }, [module])).toThrow(
+  expect(() => withoutAndroidModule({ packages: '{"modules":[]}', modulesCmake: '', onLoad: '' }, module)).toThrow(
     'nitro-ui prepare listed the Nitro module M in a format nuib package does not read (.nitro/android/modules.cmake, NitroUIAppOnLoad.cpp)',
   )
 })

@@ -4,13 +4,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { androidPackagingInvocation } from '../../src/android'
 import { discoverContracts, generateContracts, readProjectContracts } from '../../src/contracts/generator'
-import { androidModules, leaveOutAndroidModules } from '../../src/platform/left-out-modules'
+import { androidContractModule, applyAndroidContractModule } from '../../src/platform/contract-module'
 import type { Context } from '../../src/project'
 import { contractsProject, ORDERS_CONTRACT } from '../contracts/fixture'
 
 /*
  * The Android decision for the contract library's Nitro module: linked into the binary when the project has contracts
- * (the packaging build compiles the library as its fourth Gradle project), left out otherwise. These tests run the real
+ * (the packaging build compiles the library as its fourth Gradle project), stripped from the prepared files otherwise. These tests run the real
  * `nitro-ui prepare` (the one examples/surfaces installs) on a project that depends on nitro-links and on a copy of
  * nitro-ui-brownfield-contract as a registry install has it, then apply the decision to what it wrote and build the
  * packaging build's inputs from it, as `nuib package` does.
@@ -70,29 +70,29 @@ describe('the Android build links the contract module exactly when the project h
     ['contract files, nothing generated', false],
     ['one contract generated', true],
   ] as const) {
-    test(`${state}: the module is either left out or linked, never both`, async () => {
+    test(`${state}: the module is either stripped or linked, never both`, async () => {
       const { project, library } = await preparedProject(state)
       expect((await namedInPreparedFiles(project))['modules.cmake']).toBe(true) // what nitro-ui prepare wrote
 
-      const decision = await leaveOutAndroidModules(config(project), contracts)
+      const decision = await applyAndroidContractModule(config(project), contracts)
       const env = invocationFor(project, decision.contractLibrary).env!
-      const leftOut = decision.leftOut.some((module) => module.androidLibrary === 'NitroBrownfieldContractCore')
+      const stripped = decision.stripped?.androidLibrary === 'NitroBrownfieldContractCore'
       const linked = env.CONTRACT_LIBRARY !== undefined
-      expect({ leftOut, linked }).toEqual({ leftOut: !contracts, linked: contracts })
-      // Linked: its C++ and registration stay where prepare put them and the packaging build gets the library; left
-      // out: none of the three files names it and the packaging build gets no fourth project.
+      expect({ stripped, linked }).toEqual({ stripped: !contracts, linked: contracts })
+      // Linked: its C++ and registration stay where prepare put them and the packaging build gets the library;
+      // stripped: none of the three files names it and the packaging build gets no fourth project.
       expect(await namedInPreparedFiles(project)).toEqual({ 'packages.json': linked, 'modules.cmake': linked, 'NitroUIAppOnLoad.cpp': linked })
       if (linked) expect(env.CONTRACT_LIBRARY).toBe(library!)
       else expect(Object.keys(env)).not.toContain('CONTRACT_LIBRARY')
       // A second pass changes nothing.
-      expect(await leaveOutAndroidModules(config(project), contracts)).toEqual(contracts ? { leftOut: [], contractLibrary: library! } : { leftOut: [] })
+      expect(await applyAndroidContractModule(config(project), contracts)).toEqual(contracts ? { contractLibrary: library! } : {})
     }, 60_000)
   }
 
   test('no contracts: the Android build gets the prepared files of a project without the contract library', async () => {
     const { project } = await preparedProject('contract files, nothing generated')
     const { project: without } = await preparedProject('contract files, nothing generated', false)
-    await leaveOutAndroidModules(config(project), false)
+    await applyAndroidContractModule(config(project), false)
     for (const name of ['modules.cmake', 'NitroUIAppOnLoad.cpp']) {
       expect(await read(join(config(project), name))).toBe(await read(join(config(without), name)))
     }
@@ -100,17 +100,17 @@ describe('the Android build links the contract module exactly when the project h
     expect((await preparedModules(project)).map((module) => module.name)).toEqual(['NitroLinks'])
   }, 60_000)
 
-  test('a project without the contract library: nothing to leave out, nothing linked, no fourth project', async () => {
+  test('a project without the contract library: nothing to strip, nothing linked, no fourth project', async () => {
     const { project } = await preparedProject('no contract file', false)
-    const decision = await leaveOutAndroidModules(config(project), false)
-    expect(decision).toEqual({ leftOut: [] })
+    const decision = await applyAndroidContractModule(config(project), false)
+    expect(decision).toEqual({})
     expect(Object.keys(invocationFor(project, decision.contractLibrary).env!)).not.toContain('CONTRACT_LIBRARY')
   }, 60_000)
 })
 
 test('contracts without a prepared contract module stop the run instead of packaging none of their code', () => {
-  expect(() => androidModules([{ directory: '/nowhere/nitro-links' }], true)).toThrow(
-    "The project has contracts, but nitro-ui prepare listed no Nitro module of nitro-ui-brownfield-contract: list it in the project's own dependencies and install",
+  expect(() => androidContractModule([{ directory: '/nowhere/nitro-links' }], true)).toThrow(
+    "The project has contracts, but nitro-ui prepare listed no Nitro module of nitro-ui-brownfield-contract: declare it in the project's dependencies and install",
   )
-  expect(androidModules([{ directory: '/nowhere/nitro-links' }], false)).toEqual({ leftOut: [] })
+  expect(androidContractModule([{ directory: '/nowhere/nitro-links' }], false)).toEqual({})
 })
