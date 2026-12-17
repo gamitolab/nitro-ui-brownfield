@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { cp, mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, realpath, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { engineHash, type EngineSpec, isNativeSource, readFingerprint } from '../src/hash'
@@ -123,6 +123,66 @@ describe('engine hash', () => {
     const prepared = join(elsewhere, 'apps/app/.nitro/native/nitro-ui-runtime/Package.swift')
     await writeFile(prepared, (await readFile(prepared, 'utf8')).replaceAll(root, elsewhere))
     expect((await engineHash(spec(elsewhere))).hash).toBe((await engineHash(spec(root))).hash)
+  })
+})
+
+describe('engine hash: the generated code of the contract library (exclude)', () => {
+  // The contract library as a workspace package (walked file by file) and as a registry install (name@version), both
+  // reached through a prepared symlink as `.nitro/native` reaches a native module. `generated/` is what its generator
+  // writes for the app, `nitrogen/generated/` what nitro-ui prepare writes from it: both change with every contract edit.
+  async function contractLibrary(base: string): Promise<{ spec: EngineSpec; library: string; exclude: string[] }> {
+    const library = join(base, 'nitro-ui-brownfield-contract')
+    await write(join(library, 'package.json'), JSON.stringify({ name: 'nitro-ui-brownfield-contract', version: '0.1.1' }))
+    await write(join(library, 'ios/Sources/NitroBrownfieldContract/Contracts.swift'), 'public enum Contracts {}\n')
+    await write(join(library, 'generated/swift/facade/Shop.swift'), 'public struct Shop {}\n')
+    await write(join(library, 'generated/specs/Shop.nitro.ts'), 'export interface Shop {}\n')
+    await write(join(library, 'nitrogen/generated/ios/swift/HybridShopSpec.swift'), 'protocol HybridShopSpec {}\n')
+    const prepared = join(root, 'apps/app/.nitro/native/nitro-ui-brownfield-contract')
+    await symlink(library, prepared)
+    const real = await realpath(library)
+    return {
+      spec: { ...spec(root), roots: [...spec(root).roots, { label: 'native/nitro-ui-brownfield-contract', path: prepared }] },
+      library,
+      exclude: [join(real, 'generated'), join(real, 'nitrogen', 'generated')],
+    }
+  }
+
+  async function editGenerated(library: string) {
+    await writeFile(join(library, 'generated/swift/facade/Shop.swift'), 'public struct Shop { let edited = 1 }\n')
+    await write(join(library, 'generated/swift/facade/Orders.swift'), 'public struct Orders {}\n')
+    await writeFile(join(library, 'nitrogen/generated/ios/swift/HybridShopSpec.swift'), 'protocol HybridShopSpec { func edited() }\n')
+  }
+
+  test('a workspace package: an edit of its generated code does not move the engine key; its own native source does', async () => {
+    const { spec: base, library, exclude } = await contractLibrary(join(root, 'packages'))
+    const excluding = { ...base, exclude }
+    const before = await engineHash(excluding)
+    const labels = before.inputs.map((input) => input.label)
+    expect(labels).toContain('native/nitro-ui-brownfield-contract/ios/Sources/NitroBrownfieldContract/Contracts.swift')
+    expect(labels.filter((label) => label.includes('/generated/'))).toEqual([])
+    const unexcluded = await engineHash(base)
+    await editGenerated(library)
+    expect((await engineHash(excluding)).hash).toBe(before.hash)
+    // Without the exclusion the same edit would change the engine key: this is what the exclusion is for.
+    expect((await engineHash(base)).hash).not.toBe(unexcluded.hash)
+    await writeFile(join(library, 'ios/Sources/NitroBrownfieldContract/Contracts.swift'), 'public enum Contracts { case edited }\n')
+    expect((await engineHash(excluding)).hash).not.toBe(before.hash)
+  })
+
+  test('a registry install counts as name@version, with or without the exclusion, whatever its generated code holds', async () => {
+    const { spec: base, library, exclude } = await contractLibrary(join(root, 'node_modules/.bun/nitro-ui-brownfield-contract@0.1.1/node_modules'))
+    const before = await engineHash(base)
+    expect(before.inputs.map((input) => input.label)).toContain('native/nitro-ui-brownfield-contract: nitro-ui-brownfield-contract@0.1.1')
+    expect((await engineHash({ ...base, exclude })).hash).toBe(before.hash)
+    await editGenerated(library)
+    expect((await engineHash(base)).hash).toBe(before.hash)
+    expect((await engineHash({ ...base, exclude })).hash).toBe(before.hash)
+  })
+
+  test('a spec without exclusions, or with exclusions that match nothing, hashes as before', async () => {
+    const before = await engineHash(spec(root))
+    expect((await engineHash({ ...spec(root), exclude: [] })).hash).toBe(before.hash)
+    expect((await engineHash({ ...spec(root), exclude: [join(root, 'elsewhere/generated')] })).hash).toBe(before.hash)
   })
 })
 

@@ -5,7 +5,7 @@ import { basename, dirname, join, relative } from 'node:path'
 import { formatReport, type LayerReport, readJson, writeJson } from './cache'
 import type { Contract } from './contract'
 import { emitKotlin, kotlinPackage } from './emit'
-import { engineHash, type EngineSpec, readFingerprint, sha256 } from './hash'
+import { engineHash, type EngineSpec, readFingerprint, sha256, withContractKey } from './hash'
 import type { AndroidOutput, AndroidSymbols } from './manifest'
 import { run, versionOf } from './process'
 import { type Context, prepare, projectModule, requirePreparedPlatform } from './project'
@@ -40,7 +40,7 @@ import type { Variant } from './variant'
  * - facade: the Kotlin generated from the contract (emit.ts) in package `<group>.<name in lower case>`, written to
  *   `<cache>/facade/android/src` and compiled into the library module by the packaging build. Its key is the
  *   SHA-256 of the generated source and of the module setup the library's Gradle build generates into the same
- *   module (platform/module-setup.ts); the source is rewritten only when it changes, so Gradle's Kotlin compile stays
+ *   module (platform/module-setup.ts), plus the contract key of a project with contracts; the source is rewritten only when it changes, so Gradle's Kotlin compile stays
  *   up to date otherwise. It never touches the native build tree.
  * - content: main.js (Hermes bytecode) and images, rebuilt every run (the script deletes Gradle's bundle output).
  *
@@ -230,6 +230,29 @@ export function androidPackagingInvocation(input: {
   }
 }
 
+/**
+ * The facade key of the Android step: the SHA-256 of the generated Kotlin and of the module setup the library's Gradle
+ * build generates into the same module; for a project with contracts, that and its contract key
+ * (contracts/generator.ts), so an edit of a contract, which leaves the surfaces' Kotlin as it was, is still another key.
+ */
+export function androidFacadeKey(generated: { path: string; text: string }, moduleSetup: string, contractKey?: string): string {
+  return withContractKey(sha256([`${generated.path}\n${generated.text}`, `module setup\n${moduleSetup}`].join('\n')), contractKey)
+}
+
+/**
+ * Whether the facade sources on disk are this run's: the marker of the last successful packaging names this facade
+ * key and every generated file is there with the same text. A hit leaves the sources alone, so Gradle's Kotlin compile
+ * stays up to date and the facade classes of the last build are the ones packaged.
+ */
+export async function androidFacadeHit(markerKey: string | undefined, facadeKey: string, sources: string, files: { path: string; text: string }[]): Promise<boolean> {
+  if (markerKey !== facadeKey) return false
+  for (const file of files) {
+    const path = join(sources, file.path)
+    if (!existsSync(path) || (await readFile(path, 'utf8')) !== file.text) return false
+  }
+  return true
+}
+
 /** nitro-ui-cli's directory: `context.cli` is its `src/cli.ts`. */
 export const cliDirectoryOf = (context: Context) => dirname(dirname(context.cli))
 
@@ -253,7 +276,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   // Modules that Nitro UI sets up from NitroActivity.onCreate: the library's Gradle build generates that setup.
   const moduleSetup = await moduleSetupOf(library, configDirectory)
   for (const warning of moduleSetup.warnings) context.log(`android: ${warning}`)
-  const facadeKey = sha256([`${generated.path}\n${generated.text}`, `module setup\n${moduleSetup.text}`].join('\n'))
+  const facadeKey = androidFacadeKey(generated, moduleSetup.text, context.contracts?.key)
   const wrapperProperties = gradleWrapper(cliDirectoryOf(context)).properties
   const runtimeGradle = await readFile(join(paths.runtimeDirectory, 'build.gradle.kts'), 'utf8')
   const packagingGradle = await readFile(join(library, 'android/packaging/build.gradle.kts'), 'utf8')
@@ -281,6 +304,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
     ],
     settings: androidEngineSettings(abis, variant, toolchain),
     normalize: context.normalize,
+    exclude: context.contracts?.engineExclusions,
   }
   const engine = await engineHash(spec)
   const markerFile = join(cache, 'engine/android/engine.json')
@@ -295,11 +319,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const sources = join(facadeDirectory, 'src')
   const facadeMarkerFile = join(facadeDirectory, 'facade.json')
   const facadeMarker = await readJson<{ key: string }>(facadeMarkerFile)
-  let facadeHit = facadeMarker?.key === facadeKey
-  for (const file of [generated]) {
-    const path = join(sources, file.path)
-    facadeHit = facadeHit && existsSync(path) && (await readFile(path, 'utf8')) === file.text
-  }
+  const facadeHit = await androidFacadeHit(facadeMarker?.key, facadeKey, sources, [generated])
   if (!facadeHit) {
     await rm(sources, { recursive: true, force: true })
     for (const file of [generated]) {
