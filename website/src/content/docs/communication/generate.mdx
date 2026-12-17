@@ -14,6 +14,8 @@ nitro-ui-contract generate 'src/**/*.contract.ts' --js src/contracts/generated \
   --kotlin node_modules/nitro-ui-brownfield-contract/generated/kotlin
 ```
 
+[`nuib package`](/react/publish/) runs this command itself, with these paths, before it builds the binary: a React project packaged with it does not run the command by hand. Run it yourself for a native app that builds the library from source.
+
 An input is a contract file or a pattern. The command expands patterns itself, so quote them; input order does not matter, and a directory is refused with a message that names it.
 
 ## Options
@@ -37,7 +39,7 @@ A second run with the same inputs writes nothing and says so. When a contract is
 The specs, the Swift and the Kotlin must sit inside the contract package's own folder, `generated/specs`, `generated/swift` and `generated/kotlin`, as in the command above:
 
 - `nitro-ui prepare` runs nitrogen in the module's folder and writes its output there, and the Android build reads that folder from the module's path.
-- The generated adapters use the library runtime's internal Swift and Kotlin symbols, so they compile in the library's own Swift package and Gradle module.
+- The generated adapters use the library runtime's internal Swift and Kotlin symbols, so they compile with the library: in its own Swift package and Gradle module in a source build, and into the binary when `nuib package` builds one.
 
 So the app cannot choose that folder. An app has its own copy of the package in `node_modules`, and the command writes into it before `nitro-ui prepare` and before every native build. A reinstall of the package puts back the empty folders, so run the command again after every install: a `postinstall` script is a good place. Where the package is a workspace package shared by several apps, each app stages its own copy and links `node_modules/nitro-ui-brownfield-contract` to it.
 

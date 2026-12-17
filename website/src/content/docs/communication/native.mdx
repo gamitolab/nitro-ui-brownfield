@@ -5,7 +5,7 @@ description: "Provide a contract from the app and consume one that React provide
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-The app imports what the generator wrote for each contract, next to the library's own types: the Swift module `NitroBrownfieldContract`, or the Kotlin package `nitroui.brownfield.contract`. Every example on this page uses the `Shop` and `Orders` contracts from [write a contract](/communication/writing/), with `Orders` declared as:
+The app imports what the generator wrote for each contract, next to the library's own types. On iOS that is the binary's own module (`brownfield.name`) when the app takes the XCFramework `nuib package` builds, or the Swift module `NitroBrownfieldContract` when it builds the library from source. On Android it is the Kotlin package `nitroui.brownfield.contract` either way. Every example on this page uses the `Shop` and `Orders` contracts from [write a contract](/communication/writing/), with `Orders` declared as:
 
 ```ts title="orders.contract.ts"
 export interface Orders extends Contract {
@@ -60,7 +60,7 @@ val provision = Contracts.provide(Shop, ShopHost())
 - **It belongs to no screen.** A host provider is a module-level provider: it answers when no screen the person sees provides the contract. See [who answers a call](/communication/resolution/).
 - **It outlives the JavaScript runtime.** A restart drops every React provider and keeps the host's.
 - **`withdraw()`** removes it; calling it again does nothing. **`setEnabled(false)`** makes it answer nothing until `setEnabled(true)`.
-- **No setup call.** The library binds itself to the base library. On iOS it binds at the first call into it; on Android at process start, through a provider in its manifest. The app may provide its contracts at launch, before it configures the runtime. In Swift, `provide` throws only when the library is not bound, which does not happen in an app that links the base library.
+- **No setup call.** The library binds itself to the base library. On iOS it binds at the first call into it. On Android it binds at the first entry into it, on the main thread, finding its binding by name; there is no manifest provider. A first entry off the main thread fails with `WrongThread` and binds nothing, and the next entry on the main thread binds. The app may provide its contracts at launch, before it configures the runtime. In Swift, `provide` throws only when the library is not bound, which does not happen in an app that links the base library.
 
 ### Provide a value
 

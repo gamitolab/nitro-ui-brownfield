@@ -80,7 +80,7 @@ The native apps never change for development: only the linked artifact does. The
 
 ## Contract examples
 
-<code>{APPS.contractIos}</code> (UIKit) and <code>{APPS.contractAndroid}</code> (Fragments and Views) show [contracts](/communication/overview/): nine contracts called in both directions between the native app and React screens, including providers that fail, contracts nobody provides, values that change while a screen is covered, and restarts from inside a JavaScript call. Unlike the apps above, they build Nitro UI, the base library and the contract library from source, because that is how contracts reach an app today.
+<code>{APPS.contractIos}</code> (UIKit) and <code>{APPS.contractAndroid}</code> (Fragments and Views) show [contracts](/communication/overview/): nine contracts called in both directions between the native app and React screens, including providers that fail, contracts nobody provides, values that change while a screen is covered, and restarts from inside a JavaScript call. Unlike the apps above, they build Nitro UI, the base library and the contract library from source, the other way contracts reach an app besides the binary `nuib package` builds.
 
 Each app has one button per scenario and a log of results, and runs any scenario, or all of them, from the command line. Each scenario logs one line that starts with its name and `PASS` or `FAIL`. Setup and the scenario list are in each app's README; from the repository root:
 

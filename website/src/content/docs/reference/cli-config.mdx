@@ -105,7 +105,7 @@ A shortened example:
 | `nitroUIVersion` | The Nitro UI version the artifact was built with (the installed `nitro-ui-runtime`). |
 | `hashes.contract` | SHA-256 of the contract. It changes when a surface or a prop is added, removed, renamed, retyped or reordered. Compare it between two versions to see whether the contract changed. |
 | `hashes.ios`, `hashes.android` | The `engine`, `framework` and `facade` hashes of the platform. A changed `engine` hash means the native engine changed. |
-| `contract.channels` | Reserved. It is always `[]` in this version and is part of the contract hash. |
+| `contract.channels` | The project's contracts, each with its `name` and the `hash` the contract library's generator gives it; `[]` for a project without contracts. It is part of the contract hash. |
 | `contract.surfaces[]` | Each surface with its `name` and its `props`, in declaration order; each prop has `name`, `optional` and `type`. |
 | `nativeModules[]` | The native modules in the engine: `name`, `package`, `version`. |
 | `platforms.ios` | `minimum`, the Swift `module` the app imports, the `swiftPackage` path, and `slices`: sizes in bytes per slice. `binary` is the size that ships. |

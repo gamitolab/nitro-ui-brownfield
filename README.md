@@ -215,7 +215,6 @@ All of these are known and left as they are in this preview. The full entries (w
 ## Not in this preview
 
 - SwiftUI and Compose wrappers are not part of it.
-- Contracts in the packaged artifact. The contract library, `nitro-ui-brownfield-contract`, gives typed calls and values in both directions between React and the native app, but today it runs only in a native app that builds Nitro UI and this library from source; compiling contracts into the binary `nuib package` builds is coming. See [Contracts: overview](https://nuib.gamitolab.com/communication/overview/).
 - Navigation between React and native screens.
 
 ## Repository layout

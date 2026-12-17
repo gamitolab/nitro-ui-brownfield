@@ -86,13 +86,20 @@ val shown = Contracts.consume(Orders).showOrder("A-42")
 
 ## Where it runs today
 
-<Aside type="caution" title="Source builds only">
-Today the contract library reaches only a native app that builds Nitro UI and this library from source: `nitro-ui prepare` runs nitrogen on the package, and the app's own Xcode and Gradle builds compile the library's Swift, Kotlin and C++ next to Nitro UI. An app that takes the React project as the binary dependency `nuib package` produces cannot use contracts yet; compiling contracts into that binary is coming. The package is not on the npm registry yet: it is published with the next release.
+Contracts reach a native app in two ways:
+
+- **In the binary dependency.** For a React project with contracts, the XCFramework and the AAR that [`nuib package`](/react/publish/) builds carry the contract library and the project's generated code. On iOS they are in the binary's one public module, the name in `brownfield.name`: the app imports that module and finds `Contracts`, `ContractError` and every generated contract type there. On Android they are in the AAR, in the package `nitroui.brownfield.contract`. A project without contract files gets binaries with nothing of the contract library in them.
+- **From source.** A native app that builds Nitro UI from source builds this library too: `nitro-ui prepare` runs nitrogen on the package, and the app's own Xcode and Gradle builds compile the library's Swift, Kotlin and C++ next to Nitro UI. On iOS the app imports `NitroBrownfieldContract`.
+
+A minified Android app keeps what the library needs through the consumer keep rules it ships, which the AAR merges.
+
+<Aside type="caution" title="Not on the registry yet">
+The package is not on the npm registry yet: it is published with the next release.
 </Aside>
 
 ## The package
 
-The app lists both `nitro-ui-brownfield` and `nitro-ui-brownfield-contract` as direct dependencies: `nitro-ui prepare` finds native modules among the app's own dependencies only, and the contract library's native code depends on the base's. Neither side calls a setup function. React code imports `nitro-ui-brownfield-contract`; contract files import only its types.
+The project lists both `nitro-ui-brownfield` and `nitro-ui-brownfield-contract` in its own `dependencies`: `nitro-ui prepare` finds native modules among the project's own `dependencies` and `optionalDependencies` only, and the contract library's native code depends on the base's. `nuib package` stops when a project has contract files and does not declare the library there. Neither side calls a setup function. React code imports `nitro-ui-brownfield-contract`; contract files import only its types.
 
 The generated native code lives inside the package's own folder, so the generator runs again after every install. [Generate the code](/communication/generate/#where-the-native-half-lives) says why and how.
 
