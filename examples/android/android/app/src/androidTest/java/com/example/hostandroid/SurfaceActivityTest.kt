@@ -79,12 +79,28 @@ class SurfaceActivityTest {
     }
   }
 
+  /**
+   * Pushes a surface on the Activity's back stack once the Activity is resumed. A fragment transaction committed
+   * after the Activity saved its state throws ("Can not perform this action after onSaveInstanceState"), and on a
+   * loaded emulator the Activity can be stopped for a moment around its launch. The check and the push run in one
+   * main-thread turn, so the state cannot change between them.
+   */
   private fun pushSurface(scenario: ActivityScenario<MainActivity>, count: Int): SurfaceFragment {
     val fragment = SurfaceFragment.newInstance(SurfaceDescriptor.create("Counter", mapOf("count" to count)))
-    scenario.onActivity { activity ->
-      activity.push(fragment, "Counter $count")
-      activity.supportFragmentManager.executePendingTransactions()
+    var pushed = false
+    val deadline = System.currentTimeMillis() + 10_000L
+    while (!pushed && System.currentTimeMillis() < deadline) {
+      scenario.onActivity { activity ->
+        val resumed = activity.lifecycle.currentState == Lifecycle.State.RESUMED
+        if (resumed && !activity.supportFragmentManager.isStateSaved) {
+          activity.push(fragment, "Counter $count")
+          activity.supportFragmentManager.executePendingTransactions()
+          pushed = true
+        }
+      }
+      if (!pushed) Thread.sleep(100)
     }
+    assertTrue("the Activity was not resumed in time to push surface $count", pushed)
     Host.awaitTrue("surface $count live") { fragment.state == SurfaceState.Live }
     return fragment
   }

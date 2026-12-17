@@ -1,0 +1,3 @@
+# Written by `bun run setup` (scripts/contracts.ts): the staged library and the TypeScript half.
+.contract-module/
+src/contracts/generated/

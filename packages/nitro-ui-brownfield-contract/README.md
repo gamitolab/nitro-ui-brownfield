@@ -8,7 +8,7 @@ This package holds the contract vocabulary, the generator (the reader, the valid
 > runtimes in Swift and Kotlin with the Nitro module that joins them to an app ([The native half](#the-native-half)).
 > How it reaches a host is stated once, in that section. Both native halves bind to the base's surface activity and
 > runtime lifecycle API (`BrownfieldRuntime.activity`, `generation` and the `BrownfieldRuntimeListener` callbacks for
-> them). Example apps are still to come. The website documents the library under
+> them). The example apps are `examples/contract-ios` and `examples/contract-android`. The website documents the library under
 > [Communication](https://nuib.gamitolab.com/communication/overview/).
 
 It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
@@ -289,4 +289,4 @@ nitro-ui-contract generate 'src/**/*.contract.ts' --js src/contracts/generated \
 
 A reinstall of the package puts back the empty folders, so the command runs again after every install. Where the library is a
 workspace source package shared by several apps, each app stages its own copy of the library and links
-`node_modules/nitro-ui-brownfield-contract` to it. Example apps will be added under `examples/`.
+`node_modules/nitro-ui-brownfield-contract` to it. The example apps `examples/contract-ios` and `examples/contract-android` do this with `scripts/contracts.ts`.

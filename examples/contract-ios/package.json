@@ -1,0 +1,27 @@
+{
+  "name": "nitro-ui-brownfield-example-contract-ios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "bun scripts/contracts.ts && nitro-ui prepare",
+    "contracts": "bun scripts/contracts.ts",
+    "contracts:check": "bun scripts/contracts.ts --check",
+    "contracts:variant": "bun scripts/contracts.ts --variant",
+    "prepare:native": "nitro-ui prepare",
+    "typecheck": "tsc --noEmit",
+    "check:words": "bun scripts/check-words.ts",
+    "check:same": "bun scripts/check-same.ts",
+    "test": "bun test scripts"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "nitro-ui-brownfield": "0.1.1",
+    "nitro-ui-brownfield-contract": "0.1.1",
+    "nitro-ui-cli": "0.6.1",
+    "nitro-ui-renderer": "0.6.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

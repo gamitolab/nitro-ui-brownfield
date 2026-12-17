@@ -1,0 +1,4 @@
+android/**/.cxx/
+# Written by `bun run setup` (../contract-ios/scripts/contracts.ts): the staged library and the TypeScript half.
+.contract-module/
+src/contracts/generated/
