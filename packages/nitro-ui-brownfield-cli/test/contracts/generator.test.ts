@@ -41,6 +41,28 @@ describe('discovery: the library resolves from the project and src has *.contrac
     )
   })
 
+  test('contract files with the library resolvable but not declared: an error that says to declare it', async () => {
+    const { project } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT }, { install: 'undeclared' })
+    expect(() => discoverContracts(project)).toThrow(
+      `The project has contract files (src/shop.contract.ts) but nitro-ui-brownfield-contract is not declared in ${join(project, 'package.json')}: declare it in the project's dependencies and run bun install.`,
+    )
+  })
+
+  test('the library resolvable but not declared, without a contract file: the project has no contracts and nothing is said', async () => {
+    const { project } = await contractsProject({}, { install: 'undeclared' })
+    expect(discoverContracts(project)).toEqual({ state: 'none' })
+  })
+
+  test('declared as nitro-ui prepare reads it: dependencies and optionalDependencies count, devDependencies does not', async () => {
+    const { project } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT }, { install: 'undeclared' })
+    const manifest = JSON.parse(await readFile(join(project, 'package.json'), 'utf8'))
+    for (const [field, declared] of [['optionalDependencies', true], ['devDependencies', false], ['dependencies', true]] as const) {
+      await writeFile(join(project, 'package.json'), JSON.stringify({ ...manifest, [field]: { 'nitro-ui-brownfield-contract': '0.1.1' } }))
+      if (declared) expect(discoverContracts(project).state).toBe('contracts')
+      else expect(() => discoverContracts(project)).toThrow('is not declared in')
+    }
+  })
+
   test('files anywhere under src, sorted; node_modules and dot directories are not searched', async () => {
     const { project } = await contractsProject({
       'src/shop.contract.ts': SHOP_CONTRACT,

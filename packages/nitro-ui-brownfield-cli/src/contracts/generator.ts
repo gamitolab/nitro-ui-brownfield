@@ -10,7 +10,8 @@ import { javaScriptRuntime, spawnText } from '../spawn'
  * The typed two-way contracts of a React project (the `nitro-ui-brownfield-contract` library), as `nuib` sees them.
  *
  * The convention is fixed, with no configuration: a project has contracts when `nitro-ui-brownfield-contract` resolves
- * from it and it has files named `*.contract.ts` under `src` (CONTRACT_FILE_PATTERN). The library's generator is the one installed in the
+ * from it, its package.json declares it (projectDeclares) and it has files named `*.contract.ts` under `src`
+ * (CONTRACT_FILE_PATTERN). The library's generator is the one installed in the
  * project, never a dependency of this CLI:
  * - its `./generator` entry is loaded in process for what needs no write: the contracts and their types, the
  *   diagnostics, and every output file in memory, from which come the manifest entries and the contract key;
@@ -70,7 +71,19 @@ export function contractEngineExclusions(library: ContractLibrary): string[] {
   return [join(library.real, 'generated'), join(library.real, 'nitrogen', 'generated')]
 }
 
-/** The contract library installed for the project, or undefined. */
+/**
+ * Whether the project's package.json declares `name` where `nitro-ui prepare` (0.6.1) looks for the Nitro modules it
+ * lists: `dependencies` and `optionalDependencies`, of the project's own package.json only. A library that only
+ * resolves (hoisted, or a development dependency) is not listed, so neither binary would carry its module.
+ */
+function projectDeclares(project: string, name: string): boolean {
+  const manifest = join(project, 'package.json')
+  if (!existsSync(manifest)) return false
+  const { dependencies, optionalDependencies } = JSON.parse(readFileSync(manifest, 'utf8')) as { dependencies?: Record<string, unknown>; optionalDependencies?: Record<string, unknown> }
+  return dependencies?.[name] !== undefined || optionalDependencies?.[name] !== undefined
+}
+
+/** The contract library installed for the project (resolvable, whether declared or not), or undefined. */
 export function contractLibrary(project: string): ContractLibrary | undefined {
   const directory = installedLocation(CONTRACT_PACKAGE, project)
   if (directory === undefined) return undefined
@@ -95,7 +108,7 @@ export function contractFiles(project: string): string[] {
 }
 
 export type ContractDiscovery =
-  /** No library and no contract file: the project has no contracts, and nothing is said about them. */
+  /** No library (or one the project does not declare) and no contract file: no contracts, and nothing is said about them. */
   | { state: 'none' }
   /** The library is installed and no file matches: nothing runs, and one line says so. */
   | { state: 'no-files'; library: ContractLibrary; line: string }
@@ -106,15 +119,21 @@ export class MissingContractLibraryError extends Error {
   override name = 'MissingContractLibraryError'
 }
 
-/** Applies the convention. Contract files without the library are an error that names the package to install. */
+/**
+ * Applies the convention. The library counts as installed when it resolves from the project and the project declares
+ * it (projectDeclares). Contract files without the library are an error that names the package to install.
+ */
 export function discoverContracts(project: string): ContractDiscovery {
-  const library = contractLibrary(project)
+  const resolved = contractLibrary(project)
+  const library = resolved !== undefined && projectDeclares(project, CONTRACT_PACKAGE) ? resolved : undefined
   const files = contractFiles(project)
   if (library === undefined) {
     if (files.length === 0) return { state: 'none' }
+    const named = `${files.slice(0, 3).join(', ')}${files.length > 3 ? `, and ${files.length - 3} more` : ''}`
     throw new MissingContractLibraryError(
-      `The project has contract files (${files.slice(0, 3).join(', ')}${files.length > 3 ? `, and ${files.length - 3} more` : ''}) but ${CONTRACT_PACKAGE} is not installed in ${project}: ` +
-        `add ${CONTRACT_PACKAGE} to the project's dependencies and run bun install.`,
+      resolved === undefined
+        ? `The project has contract files (${named}) but ${CONTRACT_PACKAGE} is not installed in ${project}: add ${CONTRACT_PACKAGE} to the project's dependencies and run bun install.`
+        : `The project has contract files (${named}) but ${CONTRACT_PACKAGE} is not declared in ${join(project, 'package.json')}: declare it in the project's dependencies and run bun install.`,
     )
   }
   if (files.length === 0) {

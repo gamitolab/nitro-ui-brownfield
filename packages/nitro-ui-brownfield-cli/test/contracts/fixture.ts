@@ -46,8 +46,11 @@ export async function installedLibraryCopy(directory: string): Promise<string> {
 }
 
 export interface ContractsProjectOptions {
-  /** `installed`: the library is a directory in the project's node_modules. `linked`: a link to a package elsewhere, as in a workspace. */
-  install?: 'installed' | 'linked' | 'none'
+  /**
+   * `installed`: the library is a directory in the project's node_modules. `linked`: a link to a package elsewhere, as
+   * in a workspace. Both declare it in the project's `dependencies`. `undeclared`: installed, but not declared.
+   */
+  install?: 'installed' | 'linked' | 'undeclared' | 'none'
   brownfield?: Record<string, unknown>
   surfaces?: string
 }
@@ -59,9 +62,11 @@ export interface ContractsProjectOptions {
 export async function contractsProject(files: Record<string, string>, options: ContractsProjectOptions = {}): Promise<{ project: string; library: string | undefined }> {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'nuib-contracts-')))
   const project = join(root, 'app')
+  const install = options.install ?? 'installed'
   const all: Record<string, string> = {
     'package.json': JSON.stringify({
       name: 'shop',
+      ...(install === 'installed' || install === 'linked' ? { dependencies: { 'nitro-ui-brownfield-contract': '0.1.1' } } : {}),
       brownfield: { name: 'ShopReact', version: '1.0.0', ios: { minimum: '16.0' }, android: { minSdk: 26, group: 'dev.example', artifact: 'shop-react' }, ...options.brownfield },
     }),
     'tsconfig.json': JSON.stringify({
@@ -81,10 +86,9 @@ export async function contractsProject(files: Record<string, string>, options: C
   for (const name of await readdir(join(surfaces, 'node_modules'))) {
     if (!name.startsWith('.')) await symlink(join(surfaces, 'node_modules', name), join(project, 'node_modules', name))
   }
-  const install = options.install ?? 'installed'
   if (install === 'none') return { project, library: undefined }
   const target = join(project, 'node_modules/nitro-ui-brownfield-contract')
-  if (install === 'installed') return { project, library: await installedLibraryCopy(target) }
+  if (install === 'installed' || install === 'undeclared') return { project, library: await installedLibraryCopy(target) }
   const linked = await installedLibraryCopy(join(root, 'workspace/packages/nitro-ui-brownfield-contract'))
   await symlink(linked, target)
   return { project, library: linked }
