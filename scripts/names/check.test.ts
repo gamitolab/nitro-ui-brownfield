@@ -7,6 +7,7 @@ import { check, checkText, type Names } from './check'
 const names: Names = {
   NATIVE_IMPORT: 'NitroBrownfield',
   NATIVE_CORE: 'NitroBrownfieldCore',
+  NATIVE_CONTRACT_IMPORT: 'NitroBrownfieldContract',
   NATIVE_KOTLIN_PACKAGE: 'nitroui.brownfield',
   CLI_BIN: 'nuib',
   systemSwiftModules: ['UIKit'],
@@ -33,6 +34,12 @@ describe('native import', () => {
   })
   test('the core module passes', () => {
     expect(checkText('a.md', fence('swift', 'import NitroBrownfieldCore'), names)).toEqual([])
+  })
+  test('the contract library module passes', () => {
+    expect(checkText('a.md', fence('swift', 'import NitroBrownfield\nimport NitroBrownfieldContract'), names)).toEqual([])
+  })
+  test('a misspelled contract library module fails', () => {
+    expect(checkText('a.md', fence('swift', 'import NitroBrownfieldContracts'), names)[0]).toMatchObject({ rule: 'native-import' })
   })
   test('another module that names brownfield fails', () => {
     const findings = checkText('a.md', fence('swift', 'import UIKit\nimport NitroUIBrownfield'), names)

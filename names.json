@@ -5,6 +5,7 @@
   "CLI_BIN": "nuib",
   "NATIVE_IMPORT": "NitroBrownfield",
   "NATIVE_CORE": "NitroBrownfieldCore",
+  "NATIVE_CONTRACT_IMPORT": "NitroBrownfieldContract",
   "NATIVE_KOTLIN_PACKAGE": "nitroui.brownfield",
   "RENDERER_PACKAGE": "nitro-ui-renderer",
   "MANIFEST_FORMAT": "nuib.manifest/6",

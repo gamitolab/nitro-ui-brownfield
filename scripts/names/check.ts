@@ -9,6 +9,8 @@ import { dirname, join, relative, resolve } from 'node:path'
 export interface Names {
   NATIVE_IMPORT: string
   NATIVE_CORE: string
+  /** The Swift module of the contract library (`nitro-ui-brownfield-contract`). */
+  NATIVE_CONTRACT_IMPORT: string
   NATIVE_KOTLIN_PACKAGE: string
   systemSwiftModules: string[]
   [key: string]: unknown
@@ -61,8 +63,8 @@ export function checkText(file: string, text: string, names: Names): Finding[] {
     }
     if (fence === 'swift') {
       const module = content.match(/^\s*(?:@_exported\s+)?import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?([A-Za-z_][A-Za-z0-9_]*)/)?.[1]
-      if (module !== undefined && /brownfield/i.test(module) && module !== names.NATIVE_IMPORT && module !== names.NATIVE_CORE) {
-        findings.push({ file, line, rule: 'native-import', message: `import ${module}: the native import is ${names.NATIVE_IMPORT} (core ${names.NATIVE_CORE})` })
+      if (module !== undefined && /brownfield/i.test(module) && ![names.NATIVE_IMPORT, names.NATIVE_CORE, names.NATIVE_CONTRACT_IMPORT].includes(module)) {
+        findings.push({ file, line, rule: 'native-import', message: `import ${module}: the native import is ${names.NATIVE_IMPORT} (core ${names.NATIVE_CORE}, contract library ${names.NATIVE_CONTRACT_IMPORT})` })
       }
     } else if (fence === 'kotlin' || fence === 'kt') {
       const path = content.match(/^\s*import\s+([A-Za-z0-9_.]+)/)?.[1]
