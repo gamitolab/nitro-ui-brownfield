@@ -416,6 +416,8 @@ bun src/cli.ts start --port 4873 --local nitro-ui-brownfield --local nitro-ui-br
 bun src/cli.ts publish-local --registry http://127.0.0.1:4873/ ../../packages/nitro-ui-brownfield ../../packages/nitro-ui-brownfield-cli
 ```
 
+The repository holds a third package, the contract library `nitro-ui-brownfield-contract`. This guide does not install it; [Contracts: overview](https://nuib.gamitolab.com/communication/overview/) says where it runs today.
+
 **You should see** `start` report the registry on port 4873, and `publish-local` report each package as published (or `unchanged` when the same tarball is already there). `bun src/cli.ts status --port 4873` confirms it runs.
 
 Then, in the React project you created in step 1, point Bun at the registry. Create `bunfig.toml` in the project directory:

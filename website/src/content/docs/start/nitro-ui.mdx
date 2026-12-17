@@ -29,7 +29,7 @@ Nitro UI starts from React: your app is a Nitro UI app, and it owns the screen. 
 - **A typed API per surface.** The packaging step generates a Swift type and a Kotlin type for each surface, with the props as typed parameters, and `nuib check` compares the contract with the last published one. See [Check the contract](/react/check/).
 - **A development loop.** `nuib dev` opens the real native app with the React project live in it.
 - **The patch step.** `nuib patches` applies a small set of patches to some Nitro UI packages, because Nitro UI {NITRO_UI_VERSION} does not have everything a brownfield app needs. See [Patches](/start/patches/).
-- **Typed calls between native and React.** Coming soon. It is a separate package, `nitro-ui-brownfield-contract`, and it ships after the base library. See [Contracts, provide and consume](/communication/overview/).
+- **Typed calls between native and React.** Contracts written in TypeScript, with typed calls and values in both directions, in a separate package, `nitro-ui-brownfield-contract`. See [Contracts: overview](/communication/overview/) and [where it runs today](/communication/overview/#where-it-runs-today).
 
 ## What it does not change
 

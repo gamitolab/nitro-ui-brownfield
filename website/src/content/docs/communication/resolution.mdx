@@ -1,0 +1,67 @@
+---
+title: Who answers a call
+description: "The four resolution rules that pick the one provider of a call, how surface activity decides between screens, what happens while a screen is covered, and what a restart does to providers."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Covered surfaces stay mounted, so "the last provider registered" could answer for a screen the person cannot see. Instead, the library keeps one list of providers on the native side and, for each call, picks exactly one line of it. It picks before any provider code runs, and it picks the same way for a call from React and for a call from the app.
+
+## The list
+
+Each provider is one line:
+
+| Contract | Provided by | Surface | Surface is | Enabled |
+| --- | --- | --- | --- | --- |
+| `Orders` | `OrdersScreen`, `useProvide` | orders-1 | covered | yes |
+| `Orders` | `OrdersSheet`, `useProvide` | orders-2 | **active, last** | yes |
+| `BackHandler` | `EditProfile`, `useProvide` | profile-1 | active | no |
+| `Loyalty` | `provide` in a module | none | | yes |
+| `Shop` | the app, `Contracts.provide` | none | | yes |
+
+- A provider made with `useProvide` has the surface of the component that rendered it.
+- A provider made with `provide` in React, or with `Contracts.provide` in the app, has no surface: it is a module-level provider.
+- `enabled: false`, `setEnabled(false)` and a disabled `Provision` keep the line but take it out of every rule below.
+
+In this list, a call to `Orders` that names no surface goes to the second line.
+
+## The resolution rules
+
+The library applies four rules in order and stops at the first that gives a line:
+
+1. **The caller named the surface.** This is the native [explicit form](/communication/native/#address-one-screen). Use that surface's enabled line, whether the surface is active or not. When there is none, fail at once with `not-provided-here`: nobody else is called.
+2. **The caller named nobody.** Of the enabled lines whose surface is active, call the one whose surface became active last. Two lines in the same surface: the later one.
+3. **No active surface provides it.** Call the latest module-level line, from either side.
+4. **No line at all.** Fail at once with `no-provider`, or with the cause when there is one: `contract-mismatch` when React registered the contract from a bundle built with another version of it, `runtime-gone` while the runtime that provided it is being replaced.
+
+One call goes to one provider. It is never a broadcast, and a failure never waits for a provider to appear: the caller decides what to do.
+
+<Aside type="note" title="Two sets of numbered rules">
+These four resolution rules decide who answers. The numbered [contract rules](/communication/writing/#the-contract-rules) decide what you may write in a contract file. They are unrelated.
+</Aside>
+
+## Active, covered and closed
+
+Rule 2 reads each surface's activity from the base library, [`SurfaceActivity`](/reference/native-types/#surfaceactivity): whether the surface is the one the person sees and uses now (`isActive`), and the order in which surfaces became active (`activatedAt`).
+
+- **Covered is not closed.** A surface under another screen stays `live` and mounted, and its providers stay in the list. Rule 2 skips them because the surface is not active; the explicit form still reaches them.
+- **What covers a surface.** On iOS a surface is active between `viewDidAppear` and `viewWillDisappear` of its view controller, so a push or a full-screen presentation covers it, and a sheet does not. On Android a surface is active while its fragment, or the lifecycle owner of its view, is resumed and not hidden, so another Activity covers it, and a dialog does not.
+- **Between two screens.** During a transition no surface may be active. A call made then goes to a module-level provider (rule 3), or fails.
+- **While covered,** a component that reads a value with `useValue` does not re-render. When its surface is active again, it renders once with the latest value.
+- **Listeners follow.** A value listener on either side follows the provider rules 1 to 4 pick: when activity changes which line answers, the listener is called once with the new provider's value, and not at all when the value is the same.
+
+## Restart
+
+When the JavaScript runtime is destroyed, by `BrownfieldRuntime.restart()` or by a `configure` that replaces it (see [restart the runtime](/native/operate/#restart-the-runtime)):
+
+- **React providers go.** Every line React registered is removed, and value listeners that belong to React are dropped. React code that runs again provides again from the new bundle.
+- **Host providers stay.** Lines from `Contracts.provide` belong to the app and answer across the restart.
+- **Calls in flight fail.** A native call waiting for a React Promise fails with `runtime-gone`. Until the new runtime is ready, a call that only a React provider could answer fails with `runtime-gone` instead of `no-provider`.
+- **Consumers keep working.** A consumer and a value listener resolve at each call, so they reach the new providers without being made again.
+- **Never under JavaScript.** A restart or a replacing `configure` called from a host provider that React called, or from a listener of a value React provides, runs on the next main-thread turn, after the JavaScript call returns. Outside JavaScript both run before they return.
+
+## Next
+
+- [The native side: Swift and Kotlin](/communication/native/)
+- [The React side](/communication/react/)
+- Board: [the life of a surface](/learn/surface-lifecycle/)

@@ -2,11 +2,10 @@
   "description": "The only place CI reads paths, package names, commands and toolchain versions from. Workflows load `env` into $GITHUB_ENV with ci-config.py; strings may reference other env keys as ${KEY}. Rename and layout changes are made here, and only here.",
   "env": {
     "LIBRARY_DIR": "packages/nitro-ui-brownfield",
-    "LIBRARY_NAME": "nitro-ui-brownfield",
     "CLI_DIR": "packages/nitro-ui-brownfield-cli",
-    "CLI_NAME": "nitro-ui-brownfield-cli",
     "CONTRACT_DIR": "packages/nitro-ui-brownfield-contract",
-    "CONTRACT_NAME": "nitro-ui-brownfield-contract",
+    "CONTRACT_SWIFT_DIR": "${CONTRACT_DIR}/ios",
+    "CONTRACT_KOTLIN_DIR": "${CONTRACT_DIR}/android",
     "PATCHES_DIR": "${CLI_DIR}/src/patches/set",
 
     "JS_INSTALL_DIR": ".",
@@ -14,6 +13,7 @@
     "TYPECHECK_SCRIPT": "typecheck",
 
     "REGISTRY_TOOL_DIR": "scripts/registry",
+    "PACK_SNAPSHOT_DIR": "scripts/pack-snapshot",
 
     "SURFACES_DIR": "examples/surfaces",
     "PATCH_COMMAND": "bun ${CLI_DIR}/scripts/patched-dependencies.ts verify",
@@ -33,6 +33,7 @@
     "NODE_VERSION": "24",
     "XCODE_VERSION": "27.2",
     "JDK_VERSION": "17",
+    "SWIFT_VERSION": "6.4.4",
     "ANDROID_PLATFORM": "android-36",
     "ANDROID_NDK": "29.0.14206865",
     "ANDROID_CMAKE": "3.22.1"

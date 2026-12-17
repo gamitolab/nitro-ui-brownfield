@@ -104,6 +104,18 @@ A view built with a new descriptor is a new surface. That is what you get from t
 
 The listener is not called at a re-creation on purpose. A listener that leaves the screen when its surface closes, with `finish()` or a fragment pop, can keep doing that: it is called for a real close only. If you keep host objects in something that outlives the Activity, such as a `ViewModel`, drop the ones whose `state` is `closed`, or clear them in `onDestroy` when `isChangingConfigurations` is true.
 
+## Restart the runtime
+
+`BrownfieldRuntime.restart()` destroys the JavaScript runtime and boots it again with the same configuration; a later `configure` with another bundle does the same with the new one. Every surface that was mounting or live mounts again from its descriptor, and the React state inside it is lost.
+
+In versions after 0.1.1:
+
+- **A restart never runs under JavaScript.** Called from code that a JavaScript call reached, such as a native function a surface called or a [contract provider](/communication/native/) React called, `restart()` and a replacing `configure` run on the next main run-loop turn (Android: main-looper turn), after that call returns, and the library logs that it deferred them. Called anywhere else, they run before they return, as before.
+- **Each runtime has a number.** `BrownfieldRuntime.generation` counts the runtimes created in the process: 0 before the first boot, never reset.
+- **Listeners hear both ends.** A [`BrownfieldRuntimeListener`](/reference/native-types/#delegates-and-listeners) is told `runtimeWillDestroy` (Kotlin `onRuntimeWillDestroy`) while JavaScript is still alive, and `runtimeDidBecomeReady` (Kotlin `onRuntimeReady`) when the next runtime has evaluated the bundle, each with the generation.
+
+What a restart does to contract providers is on [who answers a call](/communication/resolution/#restart).
+
 ## What Debug builds get
 
 The artifact you depend on is the **release** variant in every configuration of your app, Debug included. Your Debug build runs the same binary and the same embedded React content as your store build. It never looks for a development server and never contacts one.

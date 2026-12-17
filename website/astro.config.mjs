@@ -97,8 +97,14 @@ export default defineConfig({
         },
         {
           label: 'Communication',
-          badge: { text: 'Coming soon', variant: 'note' },
-          items: [{ label: 'Contracts, provide and consume', slug: 'communication/overview' }],
+          items: [
+            { label: 'Contracts: overview', slug: 'communication/overview' },
+            { label: 'Write a contract', slug: 'communication/writing' },
+            { label: 'Generate the code', slug: 'communication/generate' },
+            { label: 'The native side', slug: 'communication/native' },
+            { label: 'The React side', slug: 'communication/react' },
+            { label: 'Who answers a call', slug: 'communication/resolution' },
+          ],
         },
         {
           label: 'Reference',

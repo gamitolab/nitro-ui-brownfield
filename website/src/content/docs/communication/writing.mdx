@@ -1,0 +1,93 @@
+---
+title: Write a contract
+description: "The contract language: members and what their return type makes them, the value types, Value<T>, Promises, and the numbered rules the generator applies."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import ContractRules from '../../../components/ContractRules.astro';
+
+A contract is a TypeScript interface in a contract file. It carries no side, no screen and no props: the same file serves whoever provides it and whoever consumes it.
+
+```ts title="shop.contract.ts"
+import type { Contract, Value } from 'nitro-ui-brownfield-contract'
+
+export type Order = { id: string; total: number; items: string[] }
+export type OutcomeStatus = 'paid' | 'cancelled'
+export type Outcome = { status: OutcomeStatus; reference: string }
+export type AnalyticsEvent = { name: string; value: number }
+export type Session = { userId: string; signedIn: boolean }
+
+export interface Shop extends Contract {
+  translate(key: string): string
+  getAccessToken(): Promise<string>
+  openCheckout(order: Order): Promise<Outcome>
+  trackEvent(event: AnalyticsEvent): void
+  session: Value<Session>
+}
+```
+
+- Every interface that extends `Contract` is a contract. A file may hold several.
+- A contract file imports only the vocabulary types `Contract`, `Value`, `Int64` and `UInt64` from `nitro-ui-brownfield-contract`. Type imports pull in no runtime code.
+- The types a contract uses are read when the contract reaches them, from the same file or from files it imports.
+- Name the files `*.contract.ts`: the generator takes files or patterns, and the examples on this site use `'src/**/*.contract.ts'`.
+
+## Members
+
+The return type decides what a member is. A property must be a `Value<T>`.
+
+| You write | It is | Provider in Swift | Provider in Kotlin |
+| --- | --- | --- | --- |
+| `name(…): T` | A sync call. The caller waits for the result. | `func name(…) -> T` | `fun name(…): T` |
+| `name(…): Promise<T>` | A Promise call. The result may come later; it is the call's own result. | `func name(…) async throws -> T` | `suspend fun name(…): T` |
+| `name(…): void` | A call with no answer. | `func name(…)` | `fun name(…)` |
+| `name: Value<T>` | A current value that can change, such as the session. | `var name: ProvidedValue<T> { get }` | `val name: ProvidedValue<T>` |
+
+A sync call is the right choice for something the provider knows at once, such as a translation. Anything that waits for a person, the network or the disk is a Promise call. The provider of a sync call runs on the main thread while the caller waits, so keep it fast: see [threads](/communication/native/#threads).
+
+A `Promise` that the provider rejects, or a sync call that throws, reaches the caller as a [`ContractError`](/communication/react/#errors) whose reason is `provider-failed`, with the provider's message.
+
+A `Value<T>` has one owner, the provider, which sets it; consumers read it and listen to it. A consumer that listens follows the provider: when another provider starts answering, the consumer hears the new provider's value once. Setting a value equal to the current one tells nobody.
+
+## Value types
+
+| Contract | Swift | Kotlin |
+| --- | --- | --- |
+| `string` | `String` | `String` |
+| `number` (a double) | `Double` | `Double` |
+| `boolean` | `Bool` | `Boolean` |
+| `Int64`, `UInt64` | `Int64`, `UInt64` | `Long`, `ULong` |
+| `ArrayBuffer` | `Data` | `ByteArray` |
+| `T[]` | `[T]` | `List<T>` |
+| `Record<string, T>` | `[String: T]` | `Map<String, T>` |
+| `T \| undefined`, `name?: T` | `T?` | `T?` |
+| A struct: a `type` or an `interface` with fields | A `struct` with a memberwise `init` | A `data class` |
+| A union of at least two string literals | An `enum` with `String` raw values | An `enum class` with a `value` |
+| A numeric `enum` | An `enum` with `Int32` raw values | An `enum class` with an `Int` `value` |
+| A named union of distinct primitive types, such as `string \| number` | An `enum` with one case per type | A `sealed class` with one subclass per type |
+
+Optional (`T | undefined` or `name?: T`) works in a parameter, a result, a struct field or a value. Structs, string unions, enums and unions are named types: declare them with `type`, `interface` or `enum` and use them by name.
+
+Everything else is refused, with a diagnostic that names the file, the line, the contract, the member and what to write instead. For example: `null`, a bare `bigint`, `Error`, `Date`, `Map`, `Set`, tuples, inline unions, unions of structs, anonymous object types, callbacks, generics other than `Value<T>`, recursive structs, and names that are keywords in C++, Swift, Kotlin or TypeScript.
+
+## The contract rules
+
+The numbered rules that refuse a contract. A rule's number does not change once published, and a diagnostic that applies one prints its number and this text (see [diagnostics](/communication/generate/#diagnostics)). Other diagnostics have no number: a shape that nitrogen, the code generator of Nitro, rejects, or one the contract language does not have.
+
+<ContractRules />
+
+<Aside type="note" title="Not the resolution rules">
+These numbers are about what you may write in a contract file. The four rules that decide which provider answers a call are different, and numbered on their own: see [who answers a call](/communication/resolution/).
+</Aside>
+
+## The contract hash
+
+Each contract has one hash: the SHA-256 of a canonical form built from what the generator read, never from the source text. The generated code on both sides carries it, so when the React bundle and the native app were built from different versions of a contract, a call fails with the reason `contract-mismatch` and both hashes, instead of reaching code of another shape.
+
+These edits change the hash: a parameter, result or value type; a sync call made a Promise call; a member added, removed, renamed or moved; a parameter renamed or made optional; a struct field added, renamed, retyped, moved or made optional; a struct or enum renamed; an enum value added or moved; the contract renamed. Member order, parameter names and field order are part of the generated Swift and Kotlin API: argument labels, memberwise initialisers and enum cases.
+
+These do not: comments, whitespace and line breaks; separators and quote style; `readonly`; `interface` against `type` for a struct; where, or in which file, a type is declared; unused types; the path of the contract file.
+
+## Next
+
+- [Generate the code](/communication/generate/)
+- [The React side](/communication/react/)

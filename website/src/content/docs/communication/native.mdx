@@ -1,0 +1,229 @@
+---
+title: "The native side: Swift and Kotlin"
+description: "Provide a contract from the app and consume one that React provides, in Swift and Kotlin: provisions, values, the explicit form, threads and errors."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+The app imports what the generator wrote for each contract, next to the library's own types: the Swift module `NitroBrownfieldContract`, or the Kotlin package `nitroui.brownfield.contract`. Every example on this page uses the `Shop` and `Orders` contracts from [write a contract](/communication/writing/), with `Orders` declared as:
+
+```ts title="orders.contract.ts"
+export interface Orders extends Contract {
+  showOrder(id: string): boolean
+}
+```
+
+## Provide a contract
+
+Implement the generated `<Contract>Provider` and pass it to `Contracts.provide`. The returned `Provision` withdraws it or turns it off and on.
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+import NitroBrownfieldContract
+
+final class ShopHost: ShopProvider {
+  let session = ProvidedValue(Session(userId: "", signedIn: false))
+
+  func translate(key: String) -> String { strings.lookup(key) }
+  func getAccessToken() async throws -> String { try await auth.accessToken() }
+  func openCheckout(order: Order) async throws -> Outcome { try await checkout.present(order) }
+  func trackEvent(event: AnalyticsEvent) { analytics.log(event.name, event.value) }
+}
+
+let provision = try Contracts.provide(Shop.self, ShopHost())
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+import nitroui.brownfield.contract.*
+
+class ShopHost : ShopProvider {
+  override val session = ProvidedValue(Session(userId = "", signedIn = false))
+
+  override fun translate(key: String): String = strings.lookup(key)
+  override suspend fun getAccessToken(): String = auth.accessToken()
+  override suspend fun openCheckout(order: Order): Outcome = checkout.present(order)
+  override fun trackEvent(event: AnalyticsEvent) = analytics.log(event.name, event.value)
+}
+
+val provision = Contracts.provide(Shop, ShopHost())
+```
+
+</TabItem>
+</Tabs>
+
+- **One host provider per contract.** A later `provide` of the same contract replaces the earlier one.
+- **It belongs to no screen.** A host provider is a module-level provider: it answers when no screen the person sees provides the contract. See [who answers a call](/communication/resolution/).
+- **It outlives the JavaScript runtime.** A restart drops every React provider and keeps the host's.
+- **`withdraw()`** removes it; calling it again does nothing. **`setEnabled(false)`** makes it answer nothing until `setEnabled(true)`.
+- **No setup call.** The library binds itself to the base library. On iOS it binds at the first call into it; on Android at process start, through a provider in its manifest. The app may provide its contracts at launch, before it configures the runtime. In Swift, `provide` throws only when the library is not bound, which does not happen in an app that links the base library.
+
+### Provide a value
+
+A `Value<T>` member is a `ProvidedValue<T>` that the provider owns. `set` tells every consumer on both sides, on the main thread. Setting a value equal to the current one tells nobody.
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+let host = ShopHost()
+try Contracts.provide(Shop.self, host)
+
+host.session.set(Session(userId: "42", signedIn: true))
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+val host = ShopHost()
+Contracts.provide(Shop, host)
+
+host.session.set(Session(userId = "42", signedIn = true))
+```
+
+</TabItem>
+</Tabs>
+
+## Consume a contract
+
+`Contracts.consume` returns the generated `<Contract>Consumer`. Each call goes to whoever provides the contract at the moment of the call, so keep the consumer as long as you like.
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+let orders = Contracts.consume(Orders.self)
+let shown = try orders.showOrder(id: "A-42")
+
+let shop = Contracts.consume(Shop.self)
+let token = try await shop.getAccessToken()
+let session = try shop.session.current
+let subscription = shop.session.addListener { session in
+  updateBadge(signedIn: session.signedIn)
+}
+subscription.remove()
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+val orders = Contracts.consume(Orders)
+val shown = orders.showOrder("A-42")
+
+val shop = Contracts.consume(Shop)
+val token = shop.getAccessToken() // in a coroutine
+val session = shop.session.current
+val subscription = shop.session.addListener { session ->
+  updateBadge(signedIn = session.signedIn)
+}
+subscription.remove()
+```
+
+</TabItem>
+</Tabs>
+
+- A call nobody can answer throws at once: `ContractError` in Swift, `ContractException` in Kotlin. See [errors](#errors).
+- A consumed value reads `current` from whoever provides it now; `current` throws while nobody does. A listener follows the provider: when another provider starts answering, it is called once with the new provider's value. It is kept while nobody provides, and called on the main thread. `remove()` stops it; calling it again does nothing.
+
+### Address one screen
+
+The usual consumer lets the library [pick the provider](/communication/resolution/). The explicit form addresses one surface: only the provider React registered in that surface answers, whether the surface is active or not. Call `consume` on the host that shows the surface.
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+// On a SurfaceViewController or a SurfaceHostView.
+let shown = try ordersScreen.consume(Orders.self).showOrder(id: "A-42")
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+// On a SurfaceFragment or a SurfaceHostView (any SurfaceHost).
+val shown = ordersFragment.consume(Orders).showOrder("A-42")
+```
+
+</TabItem>
+</Tabs>
+
+When that surface provides nothing, the call fails with the reason `notProvidedHere` (Kotlin `NotProvidedHere`), and no other provider is called.
+
+## Threads
+
+Providers on the native side run on the main thread. The rules for calls from the app:
+
+| The app calls | From the main thread | From another thread |
+| --- | --- | --- |
+| A sync member | Runs before it returns. A React provider runs while the app waits; the React updates a component provider makes are on screen when the call returns. | Fails with `wrongThread` (Kotlin `WrongThread`); nothing runs. In Swift the consumer is `@MainActor`, so the compiler stops it first. |
+| A Promise member (`async`, `suspend`) | Resolves and runs the provider on the main thread. | The same: the library hops to the main thread, whatever the caller's thread or dispatcher. |
+| A member with no answer | Runs before it returns, in order with the app's other calls; a failure throws like a sync member's. | Kotlin: returns at once, and the call runs on a later main-thread turn, in the order the calls were made; a failure there is dropped, because nobody waits for it. Swift: the consumer is `@MainActor`, so you `await` the call and it runs on the main thread as in the first column. |
+| A value's `current` | Reads it. | Swift: `@MainActor`, so `try await shop.session.current`. Kotlin: fails with `WrongThread`. |
+| `addListener`, `remove()` | Takes effect at once. | Kotlin: takes effect on the main thread. Swift: `@MainActor`, so you `await` it. |
+
+`Contracts.provide`, a `Provision`, and `ProvidedValue.set` are main thread only: `@MainActor` in Swift, `WrongThread` in Kotlin.
+
+<Aside type="caution" title="Keep sync providers fast">
+A React component that calls a sync member of a host provider waits for it on the main thread. Do slow work in a Promise member.
+</Aside>
+
+## Errors
+
+A failed call throws `ContractError` in Swift and `ContractException` in Kotlin. Both carry the `contract`, the `member` when there is one, and the `reason`. In Swift, `message` is a sentence that says what happened. In Kotlin, the exception's `message` starts with the marked data the JavaScript side reads, then the same sentence: branch on `reason`, not on the text. The React side throws `ContractError` with the same reasons, spelled as strings.
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+do {
+  let shown = try Contracts.consume(Orders.self).showOrder(id: "A-42")
+} catch let error as ContractError {
+  switch error.reason {
+  case .noProvider: showOrderNatively("A-42")
+  case let .providerFailed(message): log(message)
+  default: log(error.message)
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+try {
+  val shown = Contracts.consume(Orders).showOrder("A-42")
+} catch (error: ContractException) {
+  when (val reason = error.reason) {
+    ContractFailureReason.NoProvider -> showOrderNatively("A-42")
+    is ContractFailureReason.ProviderFailed -> log(reason.message)
+    else -> log(reason.toString())
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+| Swift `ContractError.Reason` | Kotlin `ContractFailureReason` | React `reason` | Why |
+| --- | --- | --- | --- |
+| `noProvider` | `NoProvider` | `'no-provider'` | Nobody provides the contract. |
+| `notProvidedHere(id:)` | `NotProvidedHere(id)` | `'not-provided-here'` | The [addressed surface](#address-one-screen) has no enabled provider of it. |
+| `contractMismatch(bundleHash:binaryHash:)` | `ContractMismatch(bundleHash, binaryHash)` | `'contract-mismatch'` | The React bundle and the app were built from different versions of the contract. Rebuild the one that is out of date. |
+| `runtimeGone` | `RuntimeGone` | `'runtime-gone'` | The JavaScript runtime that provided it went away, for example in a restart. |
+| `wrongThread` | `WrongThread` | `'wrong-thread'` | A call that must run on the main thread was made from another one. Nothing ran. |
+| `providerFailed(message:)` | `ProviderFailed(message)` | `'provider-failed'` | The provider threw, or its Promise rejected. |
+| | | `'unknown-contract'` | React only: the app does not know the contract. Generate and rebuild the native side. |
+
+A host provider's `async throws` or `suspend` member that throws fails the React caller's Promise with `provider-failed` and the error's message.
+
+## Next
+
+- [The React side](/communication/react/)
+- [Who answers a call](/communication/resolution/)

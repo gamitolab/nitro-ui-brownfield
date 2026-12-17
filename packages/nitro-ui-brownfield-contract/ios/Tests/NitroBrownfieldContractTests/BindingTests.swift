@@ -6,8 +6,9 @@ import XCTest
 /// `BaseSignals`, fed the way `BaseListener` feeds it from `BrownfieldRuntimeListener`.
 @MainActor
 final class BindingTests: XCTestCase {
+  // XCTest calls tearDown on the main thread, but only the macOS XCTest declares it main-actor isolated; Linux's does not.
   override func tearDown() {
-    ContractRuntime.firstEntryBinder = nil
+    MainActor.assumeIsolated { ContractRuntime.firstEntryBinder = nil }
     super.tearDown()
   }
 
@@ -15,7 +16,7 @@ final class BindingTests: XCTestCase {
     XCTAssertNil(ContractRuntime.platformBinder)
   }
 
-  /// F8: an app that provides at launch, before the runtime exists, is bound by that first call; the binder runs once.
+  /// An app that provides at launch, before the runtime exists, is bound by that first call; the binder runs once.
   func test_firstEntry_runsTheBinderOnce_beforeTheEntry() throws {
     _ = Env()
     ContractRuntime.unbindForTests()

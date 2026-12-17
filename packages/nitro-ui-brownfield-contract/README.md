@@ -8,7 +8,8 @@ This package holds the contract vocabulary, the generator (the reader, the valid
 > runtimes in Swift and Kotlin with the Nitro module that joins them to an app ([The native half](#the-native-half)).
 > How it reaches a host is stated once, in that section. Both native halves bind to the base's surface activity and
 > runtime lifecycle API (`BrownfieldRuntime.activity`, `generation` and the `BrownfieldRuntimeListener` callbacks for
-> them). Example apps and the website documentation are still to come.
+> them). Example apps are still to come. The website documents the library under
+> [Communication](https://nuib.gamitolab.com/communication/overview/).
 
 It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
 

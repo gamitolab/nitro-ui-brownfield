@@ -104,7 +104,7 @@ h1, h2, h3, h4, .site-title, .sl-markdown-content :is(h1, h2, h3, h4) {
 .sl-markdown-content h2 { font-weight: 600; }
 .site-title { font-weight: 700; font-size: 1.5rem; letter-spacing: -0.04em; color: var(--sl-color-white); }
 
-/* Header: a white bar with a 1.5 px ink rule, as in the canvas (DS-15). Bar height by width:
+/* Header: a white bar with a 1.5 px ink rule, as in the canvas. Bar height by width:
    60 px on a phone, 64 px from 50rem (Starlight's own), 68 px from 72rem where the section links show. */
 :root { --sl-nav-height: 3.75rem; --sl-nav-pad-x: 0.75rem; --sl-nav-pad-y: 0.625rem; }
 @media (min-width: 50rem) { :root { --sl-nav-height: 4rem; --sl-nav-pad-x: 1.25rem; --sl-nav-pad-y: 0.75rem; } }
