@@ -14,7 +14,7 @@
 #   PLAN        1: print the resolved wrapper, paths and Gradle command lines as one JSON object, change nothing
 #   ABIS        comma-separated ABIs to build (default: arm64-v8a)
 #   GROUP, ARTIFACT, VERSION   coordinates (default: dev.nitroui.brownfield.delivery:nitro-ui-brownfield:0.1.0)
-#   VARIANT     release (default) or dev (delivery map, section 9): the same coordinates, API and embedded release
+#   VARIANT     release (default) or dev: the same coordinates, API and embedded release
 #               content; dev adds nitro-ui-dev and the library's development loading to the release build
 #   DEV_SERVER  dev variant only: the dev server URL the AAR records in assets/nitro-ui-brownfield/dev-server
 #               (default http://localhost:8081); ignored for release, whose AAR carries no such asset

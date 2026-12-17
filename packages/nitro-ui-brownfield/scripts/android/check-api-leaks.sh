@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Leak barrier (delivery map, section 8): fails when the library's API dump (api-dump.sh) mentions
+# Leak barrier: fails when the library's API dump (api-dump.sh) mentions
 # Nitro, the renderer, the runtime, fbjni or a Nitrogen-generated class outside the classes listed
 # in the allow-list. Each allow-list entry names one class (its nested classes included) and the
 # reason it must stay visible in bytecode. An entry that no longer matches anything also fails, so

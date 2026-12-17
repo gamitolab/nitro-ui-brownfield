@@ -22,6 +22,10 @@ import com.margelo.nitro.renderer.HybridViewController
  * An embedded block inside a native screen. It needs a view id to survive
  * process death, like any Android view with saved state.
  *
+ * The Activity that shows it must be a `FragmentActivity` (for example `AppCompatActivity`): the view finds its
+ * Activity through its context and takes only a `FragmentActivity`. Inside any other Activity it has no Activity to
+ * follow, which is not supported.
+ *
  * Its session lives in the `ViewModel` of the nearest `ViewModelStoreOwner` (usually the
  * Activity), keyed by descriptor id, so it survives configuration change. It saves its descriptor
  * and, when restored, takes the saved one (same id, latest props) before it opens. It opens one

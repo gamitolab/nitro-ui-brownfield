@@ -25,10 +25,10 @@ android {
     file("../src/main/java"),
     file("../../nitrogen/generated/android/kotlin"),
   )
-  // The typed facade `nuib package` generates from the project's TypeScript contract (part 1 of the facade,
-  // delivery map section 8), in its own package. Only the packaging build passes it; source builds have none.
+  // The typed facade `nuib package` generates from the project's TypeScript contract, in its own
+  // package. Only the packaging build passes it; source builds have none.
   providers.gradleProperty("brownfieldGeneratedSources").orNull?.let { sourceSets["main"].java.srcDir(file(it)) }
-  // Development loading (delivery map, section 9): it uses nitro-ui-dev's classes, which only the runtime's debug
+  // Development loading: it uses nitro-ui-dev's classes, which only the runtime's debug
   // build type has, so it compiles into Debug source builds and into the dev variant of the packaged artifact
   // (`-PbrownfieldVariant=dev`, which also gives the runtime's release build those classes; packaging/build.gradle.kts).
   // A release build contains none of it: the main code finds it by name and runs without it.
