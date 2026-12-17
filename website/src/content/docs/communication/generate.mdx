@@ -41,10 +41,9 @@ The specs, the Swift and the Kotlin must sit inside the contract package's own f
 
 So the app cannot choose that folder. An app has its own copy of the package in `node_modules`, and the command writes into it before `nitro-ui prepare` and before every native build. A reinstall of the package puts back the empty folders, so run the command again after every install: a `postinstall` script is a good place. Where the package is a workspace package shared by several apps, each app stages its own copy and links `node_modules/nitro-ui-brownfield-contract` to it.
 
-Until the command has run into the package, the native side does not build, and each tool says what to run:
+The package ships a placeholder spec, the one the command writes for no contract, so `nitro-ui prepare` and `nuib package` work in a project that installs the package without generating. Until the command has run into the package, a native build that compiles the library from source does not build, and each tool says what to run:
 
-- `nitro-ui prepare` stops on the placeholder spec the package ships, with the line `not generated: run nitro-ui-contract generate before building the app`.
-- Xcode or SwiftPM, without `prepare`: the build fails with an `#error` that names the command.
+- Xcode or SwiftPM: the build fails with an `#error` that names the command.
 - Gradle: the build throws an error that names the command.
 
 ## Diagnostics
