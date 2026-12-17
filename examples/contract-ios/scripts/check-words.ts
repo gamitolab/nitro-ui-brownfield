@@ -1,15 +1,20 @@
 /**
- * Spec S8: in what a library user writes, the words "surface" and "container" (any case) appear only in the explicit
- * form `surface.consume(...)`, or inside a name of the base's own API that a host must use to open a screen at all.
+ * The word check. With the contract library, app code reaches a React screen's provider without naming the screen
+ * machinery: the host calls `Contracts.consume(Orders)`, and React calls `useProvide(Orders, …)`. The only place
+ * where app code names a screen is the explicit form, `<screen>.consume(Orders)`, which asks one screen by its host.
+ * This check reads the code of both example apps and fails when the words "surface" or "container" (any case)
+ * appear anywhere else, except inside the names of the base library's API that a host must write to open a screen
+ * at all (`SurfaceViewController`, `registerSurface`, …). It keeps the examples honest about that claim.
  *
- *   bun apps/contract-ios/scripts/check-words.ts        (from anywhere; checks both example apps)
+ *   bun examples/contract-ios/scripts/check-words.ts    (from anywhere; checks both example apps)
  *
  * Checked: both apps' contract files, React code, the iOS host's Swift, the Android host's Kotlin and XML, and the
  * code blocks of each app's README. Not checked, and why:
  * - `src/contracts/generated/`, `.contract-module/`: written by the library's generator, not by the user.
  * - `node_modules/`, `.nitro/`, build folders: tools and dependencies.
  * - `scripts/`: these tools have to name the words to look for them.
- * - `RUNSHEET.md` and README prose: instructions for people, not code a user copies.
+ * - `ios/ContractIOSTests/`: tests of the base library's own screen activity API, not app code that uses contracts.
+ * - README prose: instructions for people, not code a user copies.
  * - `*.xcodeproj`, Gradle files: generated or framework build configuration.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -29,7 +34,7 @@ export function offending(line: string): string | undefined {
   return WORD.test(rest) ? rest.trim() : undefined
 }
 
-const SKIP_DIRS = new Set(['node_modules', '.nitro', '.contract-module', 'generated', 'build', '.gradle', '.kotlin', '.cxx', 'scripts', 'DerivedData'])
+const SKIP_DIRS = new Set(['node_modules', '.nitro', '.contract-module', 'generated', 'build', '.gradle', '.kotlin', '.cxx', 'scripts', 'DerivedData', 'ContractIOSTests'])
 const CODE = /\.(ts|tsx|swift|kt|xml)$/
 
 function walk(dir: string, out: string[]) {

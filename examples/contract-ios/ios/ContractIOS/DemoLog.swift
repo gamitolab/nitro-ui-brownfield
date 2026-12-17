@@ -30,7 +30,7 @@ struct Verdict {
   let id: String
   private(set) var ok = true
   private(set) var notes: [String] = []
-  /// Checks that were not run; the result line names them, so a PASS never claims them (B8 X1).
+  /// Checks that were not run; the result line names them, so a PASS never claims them.
   private(set) var skipped: [String] = []
 
   init(_ id: String) {

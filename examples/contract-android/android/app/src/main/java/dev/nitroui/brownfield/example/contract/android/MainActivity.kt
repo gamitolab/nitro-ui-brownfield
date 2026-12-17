@@ -1,4 +1,4 @@
-package dev.nitroui.brownfield.contract.android
+package dev.nitroui.brownfield.example.contract.android
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -18,7 +18,7 @@ import nitroui.brownfield.contract.Contracts
 
 /**
  * One Activity with a native back stack of Fragments. React screens are pushed on it like any other screen.
- * `adb shell am start -n <app>/.MainActivity --es scenario <id>` runs a scenario at launch (RUNSHEET.md).
+ * `adb shell am start -n <app>/.MainActivity --es scenario <id>` runs a scenario at launch (README, "Running the scenarios").
  */
 class MainActivity : AppCompatActivity() {
   lateinit var runner: ScenarioRunner

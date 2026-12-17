@@ -1,5 +1,5 @@
 /**
- * Providers that live outside any screen (rule 3): they answer when no active screen provides the contract.
+ * Providers that live outside any screen (the module-level fallback): they answer when no active screen provides the contract.
  * Evaluated once per JavaScript runtime, so a restart or a reload registers them again.
  */
 import { provide, providedValue } from 'nitro-ui-brownfield-contract'

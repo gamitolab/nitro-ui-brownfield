@@ -47,7 +47,7 @@ struct HostFailure: Error, CustomStringConvertible {
 
 final class JournalHost: JournalProvider {
   /// When set, the next line that contains `match` makes this provider restart the runtime from inside the JavaScript
-  /// call that wrote it (scenario `restart-in-provider`, B8 K1). One shot.
+  /// call that wrote it (scenarios `restart-in-provider` and `restart-in-frame`). One shot.
   var restartOn: (match: String, scenario: String)?
 
   func write(line: String) {

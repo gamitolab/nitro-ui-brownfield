@@ -1,4 +1,4 @@
-package dev.nitroui.brownfield.contract.android
+package dev.nitroui.brownfield.example.contract.android
 
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
@@ -13,7 +13,7 @@ import nitroui.brownfield.contract.Orders
 import nitroui.brownfield.contract.Shop
 import nitroui.brownfield.contract.consume
 
-/** One tap per scenario; each ends in one line `<id> PASS|FAIL|SKIP <detail>` (RUNSHEET.md has the expected lines). */
+/** One tap per scenario; each ends in one line `<id> PASS|FAIL|SKIP <detail>` (README, "Running the scenarios"). */
 class Scenario(val id: String, val title: String, val run: suspend (ScenarioRunner) -> Unit)
 
 class ScenarioRunner(private val activity: MainActivity) {
@@ -26,15 +26,15 @@ class ScenarioRunner(private val activity: MainActivity) {
       Scenario("host-calls", "Host calls React: every member kind") { it.hostCalls() },
       Scenario("host-void", "Host void call to React: at once, in order, typed failure") { it.hostVoid() },
       Scenario("react-checks", "React calls the host: every member kind, failures, nobody") { it.reactChecks() },
-      Scenario("rule1-named", "Rule 1: the named screen answers") { it.rule1Named() },
-      Scenario("rule1-not-provided", "Rule 1: the named screen does not provide") { it.rule1NotProvided() },
-      Scenario("rule2-two-active", "Rule 2: two active blocks, latest wins") { it.rule2TwoActive() },
-      Scenario("rule2-push", "Rule 2: push covers, pop uncovers") { it.rule2Push() },
-      Scenario("rule2-tabs", "Rule 2: tabs") { it.rule2Tabs() },
-      Scenario("rule2-sheet", "Rule 2: a sheet over a screen") { it.rule2Sheet() },
-      Scenario("rule2-cover", "Rule 2: order kept after a full-screen cover") { it.rule2Cover() },
-      Scenario("rule3-module", "Rule 3: module-level fallback") { it.rule3Module() },
-      Scenario("rule4-nobody", "Rule 4: nobody provides") { it.rule4Nobody() },
+      Scenario("explicit-named", "Explicit form: the named screen answers") { it.explicitNamed() },
+      Scenario("explicit-not-provided", "Explicit form: the named screen does not provide") { it.explicitNotProvided() },
+      Scenario("latest-two-active", "Latest active: two active blocks, the later one answers") { it.latestTwoActive() },
+      Scenario("latest-push", "Latest active: push covers, pop uncovers") { it.latestPush() },
+      Scenario("latest-tabs", "Latest active: tabs") { it.latestTabs() },
+      Scenario("latest-sheet", "Latest active: a sheet over a screen") { it.latestSheet() },
+      Scenario("latest-cover", "Latest active: order kept after a full-screen cover") { it.latestCover() },
+      Scenario("module-fallback", "Module-level fallback: no active screen provides") { it.moduleFallback() },
+      Scenario("nobody-provides", "Nobody provides: the host decides") { it.nobodyProvides() },
       Scenario("provider-change", "Provider change: reference and listener follow") { it.providerChange() },
       Scenario("host-swap", "Host provider change: React follows") { it.hostSwap() },
       Scenario("covered-value", "Value changes 100 times while covered") { it.coveredValue() },
@@ -45,6 +45,7 @@ class ScenarioRunner(private val activity: MainActivity) {
       Scenario("restart", "Runtime restart: lines dropped, host providers survive") { it.restart() },
       Scenario("restart-in-provider", "Restart from a host provider React called") { it.restartInProvider() },
       Scenario("restart-in-listener", "Restart from a native listener of a React value") { it.restartInListener() },
+      Scenario("restart-in-frame", "Restart from a host provider React called in an animation frame") { it.restartInFrame() },
     )
   }
 
@@ -96,7 +97,7 @@ class ScenarioRunner(private val activity: MainActivity) {
   private fun who(): String = attempt { Contracts.consume(Orders).whoAnswers() }
 
   /**
-   * A host `void` call to a React provider (CU E2): on the main thread it runs before it returns, so React's line is
+   * A host `void` call to a React provider: on the main thread it runs before it returns, so React's line is
    * already logged when the call returns, and a failure inside the provider throws at the call. From a background
    * thread it returns at once and runs on the main thread later.
    */
@@ -161,16 +162,16 @@ class ScenarioRunner(private val activity: MainActivity) {
     for (id in listOf("react-calls", "react-provider-failed", "react-nobody", "mismatch", "react-loyalty")) {
       val line = DemoLog.waitFor("$id ", mark, 8000)
       v.check(line != null && !line.contains(" FAIL"), "$id: ${line?.drop(id.length + 1)?.take(4) ?: "no line"}")
-      // A skipped row is not a pass: the verdict line names it (B8 X1).
+      // A skipped row is not a pass: the verdict line names it.
       if (line?.startsWith("$id SKIP") == true) v.skip(id)
     }
     v.finish()
   }
 
-  // Rule 1
+  // The explicit form
 
-  suspend fun rule1Named() {
-    val v = Verdict("rule1-named")
+  suspend fun explicitNamed() {
+    val v = Verdict("explicit-named")
     val screen = Screens.orders("A")
     push(screen, "Orders A")
     v.check(attempt { screen.consume(Orders).whoAnswers() } == "value:screen:A", "explicit form answers screen:A")
@@ -180,8 +181,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule1NotProvided() {
-    val v = Verdict("rule1-not-provided")
+  suspend fun explicitNotProvided() {
+    val v = Verdict("explicit-not-provided")
     val screen = Screens.plain()
     push(screen, "Plain")
     val result = attempt { screen.consume(Orders).whoAnswers() }
@@ -190,14 +191,14 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  // Rule 2
+  // The latest active screen answers
 
   /**
-   * Two blocks under a full-screen native Activity keep their order when it closes (CU S20a; the same check as iOS).
+   * Two blocks under a full-screen native Activity keep their order when it closes (the same check as iOS).
    * Block A became active after block B.
    */
-  suspend fun rule2Cover() {
-    val v = Verdict("rule2-cover")
+  suspend fun latestCover() {
+    val v = Verdict("latest-cover")
     val screen = SideBySideFragment()
     push(screen, "Side by side")
     v.check(who() == "value:screen:B", "block B alone -> ${who()}")
@@ -213,8 +214,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule2TwoActive() {
-    val v = Verdict("rule2-two-active")
+  suspend fun latestTwoActive() {
+    val v = Verdict("latest-two-active")
     val screen = TwoBlocksFragment()
     push(screen, "Two blocks")
     v.check(who() == "value:screen:top", "one block -> ${who()}")
@@ -227,8 +228,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule2Push() {
-    val v = Verdict("rule2-push")
+  suspend fun latestPush() {
+    val v = Verdict("latest-push")
     push(Screens.orders("A"), "Orders A")
     v.check(who() == "value:screen:A", "A shown -> ${who()}")
     push(Screens.orders("B"), "Orders B")
@@ -238,8 +239,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule2Tabs() {
-    val v = Verdict("rule2-tabs")
+  suspend fun latestTabs() {
+    val v = Verdict("latest-tabs")
     val tabs = TabsFragment()
     push(tabs, "Tabs")
     v.check(who() == "value:screen:A", "tab A -> ${who()}")
@@ -252,8 +253,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule2Sheet() {
-    val v = Verdict("rule2-sheet")
+  suspend fun latestSheet() {
+    val v = Verdict("latest-sheet")
     push(Screens.orders("A"), "Orders A")
     val native = NativeSheet()
     native.showNow(activity.supportFragmentManager, "NativeSheet")
@@ -271,10 +272,10 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  // Rules 3 and 4
+  // The module-level fallback, and nobody provides
 
-  suspend fun rule3Module() {
-    val v = Verdict("rule3-module")
+  suspend fun moduleFallback() {
+    val v = Verdict("module-fallback")
     v.check(who() == "value:module", "no React screen open -> ${who()}")
     push(Screens.orders("A"), "Orders A")
     push(CoverFragment(), "Cover")
@@ -282,8 +283,8 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
-  suspend fun rule4Nobody() {
-    val v = Verdict("rule4-nobody")
+  suspend fun nobodyProvides() {
+    val v = Verdict("nobody-provides")
     val coupons = Contracts.consume(Coupons)
     val sync = attempt { coupons.apply("WELCOME") }
     val later = try {
@@ -294,7 +295,7 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.check(sync == "error:noProvider", "apply -> $sync")
     v.check(later == "error:noProvider", "applyLater -> $later")
     // The app decides: nobody provides coupons, so the host shows its own coupon form.
-    if (sync == "error:noProvider") DemoLog.line("rule4-nobody STEP the host falls back to its native coupon form")
+    if (sync == "error:noProvider") DemoLog.line("nobody-provides STEP the host falls back to its native coupon form")
     v.finish()
   }
 
@@ -475,9 +476,30 @@ class ScenarioRunner(private val activity: MainActivity) {
     return BrownfieldRuntime.generation
   }
 
-  // Restart from inside a JavaScript call (B8 K1): restart() returns at once and the runtime is replaced on the next
-  // main-looper turn. Before the fix, the process aborted here.
+  /**
+   * The checks of a restart called inside a JavaScript call: it was called (the stack read as inside JavaScript), it
+   * returned before the runtime changed, the runtime was still the old one when the JavaScript call had returned,
+   * and a new runtime came later. Returns the generation before the restart.
+   */
+  private fun checkDeferred(v: Verdict, call: RestartCall?, entry: String, generationAfterTheCall: Long?): Long {
+    v.check(call != null, "$entry -> ${if (call == null) "never" else "native frames ${call.nativeFrames}"}")
+    v.check(
+      call?.called == true,
+      "the stack reads as inside JavaScript, so restart() was called -> ${call?.called}" +
+        if (call?.called == false) " (not called: the base would destroy the runtime under the running JavaScript)" else "",
+    )
+    v.check(call?.deferred == true, "restart() returned before the runtime changed -> deferred=${call?.deferred}")
+    val generation = call?.generation ?: BrownfieldRuntime.generation
+    if (generationAfterTheCall != null) {
+      v.check(generationAfterTheCall == generation, "still generation $generation once the JavaScript call returned -> $generationAfterTheCall")
+    }
+    return generation
+  }
 
+  // Restart from inside a JavaScript call: restart() returns at once and the runtime is replaced on the next
+  // main-looper turn. Each scenario enters JavaScript another way, and the PASS line lists the native frames.
+
+  /** React's checks call the host's `Shop.trackEvent` (void); that Kotlin implementation calls restart(). */
   suspend fun restartInProvider() {
     val v = Verdict("restart-in-provider")
     val shop = RestartingShop(HostContracts.shop)
@@ -486,16 +508,16 @@ class ScenarioRunner(private val activity: MainActivity) {
     } catch (error: Exception) {
       v.check(false, "provide the restarting Shop: ${describe(error)}")
     }
-    push(Screens.shop(run = true), "Shop") // React's checks call the host's trackEvent (void)
+    push(Screens.shop(run = true), "Shop") // React's checks call the host's trackEvent
     repeat(40) { if (shop.restart == null) settle(200) }
     val call = shop.restart
-    v.check(call != null, "React called trackEvent -> ${if (call == null) "never" else "native frames ${call.nativeFrames}"}")
-    v.check(call?.deferred == true, "restart() inside the call returned before the runtime changed -> deferred=${call?.deferred}")
-    val generation = call?.generation ?: BrownfieldRuntime.generation
+    val generation = checkDeferred(v, call, "React called trackEvent", null)
+    val mark = DemoLog.lines.size
     val after = newRuntime(generation)
-    var again = attempt { Contracts.consume(Orders).whoAnswers() }
-    repeat(25) { if (again != "value:module") { settle(200); again = attempt { Contracts.consume(Orders).whoAnswers() } } }
-    v.check(after > generation && again == "value:module", "a new runtime answers -> generation $generation->$after, $again")
+    v.check(after > generation, "a new runtime -> generation $generation->$after")
+    // The shop screen comes back in the new runtime and runs React's checks again.
+    val again = DemoLog.waitFor("react-calls ", mark, 8000)
+    v.check(again?.startsWith("react-calls PASS") == true, "the screen is live again: React's checks ran -> ${again ?: "no line"}")
     try {
       HostContracts.shopProvision = Contracts.provide(Shop, HostContracts.shop)
     } catch (error: Exception) {
@@ -504,24 +526,46 @@ class ScenarioRunner(private val activity: MainActivity) {
     v.finish()
   }
 
+  /** The host's own sync call `showOrder` makes React push a new cart count; the native listener calls restart(). */
   suspend fun restartInListener() {
     val v = Verdict("restart-in-listener")
     push(Screens.orders("A"), "Orders A")
     val orders = Contracts.consume(Orders)
     var call: RestartCall? = null
-    // React pushes the new cart count inside showOrder's call; the listener restarts from there.
     val subscription = orders.cartCount.addListener { if (call == null) call = RestartCall.now() }
     val shown = attempt { orders.showOrder("A-42") }
-    val heard = call
+    val generationAfterTheCall = BrownfieldRuntime.generation
     v.check(shown == "value:true", "showOrder answered inside the old runtime -> $shown")
-    v.check(heard != null, "the listener heard the change inside the call -> ${if (heard == null) "no" else "native frames ${heard.nativeFrames}"}")
-    v.check(heard?.deferred == true, "restart() inside the call returned before the runtime changed -> deferred=${heard?.deferred}")
-    val generation = heard?.generation ?: BrownfieldRuntime.generation
+    val generation = checkDeferred(v, call, "the listener heard the change inside the call", generationAfterTheCall)
     val after = newRuntime(generation)
     var again = who()
     repeat(25) { if (again != "value:screen:A") { settle(200); again = who() } }
-    v.check(after > generation && again == "value:screen:A", "a new runtime, screen A remounted -> generation $generation->$after, $again")
+    v.check(after > generation && again == "value:screen:A", "a new runtime, screen A live again -> generation $generation->$after, $again")
     subscription.remove()
+    v.finish()
+  }
+
+  /**
+   * No host call is on the stack: React writes a line from `requestAnimationFrame`, so JavaScript is entered from
+   * the platform's frame callback, and the host's `Journal.write` calls restart() inside it.
+   */
+  suspend fun restartInFrame() {
+    val v = Verdict("restart-in-frame")
+    push(Screens.orders("A"), "Orders A")
+    val trigger = "frame STEP screen:A restart-in-frame"
+    HostContracts.journal.restart = null
+    HostContracts.journal.restartOn = trigger
+    val mark = DemoLog.lines.size
+    val noted = attempt { Contracts.consume(Orders).note("frame:restart-in-frame") }
+    val heardInsideNote = DemoLog.lines.drop(mark).any { it.startsWith(trigger) }
+    v.check(noted == "value:kotlin.Unit" && !heardInsideNote, "note scheduled the frame and returned -> $noted, line written inside note: $heardInsideNote")
+    repeat(25) { if (HostContracts.journal.restart == null) settle(200) }
+    HostContracts.journal.restartOn = null
+    val generation = checkDeferred(v, HostContracts.journal.restart, "React wrote the line from the frame callback", null)
+    val after = newRuntime(generation)
+    var again = who()
+    repeat(25) { if (again != "value:screen:A") { settle(200); again = who() } }
+    v.check(after > generation && again == "value:screen:A", "a new runtime, screen A live again -> generation $generation->$after, $again")
     v.finish()
   }
 }

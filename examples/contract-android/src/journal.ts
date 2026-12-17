@@ -1,6 +1,6 @@
 /**
  * Every result line React produces goes to the host through the `Journal` contract, so a verifier reads React's
- * results and the host's in one log, under one prefix (RUNSHEET.md). A line is `<scenario> <PASS|FAIL|SKIP|STEP> <detail>`.
+ * results and the host's in one log, under one prefix (README, "Running the scenarios"). A line is `<scenario> <PASS|FAIL|SKIP|STEP> <detail>`.
  */
 import { consume, ContractError } from 'nitro-ui-brownfield-contract'
 import { Journal } from './contracts/generated/journal.contract.generated'

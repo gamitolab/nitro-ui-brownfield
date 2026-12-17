@@ -49,6 +49,9 @@ function OrdersContent({ label }: OrdersScreenProps): ReactElement {
     note(text) {
       setNotes((previous) => [...previous.slice(-2), text])
       report(`note STEP screen:${label} received "${text}"`)
+      // Scenario `restart-in-frame`: a line written from the next animation frame, an entry into JavaScript that
+      // no host call made (the frame callback of the platform's display timer).
+      if (text.startsWith('frame:')) requestAnimationFrame(() => report(`frame STEP screen:${label} ${text.slice('frame:'.length)}`))
       // Scenario `host-void`: a failing void call reaches the host as a typed error.
       if (text.startsWith('fail:')) throw new Error(`screen:${label} note failed on purpose (${text})`)
     },

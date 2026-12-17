@@ -1,4 +1,4 @@
-package dev.nitroui.brownfield.contract.android
+package dev.nitroui.brownfield.example.contract.android
 
 import android.os.Handler
 import android.os.Looper

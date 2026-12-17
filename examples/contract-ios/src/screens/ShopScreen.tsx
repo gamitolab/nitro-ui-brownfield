@@ -172,7 +172,7 @@ const reactNobody = guarded('react-nobody', async () => {
 
 /**
  * Contract mismatch. With the normal build the bundle and the binary agree, so `ping` answers and the line says
- * SKIP. After `bun run contracts:variant` and a reload from the dev server (RUNSHEET.md), the bundle carries the
+ * SKIP. After `bun run contracts:variant` and a reload from the dev server (README, "Running the scenarios"), the bundle carries the
  * changed contract and the call fails with `contract-mismatch` and both hashes.
  */
 const mismatch = guarded('mismatch', async () => {

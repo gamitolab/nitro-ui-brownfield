@@ -3,7 +3,7 @@ import NitroBrownfield
 import NitroBrownfieldContract
 import UIKit
 
-/// One tap per scenario; each ends in one line `<id> PASS|FAIL|SKIP <detail>` (RUNSHEET.md has the expected lines).
+/// One tap per scenario; each ends in one line `<id> PASS|FAIL|SKIP <detail>` (README, "Running the scenarios").
 struct Scenario {
   let id: String
   let title: String
@@ -25,15 +25,15 @@ final class ScenarioRunner {
     Scenario(id: "host-calls", title: "Host calls React: every member kind") { await $0.hostCalls() },
     Scenario(id: "host-void", title: "Host void call to React: at once, in order, typed failure") { await $0.hostVoid() },
     Scenario(id: "react-checks", title: "React calls the host: every member kind, failures, nobody") { await $0.reactChecks() },
-    Scenario(id: "rule1-named", title: "Rule 1: the named screen answers") { await $0.rule1Named() },
-    Scenario(id: "rule1-not-provided", title: "Rule 1: the named screen does not provide") { await $0.rule1NotProvided() },
-    Scenario(id: "rule2-two-active", title: "Rule 2: two active blocks, latest wins") { await $0.rule2TwoActive() },
-    Scenario(id: "rule2-push", title: "Rule 2: push covers, pop uncovers") { await $0.rule2Push() },
-    Scenario(id: "rule2-tabs", title: "Rule 2: tabs") { await $0.rule2Tabs() },
-    Scenario(id: "rule2-sheet", title: "Rule 2: a sheet over a screen") { await $0.rule2Sheet() },
-    Scenario(id: "rule2-cover", title: "Rule 2: order kept after a full-screen cover") { await $0.rule2Cover() },
-    Scenario(id: "rule3-module", title: "Rule 3: module-level fallback") { await $0.rule3Module() },
-    Scenario(id: "rule4-nobody", title: "Rule 4: nobody provides") { await $0.rule4Nobody() },
+    Scenario(id: "explicit-named", title: "Explicit form: the named screen answers") { await $0.explicitNamed() },
+    Scenario(id: "explicit-not-provided", title: "Explicit form: the named screen does not provide") { await $0.explicitNotProvided() },
+    Scenario(id: "latest-two-active", title: "Latest active: two active blocks, the later one answers") { await $0.latestTwoActive() },
+    Scenario(id: "latest-push", title: "Latest active: push covers, pop uncovers") { await $0.latestPush() },
+    Scenario(id: "latest-tabs", title: "Latest active: tabs") { await $0.latestTabs() },
+    Scenario(id: "latest-sheet", title: "Latest active: a sheet over a screen") { await $0.latestSheet() },
+    Scenario(id: "latest-cover", title: "Latest active: order kept after a full-screen cover") { await $0.latestCover() },
+    Scenario(id: "module-fallback", title: "Module-level fallback: no active screen provides") { await $0.moduleFallback() },
+    Scenario(id: "nobody-provides", title: "Nobody provides: the host decides") { await $0.nobodyProvides() },
     Scenario(id: "provider-change", title: "Provider change: reference and listener follow") { await $0.providerChange() },
     Scenario(id: "host-swap", title: "Host provider change: React follows") { await $0.hostSwap() },
     Scenario(id: "covered-value", title: "Value changes 100 times while covered") { await $0.coveredValue() },
@@ -44,6 +44,7 @@ final class ScenarioRunner {
     Scenario(id: "restart", title: "Runtime restart: lines dropped, host providers survive") { await $0.restart() },
     Scenario(id: "restart-in-provider", title: "Restart from a host provider React is calling") { await $0.restartInProvider() },
     Scenario(id: "restart-in-listener", title: "Restart from a listener of a React value") { await $0.restartInListener() },
+    Scenario(id: "restart-in-frame", title: "Restart from a host provider React called in an animation frame") { await $0.restartInFrame() },
   ]
 
   /// Runs one scenario by id, or every scenario in order for `all`.
@@ -128,7 +129,7 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  /// A host `void` call to a React provider (CU E2): on the main thread it runs before it returns, so React's line is
+  /// A host `void` call to a React provider: on the main thread it runs before it returns, so React's line is
   /// already logged when the call returns, and a failure inside the provider throws at the call. From a background
   /// thread it returns at once and runs on the main thread later.
   func hostVoid() async {
@@ -157,16 +158,16 @@ final class ScenarioRunner {
     for id in ["react-calls", "react-provider-failed", "react-nobody", "mismatch", "react-loyalty"] {
       let line = await DemoLog.waitFor("\(id) ", after: mark, timeout: 8)
       let status = line.map { String($0.dropFirst(id.count + 1).prefix(4)) } ?? "no line"
-      // A skipped row passes nothing: the result line names it (B8 X1).
+      // A skipped row passes nothing: the result line names it.
       if status == "SKIP" { v.skip(id, "\(id): SKIP") } else { v.check(status == "PASS", "\(id): \(status)") }
     }
     v.finish()
   }
 
-  // MARK: Rule 1
+  // MARK: The explicit form
 
-  func rule1Named() async {
-    var v = Verdict("rule1-named")
+  func explicitNamed() async {
+    var v = Verdict("explicit-named")
     let screen = Screens.orders("A")
     await push(screen)
     v.check(attempt { try screen.consume(Orders.self).whoAnswers() } == "value:screen:A", "explicit form answers screen:A")
@@ -176,8 +177,8 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  func rule1NotProvided() async {
-    var v = Verdict("rule1-not-provided")
+  func explicitNotProvided() async {
+    var v = Verdict("explicit-not-provided")
     let screen = Screens.plain()
     await push(screen)
     let result = attempt { try screen.consume(Orders.self).whoAnswers() }
@@ -186,10 +187,10 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  // MARK: Rule 2
+  // MARK: The latest active screen answers
 
-  func rule2TwoActive() async {
-    var v = Verdict("rule2-two-active")
+  func latestTwoActive() async {
+    var v = Verdict("latest-two-active")
     let screen = TwoBlocksViewController()
     await push(screen)
     v.check(who() == "value:screen:top", "one block -> \(who())")
@@ -202,8 +203,8 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  func rule2Push() async {
-    var v = Verdict("rule2-push")
+  func latestPush() async {
+    var v = Verdict("latest-push")
     await push(Screens.orders("A"))
     v.check(who() == "value:screen:A", "A shown -> \(who())")
     await push(Screens.orders("B"))
@@ -213,8 +214,8 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  func rule2Tabs() async {
-    var v = Verdict("rule2-tabs")
+  func latestTabs() async {
+    var v = Verdict("latest-tabs")
     let tabs = UITabBarController()
     let first = Screens.orders("A")
     let second = Screens.orders("B")
@@ -233,8 +234,8 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  func rule2Sheet() async {
-    var v = Verdict("rule2-sheet")
+  func latestSheet() async {
+    var v = Verdict("latest-sheet")
     await push(Screens.orders("A"))
     await present(CoverViewController())
     v.check(who() == "value:screen:A", "native sheet over A: A stays active -> \(who())")
@@ -246,11 +247,11 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  /// Two blocks under a full-screen cover keep their order when it is dismissed (CU S20a). Block A became active
+  /// Two blocks under a full-screen cover keep their order when it is dismissed. Block A became active
   /// after block B. Run with A on the left, then on the right: UIKit reports the two in a fixed order on dismissal, so
   /// without the kept order one of the two arrangements would hand the answer to B.
-  func rule2Cover() async {
-    var v = Verdict("rule2-cover")
+  func latestCover() async {
+    var v = Verdict("latest-cover")
     for lateOnLeft in [true, false] {
       let side = lateOnLeft ? "A left" : "A right"
       let screen = SideBySideViewController(lateOnLeft: lateOnLeft)
@@ -268,10 +269,10 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  // MARK: Rules 3 and 4
+  // MARK: The module-level fallback, and nobody provides
 
-  func rule3Module() async {
-    var v = Verdict("rule3-module")
+  func moduleFallback() async {
+    var v = Verdict("module-fallback")
     v.check(who() == "value:module", "no React screen open -> \(who())")
     await push(Screens.orders("A"))
     await push(CoverViewController())
@@ -279,15 +280,15 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  func rule4Nobody() async {
-    var v = Verdict("rule4-nobody")
+  func nobodyProvides() async {
+    var v = Verdict("nobody-provides")
     let coupons = Contracts.consume(Coupons.self)
     let sync = attempt { try coupons.apply(code: "WELCOME") }
     let later = await attemptAsync { try await coupons.applyLater(code: "WELCOME") }
     v.check(sync == "error:noProvider", "apply -> \(sync)")
     v.check(later == "error:noProvider", "applyLater -> \(later)")
     // The app decides: nobody provides coupons, so the host shows its own coupon form.
-    if sync == "error:noProvider" { DemoLog.line("rule4-nobody STEP the host falls back to its native coupon form") }
+    if sync == "error:noProvider" { DemoLog.line("nobody-provides STEP the host falls back to its native coupon form") }
     v.finish()
   }
 
@@ -433,7 +434,7 @@ final class ScenarioRunner {
     let generation = BrownfieldRuntime.shared.generation
     BrownfieldRuntime.shared.restart()
     // The base boots again inside restart(), so the new runtime's module line may already answer here. What must not
-    // answer is the old runtime's line: its points (the redeemed value) are gone right away (B8 X1).
+    // answer is the old runtime's line: its points (the redeemed value) are gone right away.
     let during = attempt { try orders.whoAnswers() }
     let pointsNow = attempt { try loyalty.points.current }
     v.check(
@@ -452,10 +453,10 @@ final class ScenarioRunner {
     v.finish()
   }
 
-  // MARK: Restart from inside a JavaScript call (B8 K1)
+  // MARK: Restart from inside a JavaScript call
 
   /// A host provider that React calls restarts the runtime: the module-level `note` (a host `void` call to React, which
-  /// runs inside the host's call since CU E2) writes a line through `Journal.write`, and that host provider calls
+  /// runs inside the host's call) writes a line through `Journal.write`, and that host provider calls
   /// `restart()` inside that JavaScript call.
   func restartInProvider() async {
     var v = Verdict("restart-in-provider")
@@ -469,7 +470,9 @@ final class ScenarioRunner {
     let noted = attempt { try orders.note(text: "restart-in-provider") }
     let returned = await DemoLog.waitFor("restart-in-provider STEP restart() returned", after: mark, timeout: 5)
     HostContracts.journal.restartOn = nil
-    v.check(returned != nil, "the host provider restarted from inside JavaScript (note -> \(noted)): \(stepText(returned, "restart-in-provider"))")
+    v.check(
+      returned?.hasSuffix("replaced inside the call: false") == true,
+      "the host provider restarted from inside JavaScript (note -> \(noted)): \(stepText(returned, "restart-in-provider"))")
     await afterRestart(&v, before: before, redeemed: redeemed, orders: orders, loyalty: loyalty)
     v.finish()
   }
@@ -492,10 +495,39 @@ final class ScenarioRunner {
     // redeem adds 10 to the points in JavaScript, which pushes the change to the listener above.
     let redeemed = await attemptAsync { try await loyalty.redeem(code: "IN-LISTENER") }
     let returned = await DemoLog.waitFor("restart-in-listener STEP restart() returned", after: mark, timeout: 5)
-    v.check(returned != nil, "the listener restarted from inside JavaScript: \(stepText(returned, "restart-in-listener"))")
+    v.check(
+      returned?.hasSuffix("replaced inside the call: false") == true,
+      "the listener restarted from inside JavaScript: \(stepText(returned, "restart-in-listener"))")
     v.check(redeemed.hasPrefix("value:") || redeemed == "error:runtimeGone", "the redeem that pushed the change -> \(redeemed)")
     await afterRestart(&v, before: before, redeemed: start, orders: orders, loyalty: loyalty)
     subscription.remove()
+    v.finish()
+  }
+
+  /// No host call is on the stack: React writes a line from `requestAnimationFrame`, so JavaScript is entered from the
+  /// display link's frame callback, and the host provider `Journal.write` calls `restart()` inside it.
+  func restartInFrame() async {
+    var v = Verdict("restart-in-frame")
+    await push(Screens.orders("A"))
+    let trigger = "frame STEP screen:A restart-in-frame"
+    let before = BrownfieldRuntime.shared.generation
+    let mark = DemoLog.lines.count
+    HostContracts.journal.restartOn = (match: trigger, scenario: "restart-in-frame")
+    let noted = attempt { try Contracts.consume(Orders.self).note(text: "frame:restart-in-frame") }
+    let heardInsideNote = DemoLog.lines.dropFirst(mark).contains { $0.hasPrefix(trigger) }
+    v.check(noted == "value:()" && !heardInsideNote, "note scheduled the frame and returned -> \(noted), line written inside note: \(heardInsideNote)")
+    let returned = await DemoLog.waitFor("restart-in-frame STEP restart() returned", after: mark, timeout: 5)
+    HostContracts.journal.restartOn = nil
+    v.check(
+      returned?.hasSuffix("replaced inside the call: false") == true,
+      "the host provider restarted from inside the frame callback: \(stepText(returned, "restart-in-frame"))")
+    var again = who()
+    for _ in 0..<50 where again != "value:screen:A" || BrownfieldRuntime.shared.generation == before {
+      await settle(0.2)
+      again = who()
+    }
+    let now = BrownfieldRuntime.shared.generation
+    v.check(now > before && again == "value:screen:A", "a new runtime, screen A live again -> generation \(before) -> \(now), \(again)")
     v.finish()
   }
 

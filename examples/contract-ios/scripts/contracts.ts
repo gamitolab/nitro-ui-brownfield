@@ -132,7 +132,10 @@ function link() {
 }
 
 if (check) {
-  if (!existsSync(staged)) fail(`${relative(app, staged)} is missing; run bun run contracts`)
+  if (!existsSync(staged)) fail(`${relative(app, staged)} is missing; run bun run setup`)
+  // A root `bun install` links the package back to the workspace source, which holds no contract code.
+  const linked = join(app, 'node_modules', LIBRARY)
+  if (!existsSync(linked) || realpathSync(linked) !== realpathSync(staged)) fail(`node_modules/${LIBRARY} does not point to ${relative(app, staged)}; run bun run setup`)
   const status = generate({ js: jsOut, specs: join(generated, 'specs'), swift: join(generated, 'swift'), kotlin: join(generated, 'kotlin') }, ['--check'])
   process.exit(status)
 }

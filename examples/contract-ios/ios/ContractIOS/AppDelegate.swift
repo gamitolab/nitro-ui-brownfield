@@ -9,7 +9,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
     // The host's providers first: they do not depend on the JavaScript runtime and survive its restarts.
     HostContracts.provideAll()
-    // Eager boot, so the bundle's module-level providers exist before any React screen opens (rule 3).
+    // Eager boot, so the bundle's module-level providers exist before any React screen opens (the module-level fallback).
     // The bundle the build embeds; a Debug build paired with a dev server loads the server's scripts instead.
     #if DEBUG
     let file = "main.js"

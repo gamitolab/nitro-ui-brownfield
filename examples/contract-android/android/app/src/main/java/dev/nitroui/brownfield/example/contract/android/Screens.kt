@@ -1,4 +1,4 @@
-package dev.nitroui.brownfield.contract.android
+package dev.nitroui.brownfield.example.contract.android
 
 import android.app.Activity
 import android.content.Context
@@ -87,7 +87,7 @@ class TwoBlocksFragment : Fragment() {
 
 /**
  * Two blocks side by side. Block B is shown at once; block A is added later, so it is the later one before a
- * full-screen cover (scenario `rule2-cover`).
+ * full-screen cover (scenario `latest-cover`).
  */
 class SideBySideFragment : Fragment() {
   lateinit var blockA: SurfaceHostView
@@ -111,7 +111,7 @@ class SideBySideFragment : Fragment() {
   }
 }
 
-/** A native full-screen Activity over the app's own (scenario `rule2-cover`): the app's screens pause under it. */
+/** A native full-screen Activity over the app's own (scenario `latest-cover`): the app's screens pause under it. */
 class CoverActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)

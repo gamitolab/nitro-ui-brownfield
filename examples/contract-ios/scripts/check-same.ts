@@ -1,8 +1,9 @@
 /**
- * The two example apps share one React project: `apps/contract-android/src` is a copy of `apps/contract-ios/src`
- * (generated files excepted), as the existing host apps do. This check fails when the copies differ.
+ * The two example apps share one React project: `examples/contract-android/src` is a copy of
+ * `examples/contract-ios/src` (generated files excepted), so each app is a complete Nitro UI project of its own.
+ * This check fails when the copies differ.
  *
- *   bun apps/contract-ios/scripts/check-same.ts
+ *   bun examples/contract-ios/scripts/check-same.ts
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'

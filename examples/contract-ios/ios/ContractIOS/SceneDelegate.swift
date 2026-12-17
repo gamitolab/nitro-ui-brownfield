@@ -13,7 +13,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.rootViewController = navigation
     window.makeKeyAndVisible()
     self.window = window
-    // `-ContractScenario <id>` (or `all`) runs a scenario at launch, without touching the screen (RUNSHEET.md).
+    // `-ContractScenario <id>` (or `all`) runs a scenario at launch, without touching the screen (README, "Running the scenarios").
     if let id = UserDefaults.standard.string(forKey: "ContractScenario") {
       Task {
         try? await Task.sleep(nanoseconds: 2_000_000_000)

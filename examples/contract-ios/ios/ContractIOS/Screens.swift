@@ -123,7 +123,7 @@ final class TwoBlocksViewController: UIViewController {
 
 /// Two blocks side by side, each in its own child view controller; UIKit reports the children's appearance in a fixed
 /// order. Block B is shown at once; block A is added later, so before a full-screen cover A is the later one. The
-/// scenario `rule2-cover` runs both arrangements (A on the left, A on the right): without the kept order, whichever
+/// scenario `latest-cover` runs both arrangements (A on the left, A on the right): without the kept order, whichever
 /// arrangement UIKit reports A first in would hand the answer to B after the cover is dismissed.
 final class SideBySideViewController: UIViewController {
   private let left = UIViewController()
