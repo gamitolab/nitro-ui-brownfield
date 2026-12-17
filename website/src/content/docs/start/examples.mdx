@@ -6,7 +6,7 @@ description: The example projects in the repository, what each one shows, which 
 import { Aside, Code } from '@astrojs/starlight/components';
 import { EXAMPLE_APPS as APPS } from '../../../data/versions';
 
-The repository has three example projects under <code>examples/</code>: two existing native apps, one for each platform, and the React project they both use. They are the best way to see a complete project before you write your own.
+The repository has three example projects under <code>examples/</code> for surfaces: two existing native apps, one for each platform, and the React project they both use. They are the best way to see a complete project before you write your own. Two more show contracts; see [Contract examples](#contract-examples).
 
 | Project | Platform | What it is |
 | --- | --- | --- |
@@ -77,3 +77,14 @@ Press `q` to end it. The app then points back at the release package. See [Run a
 <Aside type="note" title="Packaging is the only link">
 The native apps never change for development: only the linked artifact does. The `brownfield` key in the `package.json` of <code>{APPS.surfaces}</code> names the packaged module `HostUI` and the two native apps for the development loop.
 </Aside>
+
+## Contract examples
+
+<code>{APPS.contractIos}</code> (UIKit) and <code>{APPS.contractAndroid}</code> (Fragments and Views) show [contracts](/communication/overview/): nine contracts called in both directions between the native app and React screens, including providers that fail, contracts nobody provides, values that change while a screen is covered, and restarts from inside a JavaScript call. Unlike the apps above, they build Nitro UI, the base library and the contract library from source, because that is how contracts reach an app today.
+
+Each app has one button per scenario and a log of results, and runs any scenario, or all of them, from the command line. Each scenario logs one line that starts with its name and `PASS` or `FAIL`. Setup and the scenario list are in each app's README; from the repository root:
+
+<Code lang="sh" code={`bun install && bun run build
+cd ${APPS.contractIos}
+bun run setup          # generates this app's contracts, then nitro-ui prepare`} />
+

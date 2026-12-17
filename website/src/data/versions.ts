@@ -27,6 +27,8 @@ export const EXAMPLE_APPS = {
   ios: 'examples/ios',
   android: 'examples/android',
   surfaces: 'examples/surfaces',
+  contractIos: 'examples/contract-ios',
+  contractAndroid: 'examples/contract-android',
 } as const;
 
 /**
