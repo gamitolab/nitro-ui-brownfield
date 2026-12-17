@@ -10,7 +10,7 @@ public enum Accents: Contract {
   public static func consumer(_ target: ConsumerTarget) -> AccentsConsumer { AccentsConsumer(target) }
 }
 
-public enum Mode: String, Sendable, Equatable, CaseIterable {
+@frozen public enum Mode: String, Sendable, Equatable, CaseIterable {
   case `caf` = "café"
   case `ok` = "ok"
   case `ber` = "über"

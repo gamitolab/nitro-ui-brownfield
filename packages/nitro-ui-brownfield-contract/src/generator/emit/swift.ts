@@ -49,15 +49,15 @@ function facadeType(type: NamedType): string[] {
       ]
     case 'stringEnum':
       return [
-        `public enum ${type.name}: String, Sendable, Equatable, CaseIterable {`,
+        `@frozen public enum ${type.name}: String, Sendable, Equatable, CaseIterable {`,
         ...indent(type.values.map((v) => `case \`${swiftCase(v)}\` = ${JSON.stringify(v)}`)),
         '}',
       ]
     case 'numericEnum':
-      return [`public enum ${type.name}: Int32, Sendable, Equatable, CaseIterable {`, ...indent(type.members.map((m) => `case \`${swiftCase(m.name)}\` = ${m.value}`)), '}']
+      return [`@frozen public enum ${type.name}: Int32, Sendable, Equatable, CaseIterable {`, ...indent(type.members.map((m) => `case \`${swiftCase(m.name)}\` = ${m.value}`)), '}']
     case 'union':
       return [
-        `public enum ${type.name}: Sendable, Equatable {`,
+        `@frozen public enum ${type.name}: Sendable, Equatable {`,
         ...indent(
           type.cases.map((c) => {
             if (c.kind === 'optional' || c.kind === 'array' || c.kind === 'record' || c.kind === 'named') throw new Error('internal: union case')
