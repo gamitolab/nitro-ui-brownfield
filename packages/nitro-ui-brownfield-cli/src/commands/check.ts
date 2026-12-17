@@ -9,7 +9,9 @@ import { runTypeCheck, type TypeCheck } from '../check/types'
 import { checkVersion, requiredLevel } from '../check/version'
 import { readBrownfieldConfig } from '../config'
 import { CONTRACT_SCHEMA, type Contract, contractHash } from '../contract'
-import { ContractError, type ContractProblem, readContract } from '../contract-reader'
+import { ContractError, type ContractProblem } from '../contract-reader'
+import { CONTRACTS_NOT_UP_TO_DATE, type ProjectContracts, staleContractOutput } from '../contracts/generator'
+import { readProjectContract } from '../contracts/read'
 import { installedNitroUIVersion } from '../project'
 import { registrySource } from '../publish/registry'
 
@@ -20,8 +22,11 @@ export const usage = `nuib check [options]
 Checks the React project in the current directory (or --project) on every pull request, without building native
 code and without a device:
   types     the project's own TypeScript: tsc --noEmit -p tsconfig.json (skipped when there is no tsconfig.json)
-  contract  every registerSurface call and its props; every prop that does not fit in JSON, with file and line
-  diff      the contract against the previous manifest, each difference classified (see docs/check.md)
+  contract  every registerSurface call and its props; every prop that does not fit in JSON, with file and line.
+            With contracts (*.contract.ts under src and nitro-ui-brownfield-contract installed): the generator's
+            diagnostics, the names that collide, and generated code on disk that is not up to date
+  diff      the contract against the previous manifest, each difference classified (see docs/check.md); a contract
+            that changed or was removed is breaking, a new one is additive
   version   the version proposed from the diff against brownfield.version: fails when the contract breaks
             without a major bump (0.x: without a minor bump)
   size      sizes per layer and slice/ABI of the packaged manifest (from nuib package) against the previous one
@@ -140,6 +145,14 @@ function compareEngine(previous: Manifest, current: Manifest | undefined, nitroU
   return { status: 'unknown', basis: null, details: ['no packaged manifest with engine hashes and no Nitro UI version to compare'], notice: null }
 }
 
+/** The finding for generated contract code that is not what the contracts give: the files the generator names, and what writes them. */
+function notUpToDate(stale: string[]): string {
+  const files = stale.filter((line) => /^(missing|stale|left over): /.test(line))
+  const listed = files.length > 0 ? files : stale
+  const shown = listed.slice(0, 4).join('; ') + (listed.length > 4 ? `; and ${listed.length - 4} more` : '')
+  return `${CONTRACTS_NOT_UP_TO_DATE}: the generated code on disk is not what the contract files give (${shown}). nuib package writes it; nuib check writes nothing`
+}
+
 export async function runCheck(options: CheckOptions, dependencies?: Partial<CheckDependencies>): Promise<CheckReport> {
   const project = options.project
   const deps = { ...(await defaultDependencies(project)), ...dependencies }
@@ -149,12 +162,20 @@ export async function runCheck(options: CheckOptions, dependencies?: Partial<Che
 
   let contract: Contract | undefined
   let problems: ContractProblem[] = []
+  let contracts: ProjectContracts | undefined
   try {
-    contract = await readContract(project, config.name)
+    ;({ contract, contracts } = await readProjectContract(project, config.name))
   } catch (error) {
     if (!(error instanceof ContractError)) throw error
     problems = error.located
   }
+  // nuib check writes nothing: generated contract code that is missing or stale on disk is a finding of the contract
+  // check. The diff and the version still come from the contracts as they are now.
+  if (contracts !== undefined) {
+    const stale = await staleContractOutput(project, contracts)
+    if (stale.length > 0) problems.push({ message: notUpToDate(stale) })
+  }
+  const contractFailed = contract === undefined || problems.length > 0
   const hash = contract === undefined ? null : contractHash(contract)
 
   const sources =
@@ -221,7 +242,7 @@ export async function runCheck(options: CheckOptions, dependencies?: Partial<Che
 
   const failures: CheckReport['failures'] = []
   if (types.status === 'failed') failures.push('types')
-  if (contract === undefined) failures.push('contract')
+  if (contractFailed) failures.push('contract')
   if (version.status === 'failed') failures.push('version')
   if (size.status === 'failed') failures.push('size')
   const exitCode = failures.reduce((sum, failure) => sum + EXIT[failure], 0)
@@ -234,7 +255,7 @@ export async function runCheck(options: CheckOptions, dependencies?: Partial<Che
     exitCode,
     failures,
     types: { status: types.status, command: types.command ?? null, errors: types.errors.map((error) => withNulls(error, TYPE_ERROR_KEYS)), note: types.note ?? null },
-    contract: { status: contract === undefined ? 'failed' : 'ok', hash, surfaces: contract?.surfaces.map((surface) => surface.name) ?? [], errors: problems.map((problem) => withNulls(problem, CONTRACT_PROBLEM_KEYS)) },
+    contract: { status: contractFailed ? 'failed' : 'ok', hash, surfaces: contract?.surfaces.map((surface) => surface.name) ?? [], errors: problems.map((problem) => withNulls(problem, CONTRACT_PROBLEM_KEYS)) },
     previous:
       previous === undefined
         ? null

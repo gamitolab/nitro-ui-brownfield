@@ -125,6 +125,39 @@ describe('contract diff: cases the versioning table does not list', () => {
   })
 })
 
+describe('contract diff: the typed two-way contracts (channels), by the hash the contract library gives each', () => {
+  const withChannels = (...channels: { name: string; hash: string }[]): Contract => ({ ...base, channels })
+  const h = (c: string) => c.repeat(64)
+
+  test('the same contracts with the same hashes: nothing to report', () => {
+    expect(diffContracts(withChannels({ name: 'Shop', hash: h('a') }), withChannels({ name: 'Shop', hash: h('a') }))).toEqual([])
+  })
+
+  test('a changed contract and a removed one break; an added one is additive; in name order, with no surface', () => {
+    const changes = diffContracts(withChannels({ name: 'Orders', hash: h('a') }, { name: 'Shop', hash: h('b') }), withChannels({ name: 'Cart', hash: h('c') }, { name: 'Shop', hash: h('d') }))
+    expect(changes).toEqual([
+      { kind: 'contract-added', impact: 'additive', detail: 'new contract "Cart": a new type is available', source: 'decision' },
+      { kind: 'contract-removed', impact: 'breaking', detail: 'contract "Orders" was removed: every use of its types stops compiling', source: 'decision' },
+      {
+        kind: 'contract-changed',
+        impact: 'breaking',
+        detail: `contract "Shop" changed (hash ${h('b').slice(0, 12)} → ${h('d').slice(0, 12)}): native code written or built against the previous contract no longer matches it`,
+        source: 'decision',
+      },
+    ])
+  })
+
+  test('a manifest without channels (written before they were listed) has none: every contract is new', () => {
+    const previous = { schema: CONTRACT_SCHEMA, surfaces: base.surfaces } as unknown as Contract
+    expect(only(diffContracts(previous, withChannels({ name: 'Shop', hash: h('a') })))).toEqual([{ kind: 'contract-added', impact: 'additive', surface: undefined, path: undefined }])
+  })
+
+  test('surface changes and contract changes are reported together, surfaces first', () => {
+    const now = { ...contract(surface('Points', required('userId'))), channels: [{ name: 'Shop', hash: h('a') }] }
+    expect(only(diffContracts(base, now)).map((change) => change.kind)).toEqual(['prop-removed', 'contract-added'])
+  })
+})
+
 describe('packaging diff (artifact identity and minimums)', () => {
   const previous = { name: 'HostUI', ios: { minimum: '16.0' }, android: { minSdk: 26, coordinate: 'dev.example:host-react:0.1.0' } }
 
