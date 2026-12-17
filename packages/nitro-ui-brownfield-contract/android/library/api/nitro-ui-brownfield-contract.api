@@ -1,0 +1,370 @@
+public final class nitroui.brownfield.contract.AndroidMainThread implements nitroui.brownfield.contract.MainThreadPort {
+  public static final nitroui.brownfield.contract.AndroidMainThread INSTANCE;
+  public boolean isMainThread();
+  public void post(kotlin.jvm.functions.Function0<kotlin.Unit>);
+}
+public final class nitroui.brownfield.contract.BaseBinding {
+  public static final nitroui.brownfield.contract.BaseBinding INSTANCE;
+  public static final boolean isMainThread();
+  public static final void bind();
+}
+public final class nitroui.brownfield.contract.BaseBinding$bind$1 implements nitroui.brownfield.BrownfieldRuntimeListener {
+  public void onRuntimeWillDestroy(long);
+  public void onRuntimeReady(long);
+  public void onSurfaceActivityChanged(java.lang.String, nitroui.brownfield.SurfaceActivity);
+  public void onRuntimeStateChanged(nitroui.brownfield.RuntimeState);
+  public void onBootFinished(nitroui.brownfield.BootReport);
+}
+public final class nitroui.brownfield.contract.BaseSignals implements nitroui.brownfield.contract.SurfaceActivityPort,nitroui.brownfield.contract.RuntimeLifecyclePort {
+  public nitroui.brownfield.contract.BaseSignals(kotlin.jvm.functions.Function1<? super java.lang.String, nitroui.brownfield.contract.SurfaceActivityState>, kotlin.jvm.functions.Function0<java.lang.Long>);
+  public nitroui.brownfield.contract.SurfaceActivityState activity(java.lang.String);
+  public long getGeneration();
+  public nitroui.brownfield.contract.PortSubscription addListener(kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>);
+  public nitroui.brownfield.contract.PortSubscription addListener(nitroui.brownfield.contract.RuntimeLifecycleListener);
+  public final void surfaceChanged(java.lang.String);
+  public final void runtimeWillDestroy(long);
+  public final void runtimeReady(long);
+}
+public final class nitroui.brownfield.contract.BaseSignals$addListener$entry$2 implements nitroui.brownfield.contract.RuntimeLifecycleListener {
+  public void onRuntimeWillDestroy(long);
+  public void onRuntimeReady(long);
+}
+public final class nitroui.brownfield.contract.ConsumedValue<T> {
+  public nitroui.brownfield.contract.ConsumedValue(nitroui.brownfield.contract.RelayKey, nitroui.brownfield.contract.ValueAccess<T>);
+  public final T getCurrent();
+  public final nitroui.brownfield.contract.ValueSubscription addListener(kotlin.jvm.functions.Function1<? super T, kotlin.Unit>);
+  public final nitroui.brownfield.contract.ValueSubscription addJavaScriptListener$nitro_ui_brownfield_contract_release(kotlin.jvm.functions.Function1<? super T, kotlin.Unit>);
+}
+public abstract class nitroui.brownfield.contract.ConsumerTarget {
+  public nitroui.brownfield.contract.ConsumerTarget(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.contract.ConsumerTarget$AnyProvider extends nitroui.brownfield.contract.ConsumerTarget {
+  public static final nitroui.brownfield.contract.ConsumerTarget$AnyProvider INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ConsumerTarget$Named extends nitroui.brownfield.contract.ConsumerTarget {
+  public nitroui.brownfield.contract.ConsumerTarget$Named(java.lang.String);
+  public final java.lang.String getId();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.contract.ConsumerTarget$Named copy(java.lang.String);
+  public static nitroui.brownfield.contract.ConsumerTarget$Named copy$default(nitroui.brownfield.contract.ConsumerTarget$Named, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public abstract class nitroui.brownfield.contract.Contract<P, C, F> {
+  public nitroui.brownfield.contract.Contract();
+  public abstract java.lang.String getName();
+  public abstract java.lang.String getHash();
+  public abstract C consumer(nitroui.brownfield.contract.ConsumerTarget);
+  public java.lang.String toString();
+}
+public final class nitroui.brownfield.contract.ContractCall {
+  public static final nitroui.brownfield.contract.ContractCall INSTANCE;
+  public final <P, C, F, R> R sync(nitroui.brownfield.contract.Contract<P, C, F>, java.lang.String, nitroui.brownfield.contract.ConsumerTarget, kotlin.jvm.functions.Function1<? super P, ? extends R>, kotlin.jvm.functions.Function1<? super F, ? extends R>);
+  public final <P, C, F, R> java.lang.Object promise(nitroui.brownfield.contract.Contract<P, C, F>, java.lang.String, nitroui.brownfield.contract.ConsumerTarget, kotlin.jvm.functions.Function2<? super P, ? super kotlin.coroutines.Continuation<? super R>, ? extends java.lang.Object>, kotlin.jvm.functions.Function2<? super F, ? super kotlin.coroutines.Continuation<? super R>, ? extends java.lang.Object>, kotlin.coroutines.Continuation<? super R>);
+  public final <P, C, F> void void(nitroui.brownfield.contract.Contract<P, C, F>, java.lang.String, nitroui.brownfield.contract.ConsumerTarget, kotlin.jvm.functions.Function1<? super P, kotlin.Unit>, kotlin.jvm.functions.Function1<? super F, kotlin.Unit>);
+  public final <P, C, F, T> nitroui.brownfield.contract.ConsumedValue<T> value(nitroui.brownfield.contract.Contract<P, C, F>, java.lang.String, nitroui.brownfield.contract.ConsumerTarget, kotlin.jvm.functions.Function1<? super P, nitroui.brownfield.contract.ProvidedValue<T>>, kotlin.jvm.functions.Function1<? super F, nitroui.brownfield.contract.JSValueSource<T>>);
+  public static final java.lang.Object access$resumeOnNextTurn(nitroui.brownfield.contract.ContractCall, kotlin.jvm.functions.Function1, nitroui.brownfield.contract.ContractRuntime, java.lang.String, java.lang.String, kotlin.coroutines.Continuation);
+  public static final void access$resumeOnNextTurn$lambda$2$answer(java.util.concurrent.atomic.AtomicBoolean, nitroui.brownfield.contract.MainThreadPort, kotlin.coroutines.Continuation, java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractCall$OnMainThread$interceptContinuation$1 implements kotlin.coroutines.Continuation<T> {
+  public kotlin.coroutines.CoroutineContext getContext();
+  public void resumeWith(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractCall$promise$2$start$1$invoke$$inlined$Continuation$1 implements kotlin.coroutines.Continuation<R> {
+  public nitroui.brownfield.contract.ContractCall$promise$2$start$1$invoke$$inlined$Continuation$1(kotlin.coroutines.CoroutineContext, kotlin.coroutines.Continuation);
+  public kotlin.coroutines.CoroutineContext getContext();
+  public void resumeWith(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractCall$resumeOnNextTurn$lambda$2$$inlined$Continuation$1 implements kotlin.coroutines.Continuation<R> {
+  public nitroui.brownfield.contract.ContractCall$resumeOnNextTurn$lambda$2$$inlined$Continuation$1(kotlin.coroutines.CoroutineContext, nitroui.brownfield.contract.MainThreadPort, nitroui.brownfield.contract.ContractRuntime, long, java.util.concurrent.atomic.AtomicBoolean, kotlin.coroutines.Continuation);
+  public kotlin.coroutines.CoroutineContext getContext();
+  public void resumeWith(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractCore {
+  public static final nitroui.brownfield.contract.ContractCore INSTANCE;
+  public final void checkConsume(nitroui.brownfield.contract.Contract<?, ?, ?>, java.lang.String);
+  public final <F> nitroui.brownfield.contract.Provision provideFromJS(nitroui.brownfield.contract.Contract<?, ?, F>, java.lang.String, F, java.lang.String, boolean);
+  public final java.lang.Throwable providerFailed(nitroui.brownfield.contract.Contract<?, ?, ?>, java.lang.String, java.lang.Throwable);
+  public final java.lang.Throwable hostProviderFailed(nitroui.brownfield.contract.Contract<?, ?, ?>, java.lang.String, java.lang.Throwable);
+  public final <T> nitroui.brownfield.contract.JSValueSource<T> jsValue(nitroui.brownfield.contract.Contract<?, ?, ?>, java.lang.String, kotlin.jvm.functions.Function0<? extends T>, kotlin.jvm.functions.Function1<? super kotlin.jvm.functions.Function1<? super T, kotlin.Unit>, ? extends kotlin.jvm.functions.Function0<kotlin.Unit>>);
+}
+public final class nitroui.brownfield.contract.ContractException extends java.lang.RuntimeException {
+  public nitroui.brownfield.contract.ContractException(java.lang.String, java.lang.String, nitroui.brownfield.contract.ContractFailureReason, java.lang.String);
+  public nitroui.brownfield.contract.ContractException(java.lang.String, java.lang.String, nitroui.brownfield.contract.ContractFailureReason, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final java.lang.String getContract();
+  public final java.lang.String getMember();
+  public final nitroui.brownfield.contract.ContractFailureReason getReason();
+}
+public abstract class nitroui.brownfield.contract.ContractFailureReason {
+  public nitroui.brownfield.contract.ContractFailureReason(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$ContractMismatch extends nitroui.brownfield.contract.ContractFailureReason {
+  public nitroui.brownfield.contract.ContractFailureReason$ContractMismatch(java.lang.String, java.lang.String);
+  public final java.lang.String getBundleHash();
+  public final java.lang.String getBinaryHash();
+  public final java.lang.String component1();
+  public final java.lang.String component2();
+  public final nitroui.brownfield.contract.ContractFailureReason$ContractMismatch copy(java.lang.String, java.lang.String);
+  public static nitroui.brownfield.contract.ContractFailureReason$ContractMismatch copy$default(nitroui.brownfield.contract.ContractFailureReason$ContractMismatch, java.lang.String, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$NoProvider extends nitroui.brownfield.contract.ContractFailureReason {
+  public static final nitroui.brownfield.contract.ContractFailureReason$NoProvider INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$NotProvidedHere extends nitroui.brownfield.contract.ContractFailureReason {
+  public nitroui.brownfield.contract.ContractFailureReason$NotProvidedHere(java.lang.String);
+  public final java.lang.String getId();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.contract.ContractFailureReason$NotProvidedHere copy(java.lang.String);
+  public static nitroui.brownfield.contract.ContractFailureReason$NotProvidedHere copy$default(nitroui.brownfield.contract.ContractFailureReason$NotProvidedHere, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$ProviderFailed extends nitroui.brownfield.contract.ContractFailureReason {
+  public nitroui.brownfield.contract.ContractFailureReason$ProviderFailed(java.lang.String);
+  public final java.lang.String getMessage();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.contract.ContractFailureReason$ProviderFailed copy(java.lang.String);
+  public static nitroui.brownfield.contract.ContractFailureReason$ProviderFailed copy$default(nitroui.brownfield.contract.ContractFailureReason$ProviderFailed, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$RuntimeGone extends nitroui.brownfield.contract.ContractFailureReason {
+  public static final nitroui.brownfield.contract.ContractFailureReason$RuntimeGone INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractFailureReason$WrongThread extends nitroui.brownfield.contract.ContractFailureReason {
+  public static final nitroui.brownfield.contract.ContractFailureReason$WrongThread INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ContractRuntime {
+  public static final nitroui.brownfield.contract.ContractRuntime$Companion Companion;
+  public static final java.lang.String BINDER;
+  public nitroui.brownfield.contract.ContractRuntime(nitroui.brownfield.contract.RuntimePorts);
+  public final nitroui.brownfield.contract.RuntimePorts getPorts();
+  public final void checkMain(java.lang.String, java.lang.String);
+  public final void checkGeneration(nitroui.brownfield.contract.Line, java.lang.String);
+  public final long trackReactCall(kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public final void untrackReactCall(long);
+  public final int getReactCallCount();
+  public final java.util.List<nitroui.brownfield.contract.Line> linesOf(java.lang.String);
+  public final nitroui.brownfield.contract.Line addHost(java.lang.String, java.lang.Object);
+  public final nitroui.brownfield.contract.Line addReact(java.lang.String, java.lang.Object, java.lang.String, boolean);
+  public final nitroui.brownfield.contract.Line addRefused(java.lang.String, java.lang.Object, java.lang.String, nitroui.brownfield.contract.ContractFailureReason$ContractMismatch);
+  public final void remove(long);
+  public final void setEnabled(long, boolean);
+  public final nitroui.brownfield.contract.Line resolve(java.lang.String, java.lang.String, nitroui.brownfield.contract.ConsumerTarget);
+  public final <T> T readValue(nitroui.brownfield.contract.RelayKey, nitroui.brownfield.contract.ValueAccess<T>);
+  public final <T> long addRelayListener(nitroui.brownfield.contract.RelayKey, nitroui.brownfield.contract.ValueAccess<T>, kotlin.jvm.functions.Function1<? super T, kotlin.Unit>, boolean);
+  public final void removeRelayListener(nitroui.brownfield.contract.RelayKey, long);
+  public final int getRelayCount();
+  public final int relayListenerCount(java.lang.Boolean);
+  public static final void access$willDestroy(nitroui.brownfield.contract.ContractRuntime);
+  public static final void access$ready(nitroui.brownfield.contract.ContractRuntime);
+  public static final java.lang.String access$getBinder$cp();
+  public static final void access$setBinder$cp(java.lang.String);
+  public static final java.lang.Object access$getLock$cp();
+  public static final nitroui.brownfield.contract.ContractRuntime access$getBound$cp();
+  public static final void access$detachPorts(nitroui.brownfield.contract.ContractRuntime);
+  public static final void access$setBound$cp(nitroui.brownfield.contract.ContractRuntime);
+  public static final void access$rebind(nitroui.brownfield.contract.ContractRuntime, nitroui.brownfield.contract.RuntimePorts);
+}
+public final class nitroui.brownfield.contract.ContractRuntime$Companion {
+  public final java.lang.String getBinder$nitro_ui_brownfield_contract_release();
+  public final void setBinder$nitro_ui_brownfield_contract_release(java.lang.String);
+  public final nitroui.brownfield.contract.ContractRuntime bind(nitroui.brownfield.contract.RuntimePorts);
+  public final nitroui.brownfield.contract.ContractRuntime require(java.lang.String, java.lang.String);
+  public final nitroui.brownfield.contract.ContractRuntime current();
+  public final void unbindForTests();
+  public nitroui.brownfield.contract.ContractRuntime$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.contract.ContractRuntime$attachPorts$2 implements nitroui.brownfield.contract.RuntimeLifecycleListener {
+  public void onRuntimeWillDestroy(long);
+  public void onRuntimeReady(long);
+}
+public final class nitroui.brownfield.contract.ContractRuntime$resolve$$inlined$compareBy$1<T> implements java.util.Comparator {
+  public nitroui.brownfield.contract.ContractRuntime$resolve$$inlined$compareBy$1();
+  public final int compare(T, T);
+}
+public final class nitroui.brownfield.contract.ContractRuntime$resolve$$inlined$thenBy$1<T> implements java.util.Comparator {
+  public nitroui.brownfield.contract.ContractRuntime$resolve$$inlined$thenBy$1(java.util.Comparator);
+  public final int compare(T, T);
+}
+public interface nitroui.brownfield.contract.ContractSurface {
+  public abstract java.lang.String getContractSurfaceId();
+}
+public final class nitroui.brownfield.contract.Contracts {
+  public static final nitroui.brownfield.contract.Contracts INSTANCE;
+  public final <P> nitroui.brownfield.contract.Provision provide(nitroui.brownfield.contract.Contract<P, ?, ?>, P);
+  public final <C> C consume(nitroui.brownfield.contract.Contract<?, C, ?>);
+}
+public final class nitroui.brownfield.contract.ExplicitFormHostsKt {
+  public static final <C> C consume(nitroui.brownfield.SurfaceHost, nitroui.brownfield.contract.Contract<?, C, ?>);
+}
+public final class nitroui.brownfield.contract.ExplicitFormKt {
+  public static final <C> C consume(nitroui.brownfield.contract.ContractSurface, nitroui.brownfield.contract.Contract<?, C, ?>);
+}
+public final class nitroui.brownfield.contract.JSValueSource<T> {
+  public nitroui.brownfield.contract.JSValueSource(java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<? extends T>, kotlin.jvm.functions.Function1<? super kotlin.jvm.functions.Function1<? super T, kotlin.Unit>, ? extends kotlin.jvm.functions.Function0<kotlin.Unit>>);
+  public final java.lang.String getContract();
+  public final java.lang.String getMember();
+  public final T current();
+  public final kotlin.jvm.functions.Function0<kotlin.Unit> addListener(kotlin.jvm.functions.Function1<? super T, kotlin.Unit>);
+  public final void close(boolean);
+}
+public final class nitroui.brownfield.contract.Line {
+  public nitroui.brownfield.contract.Line(long, java.lang.String, nitroui.brownfield.contract.LineProvider, java.lang.String, boolean, java.lang.Long, nitroui.brownfield.contract.ContractFailureReason$ContractMismatch);
+  public nitroui.brownfield.contract.Line(long, java.lang.String, nitroui.brownfield.contract.LineProvider, java.lang.String, boolean, java.lang.Long, nitroui.brownfield.contract.ContractFailureReason$ContractMismatch, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final long getId();
+  public final java.lang.String getContract();
+  public final nitroui.brownfield.contract.LineProvider getProvider();
+  public final java.lang.String getScope();
+  public final boolean getEnabled();
+  public final void setEnabled(boolean);
+  public final java.lang.Long getGeneration();
+  public final nitroui.brownfield.contract.ContractFailureReason$ContractMismatch getRefusal();
+  public final java.util.ArrayList<nitroui.brownfield.contract.JSValueSource<?>> getSources();
+  public final void adopt(nitroui.brownfield.contract.JSValueSource<?>);
+  public final void release(boolean);
+}
+public abstract class nitroui.brownfield.contract.LineProvider {
+  public nitroui.brownfield.contract.LineProvider(kotlin.jvm.internal.DefaultConstructorMarker);
+}
+public final class nitroui.brownfield.contract.LineProvider$Host extends nitroui.brownfield.contract.LineProvider {
+  public nitroui.brownfield.contract.LineProvider$Host(java.lang.Object);
+  public final java.lang.Object getImplementation();
+}
+public final class nitroui.brownfield.contract.LineProvider$React extends nitroui.brownfield.contract.LineProvider {
+  public nitroui.brownfield.contract.LineProvider$React(java.lang.Object);
+  public final java.lang.Object getFunctions();
+}
+public interface nitroui.brownfield.contract.MainThreadPort {
+  public abstract boolean isMainThread();
+  public abstract void post(kotlin.jvm.functions.Function0<kotlin.Unit>);
+}
+public interface nitroui.brownfield.contract.PortSubscription {
+  public abstract void remove();
+}
+public final class nitroui.brownfield.contract.ProvidedValue<T> {
+  public nitroui.brownfield.contract.ProvidedValue(T);
+  public final T getValue();
+  public final void set(T);
+  public final kotlin.jvm.functions.Function0<kotlin.Unit> addListener$nitro_ui_brownfield_contract_release(kotlin.jvm.functions.Function1<? super T, kotlin.Unit>);
+  public final int getListenerCount$nitro_ui_brownfield_contract_release();
+}
+public final class nitroui.brownfield.contract.Provision {
+  public nitroui.brownfield.contract.Provision(nitroui.brownfield.contract.ContractRuntime, java.lang.String, long);
+  public final void withdraw();
+  public final void setEnabled(boolean);
+}
+public final class nitroui.brownfield.contract.ReasonNames {
+  public static final nitroui.brownfield.contract.ReasonNames INSTANCE;
+  public static final java.lang.String NO_PROVIDER;
+  public static final java.lang.String NOT_PROVIDED_HERE;
+  public static final java.lang.String CONTRACT_MISMATCH;
+  public static final java.lang.String RUNTIME_GONE;
+  public static final java.lang.String WRONG_THREAD;
+  public static final java.lang.String PROVIDER_FAILED;
+}
+public final class nitroui.brownfield.contract.Relay<T> {
+  public nitroui.brownfield.contract.Relay(nitroui.brownfield.contract.RelayKey, nitroui.brownfield.contract.ValueAccess<T>, nitroui.brownfield.contract.ContractRuntime);
+  public final nitroui.brownfield.contract.RelayKey getKey();
+  public final boolean isEmpty();
+  public final long add(kotlin.jvm.functions.Function1<? super T, kotlin.Unit>, boolean);
+  public final void remove(long);
+  public final int count(java.lang.Boolean);
+  public final void dropJavaScriptListeners();
+  public final void reattach();
+  public final void detach();
+}
+public final class nitroui.brownfield.contract.RelayKey {
+  public nitroui.brownfield.contract.RelayKey(java.lang.String, java.lang.String, nitroui.brownfield.contract.ConsumerTarget);
+  public final java.lang.String getContract();
+  public final java.lang.String getMember();
+  public final nitroui.brownfield.contract.ConsumerTarget getTarget();
+  public final java.lang.String component1();
+  public final java.lang.String component2();
+  public final nitroui.brownfield.contract.ConsumerTarget component3();
+  public final nitroui.brownfield.contract.RelayKey copy(java.lang.String, java.lang.String, nitroui.brownfield.contract.ConsumerTarget);
+  public static nitroui.brownfield.contract.RelayKey copy$default(nitroui.brownfield.contract.RelayKey, java.lang.String, java.lang.String, nitroui.brownfield.contract.ConsumerTarget, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public interface nitroui.brownfield.contract.RuntimeLifecycleListener {
+  public abstract void onRuntimeWillDestroy(long);
+  public abstract void onRuntimeReady(long);
+}
+public interface nitroui.brownfield.contract.RuntimeLifecyclePort {
+  public abstract long getGeneration();
+  public abstract nitroui.brownfield.contract.PortSubscription addListener(nitroui.brownfield.contract.RuntimeLifecycleListener);
+}
+public final class nitroui.brownfield.contract.RuntimePorts {
+  public nitroui.brownfield.contract.RuntimePorts(nitroui.brownfield.contract.MainThreadPort, nitroui.brownfield.contract.SurfaceActivityPort, nitroui.brownfield.contract.RuntimeLifecyclePort);
+  public final nitroui.brownfield.contract.MainThreadPort getMainThread();
+  public final nitroui.brownfield.contract.SurfaceActivityPort getSurfaceActivity();
+  public final nitroui.brownfield.contract.RuntimeLifecyclePort getLifecycle();
+}
+public interface nitroui.brownfield.contract.SurfaceActivityPort {
+  public abstract nitroui.brownfield.contract.SurfaceActivityState activity(java.lang.String);
+  public abstract nitroui.brownfield.contract.PortSubscription addListener(kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>);
+}
+public final class nitroui.brownfield.contract.SurfaceActivityState {
+  public nitroui.brownfield.contract.SurfaceActivityState(boolean, long);
+  public final boolean isActive();
+  public final long getActivatedAt();
+  public final boolean component1();
+  public final long component2();
+  public final nitroui.brownfield.contract.SurfaceActivityState copy(boolean, long);
+  public static nitroui.brownfield.contract.SurfaceActivityState copy$default(nitroui.brownfield.contract.SurfaceActivityState, boolean, long, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.contract.ValueAccess<T> {
+  public nitroui.brownfield.contract.ValueAccess(kotlin.jvm.functions.Function1<java.lang.Object, nitroui.brownfield.contract.ProvidedValue<T>>, kotlin.jvm.functions.Function1<java.lang.Object, nitroui.brownfield.contract.JSValueSource<T>>);
+  public final kotlin.jvm.functions.Function1<java.lang.Object, nitroui.brownfield.contract.ProvidedValue<T>> getHost();
+  public final kotlin.jvm.functions.Function1<java.lang.Object, nitroui.brownfield.contract.JSValueSource<T>> getJs();
+}
+public final class nitroui.brownfield.contract.ValueSubscription {
+  public nitroui.brownfield.contract.ValueSubscription(nitroui.brownfield.contract.ContractRuntime, kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public final void remove();
+}
+public final class nitroui.brownfield.contract.ValuesKt {
+  public static final boolean valuesEqual(java.lang.Object, java.lang.Object);
+}
+public final class nitroui.brownfield.contract.Wire {
+  public static final nitroui.brownfield.contract.Wire INSTANCE;
+  public final java.lang.String message(java.lang.String, java.lang.String, nitroui.brownfield.contract.ContractFailureReason, java.lang.String);
+  public static java.lang.String message$default(nitroui.brownfield.contract.Wire, java.lang.String, java.lang.String, nitroui.brownfield.contract.ContractFailureReason, java.lang.String, int, java.lang.Object);
+  public final java.util.Map<java.lang.String, java.lang.Object> parse(java.lang.String);
+  public final nitroui.brownfield.contract.ContractException fromJavaScript(java.lang.String, java.lang.String, java.lang.String);
+}
+public final class nitroui.brownfield.contract.WireNames {
+  public static final nitroui.brownfield.contract.WireNames INSTANCE;
+  public static final java.lang.String MARKER;
+  public static final int VERSION;
+  public static final java.lang.String KEY_VERSION;
+  public static final java.lang.String KEY_REASON;
+  public static final java.lang.String KEY_CONTRACT;
+  public static final java.lang.String KEY_MEMBER;
+  public static final java.lang.String KEY_BUNDLE_HASH;
+  public static final java.lang.String KEY_BINARY_HASH;
+  public static final java.lang.String KEY_MESSAGE;
+  public static final java.lang.String KEY_ID;
+}
