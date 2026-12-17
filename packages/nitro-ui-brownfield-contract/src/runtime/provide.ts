@@ -25,7 +25,7 @@ type Listener = (value: unknown) => void
 
 const holders = new WeakMap<object, { value: unknown; listeners: Set<Listener> }>()
 
-/** A value a provider owns and changes with `set`; native listeners hear each change at once (OC-10). */
+/** A value a provider owns and changes with `set`; native listeners hear each change at once. */
 export function providedValue<T>(initial: T): ProvidedValue<T> {
   const slot = { value: initial as unknown, listeners: new Set<Listener>() }
   const holder: ProvidedValue<T> = {

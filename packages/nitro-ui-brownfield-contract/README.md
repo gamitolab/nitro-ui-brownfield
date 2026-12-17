@@ -178,7 +178,7 @@ The command reads the contracts, checks them and writes the generated code. When
 contracts/bad.contract.ts:2:46: NULL_TYPE (rule 3): `null` is not a type of the contract language, alone or in a union. contract "Bad", member "a": null is not allowed in a contract; write `T | undefined` or `name?: T`
 ```
 
- Patterns are expanded by the command; input order does not matter. The command runs on Node 24 or later.
+ Patterns are expanded by the command; input order does not matter. An input is a contract file or a pattern: a directory is refused with a message that names it. The command runs on Node 24 or later.
 
 | Option | What goes there |
 | --- | --- |
@@ -188,8 +188,18 @@ contracts/bad.contract.ts:2:46: NULL_TYPE (rule 3): `null` is not a type of the 
 | `--kotlin <dir>` | `facade/nitroui/brownfield/contract/<Contract>.kt`: what the app imports, pure Kotlin (`suspend fun` for Promise members). `core/<nitrogen package>/Hybrid<Contract>.kt` and `HybridContracts.kt`: adapters. |
 | `--manifest <file>` | Every written file with its SHA-256, and every contract with its hash. Default `<specs>/nitro-ui-contract.manifest.json`. |
 | `--check` | Write nothing; exit 1 and name each file that is missing, stale or left over. Use it in CI. |
+| `--help`, `-h` | Print the usage. |
 
-A second run with the same inputs writes nothing and says so. When a contract is removed, the files the previous manifest lists for it are removed; files the manifest does not list are never touched.
+A second run with the same inputs writes nothing and says so. When a contract is removed, the files the previous manifest lists for it are removed; files the manifest does not list are never removed.
+
+The manifest also protects a generated file that was edited by hand. Before the command overwrites or removes a file the previous manifest lists, it compares the file's content with the SHA-256 recorded there. When they differ, the file was changed since it was generated: the command names each such file, writes nothing, removes nothing and exits 1. Delete the file or move it away, then run the command again. For example:
+
+```
+nitro-ui-contract: ios/Contracts/facade/Shop.swift was changed since it was generated, and this run would overwrite it; delete it or move it away, then run again
+nitro-ui-contract: 1 file would be lost; nothing written, nothing removed
+```
+
+A file at an output path that the previous manifest does not list is not compared and is written over: that is how the first run replaces the placeholder spec this package ships, and what happens to every output file when the manifest was deleted. `--check` never writes or removes anything; it reports an edited file as stale or left over.
 
 The generated code calls the library's fixed runtime and declares none of it; the symbols it needs per language are `FIXED_RUNTIME` in `src/generator/emit/names.ts`. Every name the emitters write is in that file, one table per language.
 

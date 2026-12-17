@@ -199,7 +199,7 @@ describe('React-provided values', () => {
     expect(seen).toEqual([])
   })
 
-  test('module-level providedValue set notifies native listeners at once; the same value again does not (OC-10)', () => {
+  test('module-level providedValue set notifies native listeners at once; the same value again does not', () => {
     const { native, orders: token } = setup()
     const status = providedValue('silver')
     provide(token, orders({ status }))

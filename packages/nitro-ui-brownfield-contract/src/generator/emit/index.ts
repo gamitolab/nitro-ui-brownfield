@@ -148,3 +148,8 @@ export function manifestFiles(manifest: Manifest, manifestFile: string): string[
   return manifest.files.map((f) => join(dirname(manifestFile), ...f.path.split('/')))
 }
 
+/** Reads a manifest's file list back as a map from each path, joined to its folder, to the SHA-256 it records. */
+export function manifestHashes(manifest: Manifest, manifestFile: string): Map<string, string> {
+  return new Map(manifest.files.map((f) => [join(dirname(manifestFile), ...f.path.split('/')), f.sha256]))
+}
+
