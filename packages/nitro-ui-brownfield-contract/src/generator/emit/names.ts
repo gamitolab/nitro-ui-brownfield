@@ -254,7 +254,7 @@ export const NATIVE_RUNTIME_NAMES: readonly string[] = [
   // Both platforms
   'ContractRuntime', 'SurfaceActivityState', 'Wire', 'Relay', 'RelayKey', 'ListenerOwner', 'RuntimeNames',
   // Both platforms, the binding to the base
-  'BaseSignals', 'BaseListener', 'BaseBinding', 'ContractBindingProvider',
+  'BaseSignals', 'BaseListener', 'BaseBinding',
   // Swift
   'ContractSurface', 'SurfaceActivitySource', 'RuntimeLifecycleSource', 'UnboundActivity', 'UnboundLifecycle',
   'PortCancel', 'StartedSource', 'UncheckedBox', 'PendingRegistration',
