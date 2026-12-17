@@ -17,6 +17,9 @@ dist/commands/publish.js
 dist/config.js
 dist/contract-reader.js
 dist/contract.js
+dist/contracts/generator.js
+dist/contracts/names.js
+dist/contracts/read.js
 dist/emit.js
 dist/hash.js
 dist/host/android.js
@@ -42,6 +45,7 @@ dist/platform/dsym.js
 dist/platform/index.js
 dist/platform/ios.js
 dist/platform/leaks.js
+dist/platform/left-out-modules.js
 dist/platform/module-setup.js
 dist/platform/patch-files.js
 dist/platform/prefix-map.js
