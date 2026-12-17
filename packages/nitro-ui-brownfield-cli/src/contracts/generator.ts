@@ -30,15 +30,6 @@ export const CONTRACT_FILE_PATTERN = 'src/**/*.contract.ts'
 /** Where the generated TypeScript half goes, relative to the project. */
 export const CONTRACT_JS_DIRECTORY = 'src/contracts/generated'
 
-/**
- * The one sentence `nuib package` prints for a project with contracts while the native packaging does not compile the
- * generated Swift and Kotlin into the binary. Printed from one place (commands/package.ts); the step that packages the
- * native half removes it.
- */
-export const CONTRACTS_NOT_IN_BINARY_NOTICE =
-  "contracts: notice: the contracts' native code is not part of the binary yet in this version of nuib. The manifest lists the contracts and the generated code is written, " +
-  'but an app that links this binary cannot provide or consume them.'
-
 /** The installed library, as the project reaches it. */
 export interface ContractLibrary {
   /** `<…>/node_modules/nitro-ui-brownfield-contract`, as found from the project (a link is not followed). */

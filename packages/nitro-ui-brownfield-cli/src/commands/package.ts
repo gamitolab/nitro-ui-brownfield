@@ -6,7 +6,7 @@ import { packageAndroid, planAndroid } from '../android'
 import { formatReport, ignoreItself, type LayerReport, writeJson } from '../cache'
 import { DEFAULT_DEV_PORT, type Platform, readBrownfieldConfig } from '../config'
 import { contractHash } from '../contract'
-import { CONTRACT_PACKAGE, contractEngineExclusions, CONTRACTS_NOT_IN_BINARY_NOTICE, CONTRACTS_NOT_UP_TO_DATE, discoverContracts, generateContracts, generatorCommand, type ProjectContracts, staleContractOutput } from '../contracts/generator'
+import { CONTRACT_PACKAGE, contractEngineExclusions, CONTRACTS_NOT_UP_TO_DATE, discoverContracts, generateContracts, generatorCommand, type ProjectContracts, staleContractOutput } from '../contracts/generator'
 import { readProjectContract } from '../contracts/read'
 import { type Slice, packageIOS, planIOS } from '../ios'
 import { buildManifest, MANIFEST_SCHEMA, type ManifestInput } from '../manifest'
@@ -34,10 +34,12 @@ project's path, and the substrings in ARTIFACT_LEAK_FORBID): the release variant
 the previous manifest is removed first, so a failed run leaves nothing nuib publish accepts.
 It reads the TypeScript contract (every registerSurface call and its props type) and generates the typed facade
 (one Swift and Kotlin type per surface, the entry type <name> with start and surfaces) into the artifact.
-Contracts: when ${CONTRACT_PACKAGE} is installed in the project and it has files named *.contract.ts under src,
-the library's generator runs first, before nitro-ui prepare and any build: a diagnostic or a name that collides
-with a surface, the entry type, the base API or a word the iOS facade barrier refuses stops the run. The manifest
-lists each contract with its hash, and the run prints one notice line about the contracts' native code.
+Contracts: when ${CONTRACT_PACKAGE} is installed and declared in the project's dependencies and the project has
+files named *.contract.ts under src, the library's generator runs first, before nitro-ui prepare and any build: a
+diagnostic or a name that collides with a surface, the entry type, the base API or a word the iOS facade barrier
+refuses stops the run. The manifest lists each contract with its hash, and both binaries carry the contract library
+and the generated code (iOS: in the one public module; Android: in the AAR). Without contract files, neither binary
+carries anything of the library.
 Configuration: the "brownfield" key of the project's package.json (see the README).
 The release variant is refused while <project>/.nuib/links.json records a link (nuib link, or one a nuib dev
 ios|android left behind): a linked app builds from this machine's artifact. Clear it with nuib unlink <app>.
@@ -309,7 +311,6 @@ export async function packageCommand(options: PackageOptions, log: (line: string
     log(contractsSummary(contracts))
     if (contracts.library.real !== resolve(contracts.library.directory)) log(`contracts: ${CONTRACT_PACKAGE} is a linked package: the generated code is written into ${contracts.library.real}`)
     for (const line of generatorLines) log(line)
-    log(CONTRACTS_NOT_IN_BINARY_NOTICE)
     context.contracts = contractsContext(contracts)
   }
 

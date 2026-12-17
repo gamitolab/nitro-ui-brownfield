@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { packageCommand, type PackageSteps, planContracts } from '../../src/commands/package'
 import { ContractError } from '../../src/contract-reader'
-import { CONTRACTS_NOT_IN_BINARY_NOTICE } from '../../src/contracts/generator'
 import type { Context } from '../../src/project'
 import { contractsProject, SHOP_CONTRACT } from './fixture'
 
@@ -42,7 +41,7 @@ async function packageOnce(project: string, library: string) {
 }
 
 describe('nuib package with contracts (platform steps stubbed)', () => {
-  test('the generator runs before the platform steps; the manifest lists each contract and the generator; one notice line', async () => {
+  test('the generator runs before the platform steps; the manifest lists each contract and the generator; no notice line', async () => {
     const { project, library } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT })
     const { result, lines, seen, out } = await packageOnce(project, library!)
     if (result instanceof Error) throw result
@@ -60,8 +59,7 @@ describe('nuib package with contracts (platform steps stubbed)', () => {
     const version = JSON.parse(await readFile(join(library!, 'package.json'), 'utf8')).version
     expect(manifest.toolchain.contractGenerator).toBe(`${version} (canonical form ${generatorManifest.version.canonicalForm}, emitter ${generatorManifest.version.emitter})`)
 
-    expect(lines.filter((line) => line === CONTRACTS_NOT_IN_BINARY_NOTICE)).toHaveLength(1)
-    expect(lines.filter((line) => line.includes('not part of the binary'))).toHaveLength(1)
+    expect(lines.filter((line) => line.includes('notice') || line.includes('not part of the binary'))).toEqual([])
     expect(lines).toContain(`nitro-ui-contract: wrote ${generatorManifest.files.length + 1} files`)
     expect(lines.some((line) => /^contracts: 1 \(Shop\) from src\/shop\.contract\.ts, nitro-ui-brownfield-contract \S+, key [0-9a-f]{16}$/.test(line))).toBe(true)
   }, 60_000)
