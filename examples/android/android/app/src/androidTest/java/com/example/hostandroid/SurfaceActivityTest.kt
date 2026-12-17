@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import nitroui.brownfield.BrownfieldRuntime
@@ -27,7 +28,8 @@ import org.junit.runner.RunWith
 /**
  * Surface activity and the runtime notifications, on a device: when a [SurfaceFragment] and a [SurfaceHostView] are
  * active, that an Activity-wide pause keeps the activation order while hiding or covering a host does not, and the
- * order of the listener's callbacks around a restart. Surfaces are pushed on [MainActivity]'s own back stack.
+ * order of the listener's callbacks around a restart. Surfaces are pushed on [MainActivity]'s own back stack; the
+ * re-creation cases use [RecreatedBlockActivity].
  */
 @RunWith(AndroidJUnit4::class)
 class SurfaceActivityTest {
@@ -148,6 +150,79 @@ class SurfaceActivityTest {
       scenario.recreate()
       awaitActive("active after the second recreate", id, true)
       assertEquals("a configuration change keeps the order", before, activity(id))
+    }
+  }
+
+  private fun recreatedBlock(scenario: ActivityScenario<RecreatedBlockActivity>): SurfaceHostView {
+    var block: SurfaceHostView? = null
+    scenario.onActivity { block = it.block }
+    return checkNotNull(block) { "The screen shows no block." }
+  }
+
+  private fun activityEvents(id: String): List<String> =
+    Host.onMainValue { recorder.events.filter { it.startsWith("activity $id ") } }
+
+  /**
+   * An Activity re-creation with a block built again with the same descriptor: the old view reads `closed` and says
+   * nothing more, and the new view reports for the surface, which keeps its order. The id is heard twice, once
+   * inactive when the old Activity pauses and once active when the new one resumes.
+   */
+  @Test
+  fun recreation_sameDescriptor_newHostViewReports_andKeepsOrder() {
+    val intent = RecreatedBlockActivity.intent(ApplicationProvider.getApplicationContext(), RecreatedBlockActivity.Mode.KEPT)
+    ActivityScenario.launch<RecreatedBlockActivity>(intent).use { scenario ->
+      Host.waitText("Block: live")
+      val old = recreatedBlock(scenario)
+      val id = Host.onMainValue { old.descriptor.id }
+      awaitActive("active before the re-creation", id, true)
+      val before = activity(id)!!
+      Host.onMain { recorder.events.clear() }
+      scenario.recreate()
+      Host.waitText("Block: live")
+      awaitActive("active after the re-creation", id, true)
+      settle()
+      assertEquals("the old view is closed", SurfaceState.Closed, Host.onMainValue { old.state })
+      assertEquals("a re-creation keeps the order", before, activity(id))
+      assertEquals(
+        listOf("activity $id false ${before.activatedAt}", "activity $id true ${before.activatedAt}"),
+        activityEvents(id),
+      )
+      // The old view no longer owns the surface: nothing it does reaches the surface's activity.
+      Host.onMain {
+        recorder.events.clear()
+        old.visibility = View.GONE
+        old.close()
+      }
+      settle()
+      assertEquals("the old view changed nothing", before, activity(id))
+      assertEquals(emptyList<String>(), activityEvents(id))
+    }
+  }
+
+  /**
+   * An Activity re-creation with a block built with a new descriptor: the surface the old view left is not shown by
+   * any host, so it reads inactive until it is closed at the next re-creation, and the new surface is active.
+   */
+  @Test
+  fun recreation_newDescriptor_leftSurfaceIsInactive_thenClosed() {
+    val intent = RecreatedBlockActivity.intent(ApplicationProvider.getApplicationContext(), RecreatedBlockActivity.Mode.FRESH)
+    ActivityScenario.launch<RecreatedBlockActivity>(intent).use { scenario ->
+      Host.waitText("Block: live")
+      val old = recreatedBlock(scenario)
+      val oldId = Host.onMainValue { old.descriptor.id }
+      awaitActive("active before the re-creation", oldId, true)
+      val order = activity(oldId)!!.activatedAt
+      scenario.recreate()
+      Host.waitText("Block: live")
+      val newId = Host.onMainValue { recreatedBlock(scenario).descriptor.id }
+      awaitActive("the new surface active", newId, true)
+      assertEquals("the old view is closed", SurfaceState.Closed, Host.onMainValue { old.state })
+      assertEquals("the surface nobody shows is inactive", SurfaceActivity(isActive = false, activatedAt = order), activity(oldId))
+      assertTrue("the new surface was activated later", activity(newId)!!.activatedAt > order)
+      scenario.recreate()
+      Host.waitText("Block: live")
+      settle()
+      assertNull("the surface nobody took over was closed", activity(oldId))
     }
   }
 
