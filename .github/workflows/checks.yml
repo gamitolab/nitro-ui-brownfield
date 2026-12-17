@@ -1,6 +1,7 @@
 name: Checks
 
-# JS tests and typecheck per package, plus the local registry tests and the pack audit.
+# JS tests and typecheck per package, the contract runtime's Swift and JVM unit tests, the local registry tests and
+# the pack audit.
 # Every path, package name and version comes from ci-config.json (loaded by ci-config.py).
 
 on:
@@ -72,6 +73,14 @@ jobs:
           read -ra command <<< "$PATCH_COMMAND"
           "${command[@]}"
 
+      # The contract package type-checks its generated app-facing Swift with swiftc, and that test fails in CI when
+      # there is no compiler, so its leg installs Swift.
+      - name: Install Swift
+        if: ${{ matrix.id == 'contract' }}
+        uses: vapor/swiftly-action@bedb227456c5f495afbef80baebee17a8a02cef4 # v0.2.1
+        with:
+          toolchain: ${{ env.SWIFT_VERSION }}
+
       - name: Test
         working-directory: ${{ matrix.dir }}
         run: bun run "$TEST_SCRIPT"
@@ -80,6 +89,53 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: ${{ matrix.dir }}
         run: bun run "$TYPECHECK_SCRIPT"
+
+  # The contract package's fixed Swift runtime needs no Apple framework (Foundation only), so its unit tests run on
+  # Linux with the open-source toolchain.
+  swift:
+    name: Swift (contract runtime)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - uses: vapor/swiftly-action@bedb227456c5f495afbef80baebee17a8a02cef4 # v0.2.1
+        with:
+          toolchain: ${{ env.SWIFT_VERSION }}
+
+      - name: Test
+        working-directory: ${{ env.CONTRACT_SWIFT_DIR }}
+        run: swift test
+
+  # The contract package's fixed Kotlin runtime is plain Kotlin/JVM, so its unit tests need no Android SDK. The base
+  # library's JVM tests are not here: its module builds only inside a Gradle build that includes Nitro UI's runtime.
+  jvm:
+    name: JVM (contract runtime)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load CI config
+        run: python3 -I .github/workflows/ci-config.py env >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JDK_VERSION }}
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Test
+        working-directory: ${{ env.CONTRACT_KOTLIN_DIR }}
+        run: ./gradlew --no-daemon test
 
   packaging:
     name: Registry tests and pack audit
@@ -132,8 +188,14 @@ jobs:
         working-directory: ${{ env.REGISTRY_TOOL_DIR }}
         run: |
           mapfile -t packages < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" publishable)
-          dirs=()
-          for dir in "${packages[@]}"; do dirs+=("$GITHUB_WORKSPACE/$dir"); done
           # Per-package audit arguments from ci-config.json (the opt-in names the one package it applies to).
           mapfile -t flags < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" audit-flags)
-          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin "${flags[@]}"
+          # One audit per package: each tarball's file list must equal the package's snapshot in $PACK_SNAPSHOT_DIR.
+          # Every package is audited, also after one fails. After a reviewed change of the file list, refresh the
+          # snapshot with the same command and --update-snapshot.
+          status=0
+          for dir in "${packages[@]}"; do
+            bun src/cli.ts audit "$GITHUB_WORKSPACE/$dir" --require-compiled --require-node-bin "${flags[@]}" \
+              --snapshot-dir "$GITHUB_WORKSPACE/$dir/$PACK_SNAPSHOT_DIR" || status=1
+          done
+          exit "$status"
