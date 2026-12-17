@@ -508,15 +508,23 @@ class ScenarioRunner(private val activity: MainActivity) {
     } catch (error: Exception) {
       v.check(false, "provide the restarting Shop: ${describe(error)}")
     }
+    val mark = DemoLog.lines.size
     push(Screens.shop(run = true), "Shop") // React's checks call the host's trackEvent
     repeat(40) { if (shop.restart == null) settle(200) }
     val call = shop.restart
     val generation = checkDeferred(v, call, "React called trackEvent", null)
-    val mark = DemoLog.lines.size
     val after = newRuntime(generation)
     v.check(after > generation, "a new runtime -> generation $generation->$after")
-    // The shop screen comes back in the new runtime and runs React's checks again.
-    val again = DemoLog.waitFor("react-calls ", mark, 8000)
+    // The shop screen comes back in the new runtime and runs React's checks again: a line logged by the new runtime.
+    var again: String? = null
+    repeat(40) {
+      if (again == null) {
+        again = DemoLog.lines.indices.drop(mark)
+          .firstOrNull { DemoLog.lines[it].startsWith("react-calls ") && DemoLog.generations[it] > generation }
+          ?.let { DemoLog.lines[it] }
+        if (again == null) settle(200)
+      }
+    }
     v.check(again?.startsWith("react-calls PASS") == true, "the screen is live again: React's checks ran -> ${again ?: "no line"}")
     try {
       HostContracts.shopProvision = Contracts.provide(Shop, HostContracts.shop)

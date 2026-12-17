@@ -1,6 +1,7 @@
 package dev.nitroui.brownfield.example.contract.android
 
 import android.util.Log
+import nitroui.brownfield.BrownfieldRuntime
 import nitroui.brownfield.contract.ContractException
 
 /**
@@ -12,11 +13,15 @@ object DemoLog {
   const val TAG = "ContractDemo"
   const val PREFIX = "[contract-demo]"
   val lines = mutableListOf<String>()
+
+  /** The runtime generation when each line of [lines] was logged. */
+  val generations = mutableListOf<Long>()
   var onLine: ((String) -> Unit)? = null
 
   fun line(text: String) {
     Log.i(TAG, "$PREFIX $text")
     lines.add(text)
+    generations.add(BrownfieldRuntime.generation)
     onLine?.invoke(text)
   }
 
