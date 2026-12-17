@@ -2,7 +2,8 @@
 
 python3 -I ci-config.py env                  KEY=VALUE lines for $GITHUB_ENV
 python3 -I ci-config.py packages             JSON array of {"id", "dir"} for a job matrix
-python3 -I ci-config.py publishable          one publishable package directory per line
+python3 -I ci-config.py publishable          one publishable package directory per line, in the order of the
+                                             config: a package comes after the packages it builds against
 python3 -I ci-config.py changes <group>...   reads changed paths on stdin, prints <group>=true|false
 python3 -I ci-config.py changes --all <group>...   prints <group>=true for every group
 

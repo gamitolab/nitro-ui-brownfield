@@ -5,6 +5,8 @@
     "LIBRARY_NAME": "nitro-ui-brownfield",
     "CLI_DIR": "packages/nitro-ui-brownfield-cli",
     "CLI_NAME": "nitro-ui-brownfield-cli",
+    "CONTRACT_DIR": "packages/nitro-ui-brownfield-contract",
+    "CONTRACT_NAME": "nitro-ui-brownfield-contract",
     "PATCHES_DIR": "${CLI_DIR}/src/patches/set",
 
     "JS_INSTALL_DIR": ".",
@@ -37,7 +39,8 @@
   },
   "packages": [
     { "id": "library", "dir": "${LIBRARY_DIR}", "publish": true },
-    { "id": "cli", "dir": "${CLI_DIR}", "publish": true }
+    { "id": "cli", "dir": "${CLI_DIR}", "publish": true },
+    { "id": "contract", "dir": "${CONTRACT_DIR}", "publish": true }
   ],
   "changes": {
     "shared": ["${LIBRARY_DIR}/", "${CLI_DIR}/", "${PATCHES_DIR}/", "${SURFACES_DIR}/", "package.json", "bun.lock", ".github/workflows/"],

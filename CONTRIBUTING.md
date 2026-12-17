@@ -8,7 +8,7 @@ Install the toolchain listed on the [requirements page](website/src/content/docs
 
 ## Layout
 
-- `packages/`: the library (`nitro-ui-brownfield`: Swift facade, Kotlin, Nitro bindings, TypeScript surface registry) and its CLI (`nitro-ui-brownfield-cli`, the `nuib` command, with the Nitro UI patch set).
+- `packages/`: the library (`nitro-ui-brownfield`: Swift facade, Kotlin, Nitro bindings, TypeScript surface registry) its CLI (`nitro-ui-brownfield-cli`, the `nuib` command, with the Nitro UI patch set), and the contract package (`nitro-ui-brownfield-contract`: the contract generator and its React runtime).
 - `examples/`: one existing native app per platform plus the React project they load.
 - `website/`: the documentation site (Astro with Starlight).
 - `scripts/`: the local registry and pack audit, and the names check.
@@ -19,12 +19,12 @@ Install the toolchain listed on the [requirements page](website/src/content/docs
 Install dependencies first with `bun install` at the repository root. That also applies the Nitro UI patch set to this checkout (`patchedDependencies` in the root `package.json`), which the library needs to build. Then, from the root:
 
 ```sh
-bun run build        # builds both packages
-bun run test         # runs the tests of both packages
-bun run typecheck    # type-checks both packages
+bun run build        # builds every package
+bun run test         # runs the tests of every package
+bun run typecheck    # type-checks every package
 ```
 
-The same three scripts exist in each package (`packages/nitro-ui-brownfield` and `packages/nitro-ui-brownfield-cli`), so you can run one package with `bun run --cwd packages/<name> test`. In both packages `test` builds first and then runs `bun test`.
+The same three scripts exist in each package (`packages/nitro-ui-brownfield`, `packages/nitro-ui-brownfield-cli` and `packages/nitro-ui-brownfield-contract`), so you can run one package with `bun run --cwd packages/<name> test`. In every package `test` builds first and then runs `bun test`; the contract package builds the library before itself, because it compiles against the library's built `dist`.
 
 The scripts have their own tests:
 
