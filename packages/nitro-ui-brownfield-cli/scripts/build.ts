@@ -60,8 +60,12 @@ const BUN_ONLY: { pattern: RegExp; what: string }[] = [
   { pattern: /\bimport\(\s*(?!['"`])[^)\s]/, what: 'dynamic import of a computed specifier' },
 ]
 
-/** A use of process.execPath that is guarded by a Bun runtime check on the same line is not Bun-only. */
-const GUARDED = /process\.versions\.bun\s*!==\s*undefined/
+/**
+ * A use of process.execPath is not Bun-only when it is guarded by a Bun runtime check on the same line, or when the
+ * line says that either runtime is meant (`// either runtime`: this process's executable, Bun under Bun, Node under
+ * Node).
+ */
+const GUARDED = /process\.versions\.bun\s*!==\s*undefined|\/\/ either runtime\b/
 
 export interface Finding {
   file: string

@@ -83,10 +83,13 @@ describe('the Bun-only check', () => {
         'const bun = process.execPath',
         "const ok = process.versions.bun !== undefined ? process.execPath : 'bun'",
         '// Bun.spawn in a comment is fine',
+        'const runtime = process.execPath // either runtime: this process, Bun or Node',
+        'const other = Bun.version // either runtime',
       ].join('\n'),
     })
     const lines = check(src, {}, {}, []).errors.map((error) => error.split(':')[1])
-    expect(lines).toEqual(['1', '2', '3'])
+    // The "either runtime" mark covers process.execPath only, never a Bun global.
+    expect(lines).toEqual(['1', '2', '3', '7'])
   })
 
   test('an allow-listed file is reported, not failed; a stale entry and a stale command list fail', () => {
