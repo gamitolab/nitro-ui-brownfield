@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BUN_LOADERS, BUN_ONLY_ALLOW_LIST, build, check, COMMAND_MODULES, PACKAGE_ROOT, rewriteSpecifiers } from '../scripts/build'
+import { BUN_LOADERS, BUN_ONLY_ALLOW_LIST, build, check, COMMAND_MODULES, NODE_LOADERS, PACKAGE_ROOT, rewriteSpecifiers } from '../scripts/build'
 import { BUN_RUNTIME_COMMANDS, bunRequired, rerunOnBun } from '../src/runtime'
 
 const SRC = join(PACKAGE_ROOT, 'src')
@@ -22,11 +22,29 @@ function fixture(files: Record<string, string>): string {
 describe('the Bun-only check', () => {
   test('passes on the real sources with an empty allow list; the computed imports left are the declared loaders', () => {
     expect(BUN_ONLY_ALLOW_LIST).toEqual({})
-    const result = check(SRC, BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS)
+    const result = check(SRC, BUN_ONLY_ALLOW_LIST, COMMAND_MODULES, BUN_RUNTIME_COMMANDS, BUN_LOADERS, NODE_LOADERS)
     expect(result.errors).toEqual([])
     expect(result.allowed).toEqual([])
-    expect(new Set(result.loaded.map((finding) => finding.file))).toEqual(new Set(Object.keys(BUN_LOADERS)))
+    expect(new Set(result.loaded.map((finding) => finding.file))).toEqual(new Set([...Object.keys(BUN_LOADERS), ...Object.keys(NODE_LOADERS)]))
     expect(result.bunRuntimeCommands).toEqual([...BUN_RUNTIME_COMMANDS].sort())
+  })
+
+  test('a computed import of plain JavaScript (NODE_LOADERS) is declared but gates no command; a stale or doubled entry fails', () => {
+    const src = fixture({
+      'cli.ts': "import { c } from './commands/check'\n",
+      'commands/check.ts': "import { load } from '../load'\nexport const c = load\n",
+      'load.ts': "import { join } from 'node:path'\nexport const load = () => import(join('/x', 'entry.js'))\n",
+    })
+    const ok = check(src, {}, { check: 'commands/check.ts' }, [], {}, { 'load.ts': 'loads plain JavaScript' })
+    expect(ok.errors).toEqual([])
+    expect(ok.loaded.map((finding) => finding.file)).toEqual(['load.ts'])
+    expect(ok.bunRuntimeCommands).toEqual([])
+    // The same module as a Bun loader makes check a Bun-runtime command.
+    expect(check(src, {}, { check: 'commands/check.ts' }, ['check'], { 'load.ts': 'loads TypeScript' }).errors).toEqual([])
+    expect(check(src, {}, { check: 'commands/check.ts' }, [], {}, { 'load.ts': 'x', 'commands/check.ts': 'y' }).errors).toEqual([
+      'src/commands/check.ts is in NODE_LOADERS but has no computed import any more (or is not reached): remove it',
+    ])
+    expect(check(src, {}, { check: 'commands/check.ts' }, ['check'], { 'load.ts': 'x' }, { 'load.ts': 'y' }).errors).toEqual(['src/load.ts is in both BUN_LOADERS and NODE_LOADERS: it is one or the other'])
   })
 
   test('a computed import fails outside BUN_LOADERS; inside, it gates the commands that reach it; a stale loader fails', () => {
