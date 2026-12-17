@@ -286,6 +286,21 @@ public protocol BrownfieldRuntimeObserver:
   func runtime(_ runtime: BrownfieldRuntime,
     didFinishBoot report: BootReport)
 }
+
+// After 0.1.1. Every method has an empty default.
+@MainActor
+public protocol BrownfieldRuntimeListener:
+    AnyObject {
+  func runtimeWillDestroy(
+    _ runtime: BrownfieldRuntime,
+    generation: UInt64)
+  func runtimeDidBecomeReady(
+    _ runtime: BrownfieldRuntime,
+    generation: UInt64)
+  func runtime(_ runtime: BrownfieldRuntime,
+    surface id: String,
+    didChange activity: SurfaceActivity?)
+}
 ```
 
 </TabItem>
@@ -304,6 +319,14 @@ interface BrownfieldRuntimeListener {
     state: RuntimeState) { }
   fun onBootFinished(
     report: BootReport) { }
+  // After 0.1.1:
+  fun onRuntimeWillDestroy(
+    generation: Long) { }
+  fun onRuntimeReady(
+    generation: Long) { }
+  fun onSurfaceActivityChanged(
+    surfaceId: String,
+    activity: SurfaceActivity?) { }
 }
 ```
 
@@ -316,8 +339,11 @@ interface BrownfieldRuntimeListener {
 | `surfaceHost(_:didReport:)`<br />`onSurfaceTimings` | Once per host, when it first reaches `live` or `failed`, with its [`SurfaceTimings`](#timing-and-boot-reports). |
 | `runtime(_:didChange:)`<br />`onRuntimeStateChanged` | The runtime's state changes. |
 | `runtime(_:didFinishBoot:)`<br />`onBootFinished` | A boot ends, with or without a failure. Also after a retry or a restart. |
+| `runtimeWillDestroy(_:generation:)`<br />`onRuntimeWillDestroy` | After 0.1.1. The runtime of that [generation](/reference/native-api/#brownfieldruntime) is about to be destroyed, by a restart or a replacing `configure`. JavaScript is still alive. The roots of surfaces that will mount again were already unmounted. |
+| `runtimeDidBecomeReady(_:generation:)`<br />`onRuntimeReady` | After 0.1.1. A runtime of that generation evaluated the app bundle: the state became `ready`. |
+| `runtime(_:surface:didChange:)`<br />`onSurfaceActivityChanged` | After 0.1.1. What `activity(ofSurface:)` (Kotlin `activity(surfaceId)`) returns for that id changed. Nil / null once no host holds the id. See [`SurfaceActivity`](#surfaceactivity). |
 
-In Swift both methods of each protocol are required. In Kotlin only `onSurfaceStateChanged` is; the others have empty defaults.
+In Swift both methods of `SurfaceHostDelegate` and of `BrownfieldRuntimeObserver` are required; every method of `BrownfieldRuntimeListener` has an empty default, so a listener implements only what it needs. The runtime has one `observer` and any number of listeners, held weakly (`addListener`, `removeListener`). In Kotlin only `onSurfaceStateChanged` is required; the other callbacks have empty defaults, so a listener written for 0.1.1 compiles unchanged.
 
 <Aside type="note" title="Callbacks are synchronous and in order, on the main thread">
 
@@ -326,6 +352,46 @@ A command you issue from inside one (`retry()`, `close()`, `updateProps`, placin
 </Aside>
 
 An Android host uses the first listener it finds: its `listener` property, then (for a `SurfaceFragment`) a parent fragment that implements `SurfaceHostListener`, then the Activity if it implements it, then `BrownfieldRuntime.defaultSurfaceListener`.
+
+## SurfaceActivity
+
+*Base API. After 0.1.1.*
+
+Whether a surface is the one a person sees and uses right now, and when it last became so. [`BrownfieldRuntime.activity`](/reference/native-api/#brownfieldruntime) returns it, and the runtime listeners hear each change. The contract library uses it to pick which provider answers a call: see [who answers a call](/communication/resolution/).
+
+<Tabs syncKey="lang">
+<TabItem label="Swift">
+
+```swift
+public struct SurfaceActivity:
+    Sendable, Equatable {
+  public let isActive: Bool
+  public let activatedAt: UInt64
+}
+```
+
+</TabItem>
+<TabItem label="Kotlin">
+
+```kotlin
+data class SurfaceActivity(
+  val isActive: Boolean,
+  val activatedAt: Long)
+```
+
+</TabItem>
+</Tabs>
+
+| Field | Meaning |
+| --- | --- |
+| `isActive` | iOS: between `viewDidAppear` and `viewWillDisappear` of the `SurfaceViewController`, or, for a `SurfaceHostView`, of its nearest view controller while the view is in a window. Android: a `SurfaceFragment` while it is resumed and not hidden; a `SurfaceHostView` while it is attached, visible and its lifecycle owner (in a framework `Dialog`, its Activity) is resumed. |
+| `activatedAt` | The order in which surfaces became active, process-wide: higher is later, 0 is never. Kept while the surface is inactive. |
+
+- **Covered is not closed.** Activity is not a [state](#surfacestate). A covered surface stays `live` and mounted; only its activity changes.
+- **What does not change it.** Scrolling a block off screen. On iOS, a sheet or an `overFullScreen` presentation over the surface. On Android, a dialog or an overlay over it.
+- **When the number is kept.** On iOS, a surface covered by a full-screen presentation gets its old `activatedAt` back when the presentation is dismissed; after a push, a tab change or a removal from the window it gets a new, higher one. On Android, a surface that stopped only because its whole Activity paused (app to background, another Activity on top, a configuration change, split-screen entry) keeps its number when it is active again. During a fragment transition no surface is active.
+- **Subclasses.** A subclass of `SurfaceViewController` that overrides `viewDidAppear` or `viewWillDisappear` must call `super`.
+- **Names.** `SurfaceActivity` is a base API type, so a surface cannot have that name: `nuib` refuses it.
 
 ## Timing and boot reports
 
