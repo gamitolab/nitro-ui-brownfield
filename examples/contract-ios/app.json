@@ -1,0 +1,7 @@
+{
+  "name": "ContractIOS",
+  "ios": {
+    "project": "ios/ContractIOS.xcodeproj",
+    "scheme": "ContractIOS"
+  }
+}

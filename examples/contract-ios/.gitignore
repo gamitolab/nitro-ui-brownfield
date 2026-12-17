@@ -1,0 +1,7 @@
+node_modules/
+.nitro/
+.DS_Store
+*.tsbuildinfo
+# Written by `bun run contracts` (scripts/contracts.ts): the staged library and the TypeScript half.
+.contract-module/
+src/contracts/generated/

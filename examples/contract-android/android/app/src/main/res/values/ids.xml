@@ -1,0 +1,5 @@
+<resources>
+  <item name="main_content" type="id" />
+  <item name="tab_slot" type="id" />
+  <item name="sheet_slot" type="id" />
+</resources>
