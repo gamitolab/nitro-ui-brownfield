@@ -40,7 +40,7 @@
   "packages": [
     { "id": "library", "dir": "${LIBRARY_DIR}", "publish": true },
     { "id": "cli", "dir": "${CLI_DIR}", "publish": true },
-    { "id": "contract", "dir": "${CONTRACT_DIR}", "publish": true }
+    { "id": "contract", "dir": "${CONTRACT_DIR}", "publish": true, "allowNitrogenImports": true }
   ],
   "changes": {
     "shared": ["${LIBRARY_DIR}/", "${CLI_DIR}/", "${PATCHES_DIR}/", "${SURFACES_DIR}/", "package.json", "bun.lock", ".github/workflows/"],

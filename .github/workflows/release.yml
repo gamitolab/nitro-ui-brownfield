@@ -1,7 +1,11 @@
 name: Release
 
-# Publishes both npm packages with Trusted Publishing (OIDC). No NPM_TOKEN.
-# npm registers this workflow by the exact filename `release.yml`.
+# Publishes every publishable npm package of ci-config.json (the entries with "publish": true), in that order, with
+# Trusted Publishing (OIDC). No NPM_TOKEN. npm registers this workflow by the exact filename `release.yml`.
+#
+# Before anything is built: on a release, the tag must be the version of every publishable package, and every pin of
+# one publishable package on another must be exactly that version. A package whose exact version is already on the
+# public registry is not published again, so a release in which one publish failed can be run again for the rest.
 
 on:
   release:
@@ -54,34 +58,26 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
 
-      - name: Verify release tag matches package versions
-        if: github.event_name == 'release'
+      # On a release the tag must be the version of every publishable package, and every dependency of one publishable
+      # package on another must be pinned to exactly that version. A manual run has no tag: there the pins must be the
+      # versions the packages have in the repository. Every mismatch is printed.
+      - name: Verify release tag, package versions and the pins between the packages
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          tag_version="${TAG#v}"
-          mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
-          status=0
-          for dir in "${packages[@]}"; do
-            name="$(node -p "require('./${dir}/package.json').name")"
-            version="$(node -p "require('./${dir}/package.json').version")"
-            if [[ "$tag_version" != "$version" ]]; then
-              echo "release tag $TAG (version $tag_version) does not match ${name} (version $version)" >&2
-              status=1
-            fi
-          done
-          exit "$status"
+        run: python3 -I .github/workflows/ci-config.py release-check --tag "$TAG"
 
-      - name: Refuse when the version is already on the public registry
+      # Each package is asked with its own name and version. A package that is already out is left to the publish job
+      # to skip; when every package is out there is nothing to publish, and the run stops here.
+      - name: Refuse when every version is already on the public registry
         if: steps.plan.outputs.should_publish == 'true'
         run: |
-          version="$(node -p "require('./${LIBRARY_DIR}/package.json').version")"
-          for name in "$LIBRARY_NAME" "$CLI_NAME" "$CONTRACT_NAME"; do
-            if npm view "${name}@${version}" version >/dev/null 2>&1; then
-              echo "${name}@${version} is already published on the public registry; refusing to publish again" >&2
-              exit 1
-            fi
-          done
+          pending="$(python3 -I .github/workflows/ci-config.py unpublished)"
+          if [[ -z "$pending" ]]; then
+            echo "every publishable package is already on the public registry at its version; refusing to publish again" >&2
+            exit 1
+          fi
+          echo "to publish, in this order:"
+          echo "$pending"
 
       - name: Cache Bun packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -106,7 +102,9 @@ jobs:
           mapfile -t packages < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" publishable)
           dirs=()
           for dir in "${packages[@]}"; do dirs+=("$GITHUB_WORKSPACE/$dir"); done
-          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin
+          # Per-package audit arguments from ci-config.json (the opt-in names the one package it applies to).
+          mapfile -t flags < <(python3 -I "$GITHUB_WORKSPACE/.github/workflows/ci-config.py" audit-flags)
+          bun src/cli.ts audit "${dirs[@]}" --require-compiled --require-node-bin "${flags[@]}"
 
   publish:
     name: Publish to npm
@@ -151,11 +149,18 @@ jobs:
           mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
           for dir in "${packages[@]}"; do (cd "$dir" && bun run build); done
 
-      # Library first, then the CLI, then the contract package, which depends on the library (order from ci-config.py
-      # publishable).
+      # Library first, then the CLI, then the contract package, which depends on the library (the order of the
+      # publishable packages in ci-config.json). A package whose exact version is already on the public registry is
+      # skipped, so a run after a failed publish publishes only what is not out yet. The first publish that fails
+      # stops the step.
       - name: Publish packages
         run: |
-          mapfile -t packages < <(python3 -I .github/workflows/ci-config.py publishable)
+          pending="$(python3 -I .github/workflows/ci-config.py unpublished)"
+          if [[ -z "$pending" ]]; then
+            echo "every publishable package is already on the public registry at its version; nothing to publish"
+            exit 0
+          fi
+          mapfile -t packages <<< "$pending"
           for dir in "${packages[@]}"; do
             (cd "$dir" && npm publish --access public)
           done

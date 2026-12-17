@@ -8,7 +8,7 @@ Install the toolchain listed on the [requirements page](website/src/content/docs
 
 ## Layout
 
-- `packages/`: the library (`nitro-ui-brownfield`: Swift facade, Kotlin, Nitro bindings, TypeScript surface registry) its CLI (`nitro-ui-brownfield-cli`, the `nuib` command, with the Nitro UI patch set), and the contract package (`nitro-ui-brownfield-contract`: the contract generator and its React runtime).
+- `packages/`: the library (`nitro-ui-brownfield`: Swift facade, Kotlin, Nitro bindings, TypeScript surface registry), its CLI (`nitro-ui-brownfield-cli`, the `nuib` command, with the Nitro UI patch set), and the contract package (`nitro-ui-brownfield-contract`: the contract generator and its React runtime).
 - `examples/`: one existing native app per platform plus the React project they load.
 - `website/`: the documentation site (Astro with Starlight).
 - `scripts/`: the local registry and pack audit, and the names check.

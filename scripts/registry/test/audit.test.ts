@@ -91,58 +91,99 @@ describe("audit: rules", () => {
   describe("entry-missing: an imports target that nitrogen writes in the app", () => {
     const NITROGEN_IMPORT = { "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs" };
     const moduleFiles = ["dist", "LICENSE", "nitro.json"];
+    // The opt-in names the package it applies to.
+    const OPT_IN = ["--allow-nitrogen-imports", "module-pkg"];
+    const modulePackage = (overrides: Record<string, unknown>, extra: Record<string, string> = {}) => cleanPackage({ name: "module-pkg", ...overrides }, extra);
 
-    test("is accepted when the package root has a nitro.json and ships no nitrogen output", () => {
-      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
-      const { code, rules, report } = audit(dir, "--require-compiled");
+    test("is accepted when the caller opts the package in, its root has a nitro.json and it ships no nitrogen output", () => {
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
+      const { code, rules, report } = audit(dir, "--require-compiled", ...OPT_IN);
+      expect(report.name).toBe("module-pkg");
       expect(report.files.map((f) => f.path)).toContain("nitro.json");
       expect(rules).toEqual([]);
       expect(code).toBe(0);
     });
 
-    test("still fails for the same package without a nitro.json", () => {
-      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] });
+    test("fails for the same package without the opt-in", () => {
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
       const { code, report } = audit(dir, "--require-compiled");
       expect(report.findings.map((f) => [f.rule, f.path])).toEqual([["entry-missing", "nitrogen/generated/shared/javascript/*.cjs"]]);
       expect(code).toBe(1);
     });
 
-    test("still fails when the nitro.json is on disk but not in the tarball", () => {
-      const dir = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] }, { "nitro.json": "{}\n" });
-      expect(audit(dir).rules).toEqual(["entry-missing"]);
+    test("fails when the opt-in names another package", () => {
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
+      const { code, rules } = audit(dir, "--allow-nitrogen-imports", "another-pkg");
+      expect(rules).toEqual(["entry-missing"]);
+      expect(code).toBe(1);
     });
 
-    test("still fails for a target outside nitrogen/generated/, with a nitro.json", () => {
+    test("the opt-in applies to the named package only, in one run over two packages", () => {
+      const optedIn = modulePackage({ imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
+      const other = cleanPackage({ name: "other-pkg", imports: NITROGEN_IMPORT, files: moduleFiles }, { "nitro.json": "{}\n" });
+      const result = runCli(["audit", optedIn, other, "--staging", scratch("staging"), "--json", ...OPT_IN]);
+      const reports = (JSON.parse(result.stdout) as { packages: Report[] }).packages;
+      expect(reports.map((r) => [r.name, r.findings.map((f) => f.rule)])).toEqual([
+        ["module-pkg", []],
+        ["other-pkg", ["entry-missing"]],
+      ]);
+      expect(result.code).toBe(1);
+    });
+
+    test("opted in, still fails without a nitro.json", () => {
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] });
+      const { code, report } = audit(dir, "--require-compiled", ...OPT_IN);
+      expect(report.findings.map((f) => [f.rule, f.path])).toEqual([["entry-missing", "nitrogen/generated/shared/javascript/*.cjs"]]);
+      expect(code).toBe(1);
+    });
+
+    test("opted in, still fails when the nitro.json is on disk but not in the tarball", () => {
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE"] }, { "nitro.json": "{}\n" });
+      expect(audit(dir, ...OPT_IN).rules).toEqual(["entry-missing"]);
+    });
+
+    test("opted in, still fails for a target outside nitrogen/generated/, with a nitro.json", () => {
       for (const target of ["./generated/shared/javascript/*.cjs", "./nitrogen/other/*.cjs", "./lib/nitrogen/generated/*.cjs", "./nitrogen/generated/../../lib/*.cjs"]) {
-        const dir = cleanPackage({ imports: { "#nitro/*": target }, files: moduleFiles }, { "nitro.json": "{}\n" });
-        const { code, rules } = audit(dir);
+        const dir = modulePackage({ imports: { "#nitro/*": target }, files: moduleFiles }, { "nitro.json": "{}\n" });
+        const { code, rules } = audit(dir, ...OPT_IN);
         expect(rules).toEqual(["entry-missing"]);
         expect(code).toBe(1);
       }
     });
 
-    test("still fails for an exports target under nitrogen/generated/, with a nitro.json", () => {
-      const dir = cleanPackage(
+    test("opted in, still fails for an exports target under nitrogen/generated/, with a nitro.json", () => {
+      const dir = modulePackage(
         { exports: { ".": "./dist/index.js", "./spec": "./nitrogen/generated/shared/javascript/Spec.cjs" }, files: moduleFiles },
         { "nitro.json": "{}\n" },
       );
-      expect(audit(dir).rules).toEqual(["entry-missing"]);
+      expect(audit(dir, ...OPT_IN).rules).toEqual(["entry-missing"]);
     });
 
-    test("still fails for a package that ships nitrogen output but not the target", () => {
-      const dir = cleanPackage(
+    test("opted in, still fails for a package that ships nitrogen output but not the target", () => {
+      const dir = modulePackage(
         { imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] },
         { "nitro.json": "{}\n", "nitrogen/generated/apple/Module.swift": "// generated\n" },
       );
-      expect(audit(dir).rules).toEqual(["entry-missing"]);
+      expect(audit(dir, ...OPT_IN).rules).toEqual(["entry-missing"]);
     });
 
-    test("a package that ships the target passes, with or without a nitro.json", () => {
+    test("a package that ships the target passes, with or without a nitro.json, with or without the opt-in", () => {
       const shipped = { "nitrogen/generated/shared/javascript/Spec.cjs": "module.exports = {};\n" };
-      const withModule = cleanPackage({ imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] }, { "nitro.json": "{}\n", ...shipped });
+      const withModule = modulePackage({ imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] }, { "nitro.json": "{}\n", ...shipped });
       expect(audit(withModule).rules).toEqual([]);
-      const plain = cleanPackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE", "nitrogen/generated"] }, shipped);
+      expect(audit(withModule, ...OPT_IN).rules).toEqual([]);
+      const plain = modulePackage({ imports: NITROGEN_IMPORT, files: ["dist", "LICENSE", "nitrogen/generated"] }, shipped);
       expect(audit(plain).rules).toEqual([]);
+      expect(audit(plain, ...OPT_IN).rules).toEqual([]);
+    });
+
+    test("a package that ships its nitrogen output fails once that folder is missing from its tarball", () => {
+      // The same manifest as the package above, which never opts in: it passes only because its targets are shipped.
+      const dir = modulePackage({ imports: NITROGEN_IMPORT, files: [...moduleFiles, "nitrogen/generated"] }, { "nitro.json": "{}\n" });
+      const { code, report } = audit(dir, "--require-compiled");
+      expect(report.files.map((f) => f.path).filter((path) => path.startsWith("nitrogen/"))).toEqual([]);
+      expect(report.findings.map((f) => [f.rule, f.path])).toEqual([["entry-missing", "nitrogen/generated/shared/javascript/*.cjs"]]);
+      expect(code).toBe(1);
     });
   });
 

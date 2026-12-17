@@ -51,7 +51,8 @@ bun src/cli.ts publish-local --registry http://127.0.0.1:4873/ [--home <dir>] [-
 
 ```sh
 bun src/cli.ts audit [dir...] [--list <file>] [--tarball <file>]... [--json] \
-  [--require-compiled] [--require-node-bin] [--max-size 10mb] [--source-maps deny|allow] \
+  [--require-compiled] [--require-node-bin] [--allow-nitrogen-imports <name>]... \
+  [--max-size 10mb] [--source-maps deny|allow] \
   [--deny-config <file>] [--snapshot-dir <dir> [--update-snapshot]]
 ```
 
@@ -61,7 +62,7 @@ Packs each directory (or reads `--tarball`), reads the tarball itself, and print
 | --- | --- |
 | `manifest-missing` | no `package.json` in the tarball |
 | `private-package` | `private: true` |
-| `entry-missing` | an `exports`, `imports` (`./` targets), `main`, `module`, `types` or `bin` target is not in the tarball (`*` patterns supported). One exception, for `imports` only: a target under `nitrogen/generated/` is accepted when the tarball has a `nitro.json` at its root and holds no file under `nitrogen/generated/`. Such a package is a Nitro module that ships no nitrogen output: `nitro-ui prepare` writes that folder in the app. A package that ships any nitrogen output, or has no `nitro.json`, gets the finding |
+| `entry-missing` | an `exports`, `imports` (`./` targets), `main`, `module`, `types` or `bin` target is not in the tarball (`*` patterns supported). One exception, for `imports` only and only for a package named with `--allow-nitrogen-imports <name>` (repeatable): a target under `nitrogen/generated/` is accepted when the tarball has a `nitro.json` at its root and holds no file under `nitrogen/generated/`. Such a package is a Nitro module that ships no nitrogen output: `nitro-ui prepare` writes that folder in the app. A package that is not named gets the finding, so a package that ships its nitrogen output fails when that folder is missing from its tarball. A named package that ships any nitrogen output, or has no `nitro.json`, gets the finding too |
 | `exports-typescript-source` | with `--require-compiled`: an `exports`, `main` or `module` target is `.ts`/`.tsx` source (`.d.ts` is fine) |
 | `bin-not-node` | with `--require-node-bin`: a bin's first line is not a Node shebang |
 | `license-missing`, `repository-missing` | manifest field absent |
@@ -107,7 +108,8 @@ Not covered: UTF-16 text and compressed Mach-O sections (Apple toolchains do not
 #    (with the proxy on, --list or --local is required; --offline is the alternative)
 bun src/cli.ts start --port 4873 --list path/to/packages.json
 
-# 2. Audit, then publish our packages to it
+# 2. Audit, then publish our packages to it (for a Nitro module package that ships no nitrogen output, add
+#    --allow-nitrogen-imports <its name> to the audit; see the entry-missing rule)
 bun src/cli.ts audit --list path/to/packages.json --require-compiled --require-node-bin
 bun src/cli.ts publish-local --registry http://127.0.0.1:4873/ --list path/to/packages.json
 
