@@ -1,4 +1,4 @@
-// The choreography of the top bar, from the design canvas (DS-15 timing table). The phone menu and
+// The choreography of the top bar, from the design canvas's timing table. The phone menu and
 // the desktop section dropdowns read the same numbers, so both open in the same rhythm.
 export const GROUP_AT = 140, GROUP_STEP = 26, GROUP_DUR = 170; // group rows: first at 140 ms, then every 26 ms
 export const LINK_AT = 280, LINK_STEP = 26, LINK_DUR = 150; // pages of the open group
