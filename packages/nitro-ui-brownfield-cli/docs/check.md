@@ -6,7 +6,7 @@ no device. It runs five checks and reports every problem at once:
 | Check | What it does |
 | --- | --- |
 | types | Runs the project's own TypeScript: `tsc --noEmit -p tsconfig.json --pretty false` from the project directory, using `node_modules/.bin/tsc` of the project or the nearest enclosing directory. No `tsconfig.json`: skipped, and the report says so. A `tsconfig.json` with no `tsc` installed: fails. |
-| contract | Reads every `registerSurface` call and its props with the same reader as `nuib package`. Every prop that does not fit in JSON is reported with file, line, column, surface and property. For a project with contracts (see the README, Contracts), also the contract generator's diagnostics, the name collisions `nuib package` refuses, and generated code on disk that is not up to date (the generator's check mode; `nuib check` writes nothing). |
+| contract | Reads every `registerSurface` call and its props with the same reader as `nuib package`. Every prop that does not fit in JSON is reported with file, line, column, surface and property. For a project with contracts (see the README, Contracts), also the contract generator's diagnostics and the name collisions `nuib package` refuses: a contract, a type it declares or a type the generator writes for it (`<Contract>Provider`, `<Contract>Consumer`, `<Contract>Functions`) that takes the name of a surface's type, of `brownfield.name`, of a base API type, or a word the iOS facade barrier refuses. |
 | diff | Compares the contract (and the artifact's identity and minimums) with the previous manifest and classifies each difference (table below). |
 | version | Proposes the next version from the diff and checks `brownfield.version` (the Maven version) against it. |
 | size | Compares the sizes of the current packaged manifest (from `nuib package`) with the previous manifest's, per layer and per iOS slice or Android ABI. |
@@ -84,8 +84,10 @@ Contracts are compared by name and by the hash the contract library's generator 
 no `surface` and no `path` (`null` in JSON), and the contract's name is in `detail`. A previous manifest written
 before contracts were listed has none, so every contract is new.
 
-When the generated contract code on disk is not what the contract files give, the contract check fails with one
-error that starts with `contracts are not up to date` and names the files (`missing:`, `stale:` or `left over:`).
+The hashes come from the contract files, so the check does not need the generated contract code. When the code on
+disk is not what the contract files give (always so in a fresh checkout, before `nuib package`), `nuib check` prints
+one notice line on stderr that starts with `nuib check: contracts are not up to date` and names the files
+(`missing:`, `stale:` or `left over:`). It is not a finding: the report, its JSON and the exit code do not change.
 `nuib package` writes that code; `nuib check` never does.
 
 ## Version policy

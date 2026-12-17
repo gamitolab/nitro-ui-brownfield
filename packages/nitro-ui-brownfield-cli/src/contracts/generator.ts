@@ -118,10 +118,15 @@ export function discoverContracts(project: string): ContractDiscovery {
   return { state: 'contracts', library, files }
 }
 
-/** A type name the contract set declares: a contract, or a named type a contract reaches. */
+/**
+ * A type name the contract set declares: a contract, a named type a contract reaches, or a type the generator writes
+ * for a contract (its provider, consumer and functions types).
+ */
 export interface ContractTypeName {
   name: string
-  kind: 'contract' | 'type'
+  kind: 'contract' | 'type' | 'generated'
+  /** For `generated`: the contract it is written for. */
+  generatedFor?: string
   /** Relative to the project. */
   file: string
   line: number
@@ -164,6 +169,20 @@ interface GeneratorEntry {
   }
   emitModule(model: unknown, roots: ContractRoots): { path: string; role: string; contents: string }[]
   formatDiagnostic(diagnostic: GeneratorDiagnostic): string
+  /** The names the Swift and Kotlin emitters write per contract. */
+  SWIFT: GeneratorNames
+  KOTLIN: GeneratorNames
+}
+
+type GeneratorNames = Record<'consumer' | 'functions', (contract: string) => string> & Partial<Record<'providerProtocol' | 'providerInterface', (contract: string) => string>>
+
+/** The type names the generator writes for `contract` on both platforms, sorted. */
+function generatedTypeNames(generator: GeneratorEntry, contract: string): string[] {
+  const names = new Set<string>()
+  for (const table of [generator.SWIFT, generator.KOTLIN]) {
+    for (const make of [table.providerProtocol, table.providerInterface, table.consumer, table.functions]) if (make !== undefined) names.add(make(contract))
+  }
+  return [...names].sort()
 }
 
 interface GeneratorNamed {
@@ -261,7 +280,11 @@ export async function readProjectContracts(project: string, library: ContractLib
     channels: manifest.contracts.map(({ name, hash }) => ({ name, hash })).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
     toolchain: `${library.version} (canonical form ${canonicalForm}, emitter ${emitter})`,
     key: sha256(JSON.stringify({ library: library.version, canonicalForm, emitter, files: native })),
-    types: [...model.contracts.map(location('contract')), ...model.types.map(location('type'))],
+    types: [
+      ...model.contracts.map(location('contract')),
+      ...model.types.map(location('type')),
+      ...model.contracts.flatMap((contract) => generatedTypeNames(generator, contract.name).map((name) => ({ ...location('generated')(contract), name, generatedFor: contract.name }))),
+    ],
     outputs: emitted.length,
   }
 }

@@ -93,6 +93,19 @@ describe('the name cross-check of a contract set', () => {
     ])
   })
 
+  test('a name a contract generates (its provider, consumer and functions types) is checked too, and the advice is to rename the contract', () => {
+    const generated = (name: string, contract: string): ContractTypeName => ({ ...at(name, 'generated'), generatedFor: contract })
+    expect(check(generated('CartConsumer', 'Cart'), generated('ShopReactProvider', 'ShopReact'), generated('EngineFunctions', 'Engine'), generated('ShopProvider', 'Shop')).map((problem) => problem.text)).toEqual([])
+    const withSurface = crossCheckNames({ types: [generated('CartProvider', 'Cart')], surfaces: { ...surfaces, surfaces: [...surfaces.surfaces, { name: 'CartProvider', props: [] }] }, artifact: 'ShopReact', barrier })
+    expect(withSurface.map((problem) => problem.text)).toEqual([
+      'type "CartProvider" that contract "Cart" generates: its name is also the type generated for surface "CartProvider", and both are compiled into one binary: rename the contract or the surface',
+    ])
+    expect(crossCheckNames({ types: [generated('ShopProvider', 'Shop'), generated('NitroUIShopConsumer', 'NitroUIShop')], surfaces, artifact: 'ShopProvider', barrier }).map((problem) => problem.text)).toEqual([
+      'type "ShopProvider" that contract "Shop" generates: its name is the entry type (brownfield.name "ShopProvider"): rename the contract or change brownfield.name',
+      'type "NitroUIShopConsumer" that contract "NitroUIShop" generates: its name contains "NitroUI", which the iOS facade barrier (scripts/check-facade-interface.sh) refuses in a public interface: rename the contract',
+    ])
+  })
+
   test('each problem is located at the contract or type', () => {
     expect(check(at('Cart'))).toEqual([{ file: 'src/shop.contract.ts', line: 3, column: 18, message: expect.any(String), text: expect.stringContaining('contract "Cart"') }])
   })

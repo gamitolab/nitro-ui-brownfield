@@ -8,8 +8,8 @@ import type { ContractTypeName } from './generator'
 /**
  * The name cross-check of a project with contracts, run before anything is built. The generated contract code is
  * compiled next to the generated facade and the base API, so one name cannot be two types. Every type name the
- * contract set declares (each contract and each named type it reaches, as the library's generator reads them) is
- * checked against:
+ * contract set declares (each contract and each named type it reaches, as the library's generator reads them) and
+ * every type the generator writes for a contract (its provider, consumer and functions types) is checked against:
  *
  * - the type names generated for the project's surfaces (a surface and the named types of its props), which also
  *   means that a surface may not take a contract type's name;
@@ -80,8 +80,10 @@ export function crossCheckNames(input: { types: ContractTypeName[]; surfaces: Co
   const generated = surfaceTypeNames(surfaces)
   const problems: ContractProblem[] = []
   for (const type of types) {
-    const subject = type.kind === 'contract' ? `contract "${type.name}"` : `contract type "${type.name}"`
-    const what = type.kind === 'contract' ? 'contract' : 'type'
+    const subject =
+      type.kind === 'contract' ? `contract "${type.name}"` : type.kind === 'type' ? `contract type "${type.name}"` : `type "${type.name}" that contract "${type.generatedFor}" generates`
+    // A generated name follows its contract's name: renaming the contract is the only way to change it.
+    const what = type.kind === 'type' ? 'type' : 'contract'
     let message: string | undefined
     const surface = generated.get(type.name)
     const word = barrierWord(type.name, barrier)

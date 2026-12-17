@@ -212,7 +212,8 @@ not searched). `src/contracts/` implements it.
   1. reads the contracts with the generator of the library installed in the project (its `./generator` entry, loaded
      from the project: the CLI does not depend on the library). A diagnostic stops the run with the generator's own
      lines (`file:line:column: CODE (rule N): …`);
-  2. checks every type name the contract set declares (each contract and each named type it reaches) against the
+  2. checks every type name the contract set declares (each contract and each named type it reaches) and every type
+     the generator writes for a contract (`<Contract>Provider`, `<Contract>Consumer`, `<Contract>Functions`) against the
      entry type (`brownfield.name`), the base API types and the words the iOS facade barrier refuses in a public
      interface (read from the library's `scripts/check-facade-interface.sh` itself); a collision stops the run before
      anything is written;

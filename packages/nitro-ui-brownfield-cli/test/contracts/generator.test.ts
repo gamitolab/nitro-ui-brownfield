@@ -68,6 +68,8 @@ describe('reading the contracts with the installed generator (nothing is written
       { name: 'Shop', kind: 'contract', file: 'src/shop.contract.ts', line: 6, column: 18 },
       { name: 'Order', kind: 'type', file: 'src/shop.contract.ts', line: 3, column: 13 },
       { name: 'Session', kind: 'type', file: 'src/shop.contract.ts', line: 4, column: 13 },
+      ...['OrdersConsumer', 'OrdersFunctions', 'OrdersProvider'].map((name) => ({ name, kind: 'generated' as const, generatedFor: 'Orders', file: 'src/a/orders.contract.ts', line: 3, column: 18 })),
+      ...['ShopConsumer', 'ShopFunctions', 'ShopProvider'].map((name) => ({ name, kind: 'generated' as const, generatedFor: 'Shop', file: 'src/shop.contract.ts', line: 6, column: 18 })),
     ])
     expect(contracts.roots).toEqual({
       js: join(project, 'src/contracts/generated'),
