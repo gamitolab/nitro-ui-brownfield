@@ -3,12 +3,12 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { discoverContracts, generateContracts, readProjectContracts } from '../../src/contracts/generator'
-import { leaveOutAndroidModules, leftOutIOSModules, leftOutModule } from '../../src/platform/left-out-modules'
+import { leftOutIOSModules, leftOutModule } from '../../src/platform/left-out-modules'
 import { projectModules } from '../../src/platform/project-modules'
 import { contractsProject, ORDERS_CONTRACT } from '../contracts/fixture'
 
 /*
- * The contract library's Nitro module is left out of the binary on both platforms. These tests run the real
+ * The contract library's Nitro module is left out of the iOS binary (the Android decision: android-modules.test.ts). These tests run the real
  * `nitro-ui prepare` (the one examples/surfaces installs) on a project that depends on nitro-links and on a copy of
  * nitro-ui-brownfield-contract as a registry install has it, then feed what it wrote to the functions that decide
  * what the iOS staging package links and registers and what the Android packaging build compiles.
@@ -70,24 +70,6 @@ describe('the contract module is left out of the binary', () => {
       expect(modules.source).toContain('margelo::nitro::links::registerHybridClasses();')
       expect(modules.source).not.toContain('NitroBrownfieldContractCore')
       expect(modules.source).not.toContain('nitrouibrownfieldcontract')
-    }, 60_000)
-
-    test(`${state}: the Android build gets the prepared files of a project without the contract library`, async () => {
-      const { project } = await preparedProject(state)
-      const { project: without } = await preparedProject(state, false)
-      const config = (root: string) => join(root, '.nitro/android')
-      expect(await read(join(config(project), 'modules.cmake'))).toContain('add_library(NitroBrownfieldContractCore STATIC)')
-
-      const leftOut = await leaveOutAndroidModules(config(project))
-      expect(leftOut.map((module) => module.androidLibrary)).toEqual(['NitroBrownfieldContractCore'])
-      for (const name of ['modules.cmake', 'NitroUIAppOnLoad.cpp']) {
-        expect(await read(join(config(project), name))).toBe(await read(join(config(without), name)))
-      }
-      const modules = async (root: string) => JSON.parse(await read(join(config(root), 'packages.json'))).modules
-      expect(await modules(project)).toEqual(await modules(without))
-      expect((await modules(project)).map((module: { name: string }) => module.name)).toEqual(['NitroLinks'])
-      // A second pass finds nothing left to leave out.
-      expect(await leaveOutAndroidModules(config(project))).toEqual([])
     }, 60_000)
   }
 })
