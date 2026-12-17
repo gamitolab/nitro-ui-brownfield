@@ -58,8 +58,13 @@ enum RuntimeReadiness {
   public private(set) var lastBootReport: BootReport?
   /// Increments each time stage 1 creates a JavaScript runtime. 0 before the first boot. Never reset.
   public private(set) var generation: UInt64 = 0
+  /// Where the JavaScript of the most recent boot came from; nil before the first boot. The same value as
+  /// `lastBootReport?.loadedContent`.
+  public var loadedContent: LoadedContent? { lastBootReport?.loadedContent }
 
   private var bundle: BundleSource?
+  /// What `bundle` is, for the report of the boots that use it.
+  private var content: LoadedContent = .embedded
   /// A boot is running: it must never be entered again from inside itself.
   private var bootInProgress = false
   private var policy: BootPolicy = .lazy
@@ -120,14 +125,15 @@ enum RuntimeReadiness {
       {
         return
       }
-      applyNow(bundle: bundle, bootPolicy: bootPolicy)
+      applyNow(bundle: bundle, bootPolicy: bootPolicy, content: .embedded)
     }
   }
 
   /// Applies a configuration chosen by the core's development loading: the dev server's scripts, or the app's own
   /// bundle when the server does not answer. Same rules as a later `configure(bundle:bootPolicy:)` call.
-  package func applyConfiguration(bundle: BundleSource, bootPolicy: BootPolicy) {
-    runOutsideJavaScript { [self] in applyNow(bundle: bundle, bootPolicy: bootPolicy) }
+  /// `content` says which of the two `bundle` is, for `BootReport.loadedContent`.
+  package func applyConfiguration(bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
+    runOutsideJavaScript { [self] in applyNow(bundle: bundle, bootPolicy: bootPolicy, content: content) }
   }
 
   /// Runs a command that may destroy the runtime (`restart`, `configure`): like any app command (`Commands.run`), except
@@ -142,9 +148,10 @@ enum RuntimeReadiness {
     }
   }
 
-  private func applyNow(bundle: BundleSource, bootPolicy: BootPolicy) {
+  private func applyNow(bundle: BundleSource, bootPolicy: BootPolicy, content: LoadedContent) {
     let replacing = self.bundle != nil && state != .notStarted
     self.bundle = bundle
+    self.content = content
     self.policy = bootPolicy
     if replacing {
       BrownfieldLog.log("[brownfield] configuration replaced: booting again from the new bundle")
@@ -369,7 +376,7 @@ enum RuntimeReadiness {
         stages.append(StageTiming(stage: stage, outcome: .notReached))
       }
       let report = BootReport(
-        requestedPolicy: policy, appliedPolicy: policy == .idle ? .lazy : policy, stages: stages)
+        requestedPolicy: policy, appliedPolicy: policy == .idle ? .lazy : policy, stages: stages, loadedContent: content)
       lastBootReport = report
       if let failure {
         self.destroyRuntime()

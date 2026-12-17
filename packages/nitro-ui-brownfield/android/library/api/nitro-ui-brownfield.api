@@ -161,18 +161,22 @@ public final class nitroui.brownfield.BootPolicy extends java.lang.Enum<nitroui.
   public static kotlin.enums.EnumEntries<nitroui.brownfield.BootPolicy> getEntries();
 }
 public final class nitroui.brownfield.BootReport {
-  public nitroui.brownfield.BootReport(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>);
+  public nitroui.brownfield.BootReport(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.LoadedContent);
+  public nitroui.brownfield.BootReport(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List, nitroui.brownfield.LoadedContent, int, kotlin.jvm.internal.DefaultConstructorMarker);
   public final nitroui.brownfield.BootPolicy getRequestedPolicy();
   public final nitroui.brownfield.BootPolicy getAppliedPolicy();
   public final java.util.List<nitroui.brownfield.StageTiming> getStages();
+  public final nitroui.brownfield.LoadedContent getLoadedContent();
   public final nitroui.brownfield.BootPolicy component1();
   public final nitroui.brownfield.BootPolicy component2();
   public final java.util.List<nitroui.brownfield.StageTiming> component3();
-  public final nitroui.brownfield.BootReport copy(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>);
-  public static nitroui.brownfield.BootReport copy$default(nitroui.brownfield.BootReport, nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List, int, java.lang.Object);
+  public final nitroui.brownfield.LoadedContent component4();
+  public final nitroui.brownfield.BootReport copy(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>, nitroui.brownfield.LoadedContent);
+  public static nitroui.brownfield.BootReport copy$default(nitroui.brownfield.BootReport, nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List, nitroui.brownfield.LoadedContent, int, java.lang.Object);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);
+  public nitroui.brownfield.BootReport(nitroui.brownfield.BootPolicy, nitroui.brownfield.BootPolicy, java.util.List<nitroui.brownfield.StageTiming>);
 }
 public final class nitroui.brownfield.BootStage extends java.lang.Enum<nitroui.brownfield.BootStage> {
   public static final nitroui.brownfield.BootStage CREATE_HERMES;
@@ -202,12 +206,13 @@ public final class nitroui.brownfield.BrownfieldRuntime {
   public final nitroui.brownfield.SurfaceHandlers getHandlers$nitro_ui_brownfield_release();
   public final nitroui.brownfield.RuntimeState getState();
   public final nitroui.brownfield.BootReport getLastBootReport();
+  public final nitroui.brownfield.LoadedContent getLoadedContent();
   public final nitroui.brownfield.SurfaceHostListener getDefaultSurfaceListener();
   public final void setDefaultSurfaceListener(nitroui.brownfield.SurfaceHostListener);
   public final boolean isConfigured$nitro_ui_brownfield_release();
   public final void configure(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy);
   public static void configure$default(nitroui.brownfield.BrownfieldRuntime, android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy, int, java.lang.Object);
-  public final void applyConfiguration$nitro_ui_brownfield_release(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy);
+  public final void applyConfiguration$nitro_ui_brownfield_release(android.app.Application, nitroui.brownfield.BundleSource, nitroui.brownfield.BootPolicy, nitroui.brownfield.LoadedContent);
   public final void addListener(nitroui.brownfield.BrownfieldRuntimeListener);
   public final void removeListener(nitroui.brownfield.BrownfieldRuntimeListener);
   public final void restart();
@@ -305,6 +310,34 @@ public final class nitroui.brownfield.JavaScriptObservers {
   public final void sendSurfaceActivity(java.lang.String, boolean);
   public final void runtimeWillDestroy();
   public final void clear();
+}
+public interface nitroui.brownfield.LoadedContent {
+}
+public final class nitroui.brownfield.LoadedContent$DevelopmentServer implements nitroui.brownfield.LoadedContent {
+  public nitroui.brownfield.LoadedContent$DevelopmentServer(java.lang.String);
+  public final java.lang.String getUrl();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.LoadedContent$DevelopmentServer copy(java.lang.String);
+  public static nitroui.brownfield.LoadedContent$DevelopmentServer copy$default(nitroui.brownfield.LoadedContent$DevelopmentServer, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.LoadedContent$Embedded implements nitroui.brownfield.LoadedContent {
+  public static final nitroui.brownfield.LoadedContent$Embedded INSTANCE;
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
+}
+public final class nitroui.brownfield.LoadedContent$EmbeddedAfterServerFailure implements nitroui.brownfield.LoadedContent {
+  public nitroui.brownfield.LoadedContent$EmbeddedAfterServerFailure(java.lang.String);
+  public final java.lang.String getUrl();
+  public final java.lang.String component1();
+  public final nitroui.brownfield.LoadedContent$EmbeddedAfterServerFailure copy(java.lang.String);
+  public static nitroui.brownfield.LoadedContent$EmbeddedAfterServerFailure copy$default(nitroui.brownfield.LoadedContent$EmbeddedAfterServerFailure, java.lang.String, int, java.lang.Object);
+  public java.lang.String toString();
+  public int hashCode();
+  public boolean equals(java.lang.Object);
 }
 public final class nitroui.brownfield.MemoryPressureCallbacks implements android.content.ComponentCallbacks2 {
   public nitroui.brownfield.MemoryPressureCallbacks(kotlin.jvm.functions.Function0<kotlin.Unit>);

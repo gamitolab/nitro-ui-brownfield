@@ -20,6 +20,7 @@ import org.junit.runner.RunWith
 import nitroui.brownfield.BootPolicy
 import nitroui.brownfield.BrownfieldRuntime
 import nitroui.brownfield.BundleSource
+import nitroui.brownfield.LoadedContent
 import nitroui.brownfield.RuntimeState
 import nitroui.brownfield.SurfaceState
 
@@ -62,6 +63,7 @@ class VariantTest {
     openBlockAndWaitLive()
     assertFalse(Host.device.hasObject(By.desc(NOTICE)))
     assertFalse(Host.device.hasObject(By.desc(INDICATOR)))
+    assertEquals("release: the runtime says its content is the packaged one", LoadedContent.Embedded, loadedContent())
   }
 
   @Test
@@ -72,6 +74,7 @@ class VariantTest {
     openBlockAndWaitLive()
     assertFalse("no indicator when not paired", Host.device.hasObject(By.desc(INDICATOR)))
     assertFalse("no notice when not paired", Host.device.hasObject(By.desc(NOTICE)))
+    assertEquals("no server was tried: the packaged content, with no server named", LoadedContent.Embedded, loadedContent())
   }
 
   @Test
@@ -103,6 +106,8 @@ class VariantTest {
     openBlockAndWaitLive()
     val notice = Host.device.wait(Until.findObject(By.text(Pattern.compile("The dev server 127\\.0\\.0\\.1:1 did not answer: .+\\. Showing the app's embedded content\\."))), 10_000)
     assertNotNull("the notice names the server and the cause", notice)
+    // What the notice tells the user, the runtime tells the app.
+    assertEquals(LoadedContent.EmbeddedAfterServerFailure("http://127.0.0.1:1"), loadedContent())
     assertFalse("no indicator when the server did not answer", Host.device.hasObject(By.desc(INDICATOR)))
     // Retry asks again; the server is still down, so the notice comes back.
     Host.device.findObject(By.desc(RETRY)).click()
@@ -129,6 +134,7 @@ class VariantTest {
     // The runtime evaluated the server's two scripts (client.js, app.js), not the packaged bundle.
     val snapshot = application.filesDir.resolve("nitro-ui-brownfield/runtime/1-app.js")
     assertTrue("the runtime evaluated app.js from the server", snapshot.isFile && snapshot.lastModified() >= started - 2_000)
+    assertEquals(LoadedContent.DevelopmentServer(server), loadedContent())
     // The indicator opens NitroUIDev's developer menu.
     val indicator = Host.device.wait(Until.findObject(By.desc(INDICATOR).text(connected)), 10_000)
     assertNotNull("the indicator is shown over the block's screen too", indicator)
@@ -136,6 +142,13 @@ class VariantTest {
     Host.waitText("Press M in the terminal to toggle this menu.")
     Host.device.pressBack()
   }
+
+  /** Where the runtime says the JavaScript of its last boot came from, also in the boot report. */
+  private fun loadedContent(): LoadedContent? =
+    Host.onMainValue {
+      assertEquals(BrownfieldRuntime.loadedContent, BrownfieldRuntime.lastBootReport?.loadedContent)
+      BrownfieldRuntime.loadedContent
+    }
 
   /** Configures the runtime with the content packaged in the AAR and returns its state right after. */
   private fun configure(policy: BootPolicy): RuntimeState = Host.onMainValue {

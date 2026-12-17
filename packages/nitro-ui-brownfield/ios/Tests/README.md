@@ -27,6 +27,8 @@ The facade's surface activity and runtime lifecycle, with a fake engine (`FakeEn
 `JavaScriptEntryProbeTests.swift` tests the core's answer to "is JavaScript on the stack?" (`ios/EngineImpl.swift`,
 `ios/JavaScriptEntryProbe.swift`) with a real runtime and nothing running: the answer is "no", so `restart()` outside
 JavaScript is not deferred. The "yes" answer needs JavaScript that calls native code, which this bundle does not have.
+`LoadedContentTests.swift` tests what a boot reports as its content (`BootReport.loadedContent`,
+`BrownfieldRuntime.loadedContent`) for the three cases, with an engine that boots nothing.
 
 They run on the iOS simulator. The library's dependencies resolve only from a staged copy, so run them from the one
 `nitro-ui prepare` writes for a React project that depends on this library, such as `examples/surfaces` (run

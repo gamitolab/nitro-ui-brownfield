@@ -203,6 +203,8 @@ public final class BrownfieldRuntime {
   public private(set) var state: RuntimeState
   public private(set) var lastBootReport:
     BootReport?
+  // After 0.1.1:
+  public var loadedContent: LoadedContent? { get }
   public weak var observer:
     BrownfieldRuntimeObserver?
 
@@ -224,6 +226,8 @@ object BrownfieldRuntime {
 
   val state: RuntimeState
   val lastBootReport: BootReport?
+  // After 0.1.1:
+  val loadedContent: LoadedContent?
 
   fun addListener(l: BrownfieldRuntimeListener)
   fun removeListener(l: BrownfieldRuntimeListener)
@@ -243,6 +247,7 @@ object BrownfieldRuntime {
 | `configure` | Sets where the JavaScript comes from ([`BundleSource`](#bundlesource)) and when the runtime boots ([`BootPolicy`](#bootpolicy)). With the eager policy it boots before it returns. A boot failure becomes `state == failed`, never a crash. Hosts opened before this call wait in `mounting`; the call then boots at once, whatever the policy, and mounts them or fails them.<br />A later call replaces the configuration. If the runtime already booted or failed, it is destroyed and boots again from the new bundle, and hosts that were mounting or live mount again from their descriptors. On Android, call it in `Application.onCreate` so that hosts restored after process death find a configured runtime. |
 | `state` | The current `RuntimeState`: `notStarted`, `booting(stage)`, `ready` or `failed(failure)`. Kotlin: `NotStarted`, `Booting(stage)`, `Ready`, `Failed(failure)`. The failure is a [`SurfaceFailure`](/reference/native-types/#surfacefailure-and-surfacefailurereason). |
 | `lastBootReport` | The [`BootReport`](/reference/native-types/#timing-and-boot-reports) of the most recent boot, or nil / null before the first one. |
+| `loadedContent` | After 0.1.1. Where the JavaScript of the most recent boot came from: the app's own bundle, a development server, or the app's own bundle because the server did not answer. Nil / null before the first boot. See [`LoadedContent`](/reference/native-types/#reports). |
 | `observer` | Swift. One weak [`BrownfieldRuntimeObserver`](/reference/native-types/#delegates-and-listeners). |
 | `addListener`<br />`removeListener` | Kotlin. Any number of [`BrownfieldRuntimeListener`](/reference/native-types/#delegates-and-listeners). |
 | `defaultSurfaceListener` | Kotlin. The listener used by a host that has none of its own, for example a host the system restored before your code ran. See [the lookup order](/reference/native-types/#delegates-and-listeners). |

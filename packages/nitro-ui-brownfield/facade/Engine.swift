@@ -54,7 +54,7 @@ public import UIKit
 @MainActor package protocol EngineDevelopment: AnyObject {
   /// Called with every `configure(bundle:bootPolicy:)`, before anything is applied. Returns false when there is no dev
   /// server to try: the runtime then applies `fallback` at once, with no network access and no wait. Returns true when it
-  /// takes over: it applies a configuration later through `BrownfieldRuntime.applyConfiguration(bundle:bootPolicy:)`,
+  /// takes over: it applies a configuration later through `BrownfieldRuntime.applyConfiguration(bundle:bootPolicy:content:)`,
   /// either the dev server's scripts or `fallback` (with a notice that gives the cause).
   func configure(runtime: BrownfieldRuntime, fallback: BundleSource, bootPolicy: BootPolicy) -> Bool
 }

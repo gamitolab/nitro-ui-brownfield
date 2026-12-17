@@ -97,7 +97,16 @@ sealed interface StageOutcome {
 
 data class StageTiming(val stage: BootStage, val outcome: StageOutcome)
 
-data class BootReport(val requestedPolicy: BootPolicy, val appliedPolicy: BootPolicy, val stages: List<StageTiming>)
+data class BootReport
+// The constructor without `loadedContent` stays, for code compiled against an earlier version.
+@JvmOverloads
+constructor(
+  val requestedPolicy: BootPolicy,
+  val appliedPolicy: BootPolicy,
+  val stages: List<StageTiming>,
+  /** Where the JavaScript of this boot came from. */
+  val loadedContent: LoadedContent = LoadedContent.Embedded,
+)
 
 data class SurfaceTimings(val surfaceId: String, val boot: List<StageTiming>, val mount: StageTiming)
 
@@ -115,6 +124,21 @@ sealed interface BundleSource {
   data class Scripts(val scripts: List<Script>) : BundleSource
 
   data class Script(val file: java.io.File, val sourceURL: String)
+}
+
+/**
+ * Where the JavaScript a boot ran came from. A release build of the library only ever reports [Embedded]: it never
+ * contacts a server.
+ */
+sealed interface LoadedContent {
+  /** The bundle the app configured: the content packaged in the artifact, or the [BundleSource] it passed. */
+  data object Embedded : LoadedContent
+
+  /** The scripts of the development server at [url]. */
+  data class DevelopmentServer(val url: String) : LoadedContent
+
+  /** The bundle the app configured, because the development server at [url] did not answer. */
+  data class EmbeddedAfterServerFailure(val url: String) : LoadedContent
 }
 
 sealed interface RuntimeState {

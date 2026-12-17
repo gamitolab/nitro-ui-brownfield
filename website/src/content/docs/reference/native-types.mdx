@@ -358,6 +358,15 @@ public struct BootReport {
   public let requestedPolicy: BootPolicy
   public let appliedPolicy: BootPolicy
   public let stages: [StageTiming]
+  // After 0.1.1:
+  public let loadedContent: LoadedContent
+}
+
+// After 0.1.1:
+public enum LoadedContent {
+  case embedded
+  case developmentServer(URL)
+  case embeddedAfterServerFailure(URL)
 }
 
 public struct SurfaceTimings {
@@ -392,7 +401,17 @@ data class StageTiming(
 data class BootReport(
   val requestedPolicy: BootPolicy,
   val appliedPolicy: BootPolicy,
-  val stages: List<StageTiming>)
+  val stages: List<StageTiming>,
+  // After 0.1.1:
+  val loadedContent: LoadedContent)
+
+// After 0.1.1:
+sealed interface LoadedContent {
+  data object Embedded
+  data class DevelopmentServer(val url: String)
+  data class EmbeddedAfterServerFailure(
+    val url: String)
+}
 
 data class SurfaceTimings(
   val surfaceId: String,
@@ -429,6 +448,16 @@ The name in logs is the raw value of the Swift case and `serialized` in Kotlin.
 A `BootReport` holds the policy you passed, the policy that was used (it differs only for idle, which is applied as lazy) and one `StageTiming` each for `createHermes`, `prepareBytecode` and `evaluate`, in that order.
 
 A `SurfaceTimings` holds the descriptor id, the three boot stages as this surface saw them (the surface that caused the boot gets `ran`, later ones get `alreadyDone`) and its own `mount` stage.
+
+In versions after 0.1.1 a `BootReport` also says where the JavaScript of that boot came from, in `loadedContent`:
+
+| Value | Meaning |
+| --- | --- |
+| `embedded` | The bundle your app configured: the content packaged in the artifact, or the `BundleSource` you passed to `configure`. The release variant always reports this one; it never contacts a server. |
+| `developmentServer(url)` | The scripts of the development server at that URL. Only the dev variant. |
+| `embeddedAfterServerFailure(url)` | The bundle your app configured, because the development server at that URL did not answer. Only the dev variant. It is the case the on-screen notice reports. |
+
+A dev variant that has no server to try (a pairing of `off`, or nothing recorded) reports `embedded`. The same value is in `BrownfieldRuntime.loadedContent`.
 
 Durations are milliseconds from a monotonic clock, with a fractional part. One `BootReport` is delivered per boot and is also kept in `BrownfieldRuntime.lastBootReport`. One `SurfaceTimings` is delivered per host.
 

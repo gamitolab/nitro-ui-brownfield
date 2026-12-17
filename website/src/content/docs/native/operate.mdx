@@ -155,6 +155,8 @@ bunx --bun nuib dev android
 
 Your app now shows the surfaces from the dev server. Save a file in the React project and the surface updates. If the server does not answer, the app shows its embedded content instead.
 
+In versions after 0.1.1 the app can ask which of the two it is running, for a debug menu or a bug report: `BrownfieldRuntime.loadedContent` is `developmentServer(url)` when the surfaces come from the server, and `embeddedAfterServerFailure(url)` when the server did not answer and the app shows its embedded content. A release build always reports `embedded`. See [`LoadedContent`](/reference/native-types/#reports).
+
 Press `q` or Ctrl-C to end the session. Your app points back at its published dependency, and your next build resolves it again.
 
 <Aside type="note" title="Your project is not edited">
