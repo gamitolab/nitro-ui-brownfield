@@ -51,7 +51,7 @@ describe('nitro-ui-contract generate', () => {
     writeFileSync(join(dir, 'contracts', 'bad.contract.ts'), "import type { Contract } from 'nitro-ui-brownfield-contract'\nexport interface Bad extends Contract { a(): null }\n")
     const r = cli(dir, 'generate', 'contracts/*.contract.ts', ...outputs)
     expect(r.code).toBe(1)
-    expect(r.stderr).toContain('NULL_TYPE (rule 4) contract "Bad", member "a"')
+    expect(r.stderr).toContain('NULL_TYPE (rule 4): A missing value is `undefined` (`T | undefined` or `name?: T`), never `null`. contract "Bad", member "a": null is not allowed in a contract')
     expect(r.stderr).toContain('bad.contract.ts:2:')
     expect(existsSync(join(dir, 'out'))).toBe(false)
   })

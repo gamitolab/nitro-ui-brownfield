@@ -8,8 +8,8 @@
  * - every method signature of nitrogen's Swift protocols and Kotlin abstract classes appears in the emitted adapters;
  * - every field of nitrogen's React provider structs has the type the emitters assume when they convert values;
  * - the TypeScript half type-checks against the specs and the built package (`dist/`, as an app resolves it).
- * Needs the repository's `bun install` state (`test/support/upstream.ts` finds nitrogen and nitro-core in it; the
- * whole file skips with the reason when they are not installed) and, for the last check, `bun scripts/build.ts`.
+ * Needs nitrogen and nitro-core installed for this package (`test/support/upstream.ts`; the whole file fails when
+ * they are not) and, for the last check, `bun scripts/build.ts`.
  * Nothing in the repository is written.
  */
 import { afterAll, describe, expect, test } from 'bun:test'
@@ -24,7 +24,7 @@ import { fieldPosition, kotlinWire, swiftWire, typeIndex, type Types } from '../
 import { FILE_NAME_MAX, byteLength, isExactFamily, predictFileNames } from '../../src/generator/emit/filenames'
 import { moduleShapes, withShapeStructs, type ProvidedShape, type Shapes } from '../../src/generator/emit/wire'
 import type { ContractModel, Member } from '../../src/generator/model'
-import { NITROGEN, NITRO_CORE, UPSTREAM_MISSING } from '../support/upstream'
+import { NITROGEN, NITRO_CORE } from '../support/upstream'
 import { PKG, SETS, type SetName } from './helpers'
 
 const TSC = join(PKG, 'node_modules', '.bin', 'tsc')
@@ -65,9 +65,9 @@ function prepare(set: string, sources: readonly string[]): Run {
   writeFileSync(join(moduleDir, 'nitro.json'), `${JSON.stringify(nitroConfig(), null, 2)}\n`)
   writeFileSync(join(moduleDir, 'package.json'), `${JSON.stringify({ name: 'contract-module', private: true, imports: { '#nitro/*': './nitrogen/generated/shared/javascript/*.cjs' } }, null, 2)}\n`)
   mkdirSync(join(moduleDir, 'node_modules'))
-  symlinkSync(NITRO_CORE!, join(moduleDir, 'node_modules', 'nitro-core'))
+  symlinkSync(NITRO_CORE, join(moduleDir, 'node_modules', 'nitro-core'))
   const specsBefore = new Map(files.filter((f) => f.role === 'spec').map((f) => [f.path, f.contents]))
-  const result = spawnSync(process.execPath, [NITROGEN!, '.', '--out', 'nitrogen/generated'], { cwd: moduleDir, encoding: 'utf8' })
+  const result = spawnSync(process.execPath, [NITROGEN, '.', '--out', 'nitrogen/generated'], { cwd: moduleDir, encoding: 'utf8' })
   const types = typeIndex(model.types)
   return { scratch, files, model: { contracts: model.contracts, types, shapes: moduleShapes(model.contracts, types) }, status: result.status, output: `${result.stdout}\n${result.stderr}`, specsBefore }
 }
@@ -216,9 +216,7 @@ void reason
 provision.withdraw()
 `
 
-if (UPSTREAM_MISSING !== undefined) test.skip(`nitrogen on the emitted specs: skipped, ${UPSTREAM_MISSING}`, () => {})
-
-for (const set of UPSTREAM_MISSING === undefined ? (Object.keys(SETS) as SetName[]) : []) {
+for (const set of Object.keys(SETS) as SetName[]) {
   describe(`nitrogen on the ${set} specs`, () => {
     const run = prepare(set, SETS[set])
     const hybridClasses = [...run.model.contracts.map((c) => c.name), SPEC.registryClass, SPEC.registrationClass]

@@ -2,7 +2,13 @@
 
 Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.
 
-This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command), the React side of the runtime and the native runtimes (Swift and Kotlin), bound to the base `nitro-ui-brownfield`.
+This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command) and the React side of the runtime, bound to the base `nitro-ui-brownfield`.
+
+> **State of this version.** The package holds the JavaScript half only: the generator and the React runtime. The
+> native half (the Swift and Kotlin runtimes, `Package.swift`, `ios/` and `android/`) arrives in the next change,
+> and the example apps after it. Until then the Swift and Kotlin code the generator writes has no runtime to compile
+> against, and what this README says about a host app describes the library with its native half. The section
+> [The native half](#the-native-half-not-in-this-version-yet) describes files that are not in the package yet.
 
 It is an independent library for Nitro UI. The paths below (`src/…`, `test/…`) are paths of this package in its repository; the published package holds the built code (`dist/`).
 
@@ -27,6 +33,24 @@ The return type decides the kind of a member. A property must be `Value<T>`.
 Supported types: `string`, `number` (a double), `boolean`, `Int64`, `UInt64`, `ArrayBuffer`, `T[]`, `Record<string, T>`, `T | undefined` and `name?: T` (in a parameter, a result, a struct field or a value), and named types: structs (`type` or `interface`), unions of at least two string literals, numeric `enum`s, and named unions of distinct primitive types.
 
 Everything else is refused with a diagnostic that names the file, line, contract, member and what to write instead. Examples: `null`, bare `bigint`, `Error`, `Date`, `Map`, `Set`, tuples, inline unions, unions of structs, anonymous object types, callbacks, generics other than `Value<T>`, recursive structs, names that are keywords in C++, Swift, Kotlin or TypeScript. The full list is `DIAGNOSTICS` in `src/generator/diagnostics.ts`; the keyword lists are in `src/generator/keywords.ts`.
+
+## Contract rules
+
+The numbered rules that refuse a contract. The numbers are stable and have gaps: a missing number refuses nothing. A diagnostic that applies one prints its number and this text. The list is `CONTRACT_RULES` in `src/generator/rules.ts` (exported from `nitro-ui-brownfield-contract/generator`), and `test/generator/rules.test.ts` fails when the two differ.
+
+- Rule 1: One declaration per type name in a module, ignoring case, and no generic type or call other than `Value<T>`
+- Rule 2: A value `x` generates the names `getX` and `addOnXChangedListener`; no other member of the contract may take them
+- Rule 4: A missing value is `undefined` (`T | undefined` or `name?: T`), never `null`
+- Rule 5: `number` is a double; a 64-bit integer is `Int64` or `UInt64`, and a set of numbers is a numeric `enum`
+- Rule 6: An error is never a value; a failure rejects the Promise or throws the typed error of the library
+- Rule 7: A union may not hold a struct; use one struct with an enum field for the kind
+- Rule 8: A union is a named type, never written inline
+- Rule 9: No tuples; a group of values is a named struct
+- Rule 12: A member, a parameter or a struct field may not take a name that is reserved in C++, Swift, Kotlin or TypeScript
+- Rule 13: No function types; a late result is a `Promise` and something that changes is a `Value<T>`
+- Rule 15: Contract names differ ignoring case, and no contract, type or member may take a name the generated code declares
+
+The other diagnostics have no numbered rule: a shape nitrogen rejects, or one the contract language does not have.
 
 ## API
 
@@ -148,7 +172,13 @@ nitro-ui-contract generate 'src/**/*.contract.ts' \
   --js src/generated --specs contracts-module/src --swift ios/Contracts --kotlin android/contracts
 ```
 
-The command reads the contracts, checks them and writes the generated code. When any contract has a diagnostic, it prints every diagnostic (`file:line:column: CODE (rule N) contract "C", member "m": message`), exits 1 and writes nothing. Patterns are expanded by the command; input order does not matter. The command runs on Node 24 or later.
+The command reads the contracts, checks them and writes the generated code. When any contract has a diagnostic, it prints every diagnostic on one line, exits 1 and writes nothing. A diagnostic of a numbered rule is `file:line:column: CODE (rule N): <rule text>. contract "C", member "m": message`, with the text of [Contract rules](#contract-rules); any other is `file:line:column: CODE contract "C", member "m": message`. For example:
+
+```
+contracts/bad.contract.ts:2:46: NULL_TYPE (rule 4): A missing value is `undefined` (`T | undefined` or `name?: T`), never `null`. contract "Bad", member "a": null is not allowed in a contract; write `T | undefined` or `name?: T`
+```
+
+ Patterns are expanded by the command; input order does not matter. The command runs on Node 24 or later.
 
 | Option | What goes there |
 | --- | --- |
@@ -175,9 +205,20 @@ Limits of nitrogen (observed with 1.0.0-alpha.nightly.137):
 
 ## The package as a Nitro module
 
-The package root is a Nitro module (`nitro.json`).
+The package root is a Nitro module (`nitro.json`). Its `#nitro/*` import points at `nitrogen/generated`, which
+`nitro-ui prepare` writes in the app and the package never ships.
 
-> **How the library reaches a host today.** The host app compiles this library from source: `nitro-ui prepare`
+The package ships no contract code: `generated/` holds only its README and a placeholder
+`generated/specs/Contracts.nitro.ts`, and `nitrogen/generated` is empty. Until `nitro-ui-contract generate` has run
+into the package, `nitro-ui prepare` stops: nitrogen stops on the placeholder and prints its line, `not generated: run
+nitro-ui-contract generate before building the app`. The command replaces the placeholder.
+
+## The native half (not in this version yet)
+
+Everything in this section describes the package with its native half, which arrives in the next change. None of
+the files it names (`Package.swift`, `ios/`, `android/`) is in the package now.
+
+> **How the library reaches a host.** The host app compiles this library from source: `nitro-ui prepare`
 > runs nitrogen on the package, and the host's own Xcode and Gradle builds compile the library's Swift, Kotlin and
 > C++ next to Nitro UI, which the host also builds from source. There is no prebuilt binary of this library yet.
 > This may change in a later version.
@@ -194,12 +235,9 @@ On iOS, `Package.swift` builds the facade `NitroBrownfieldContract` (pure Swift,
 `:runtime` from compiling the same Kotlin twice. `ios/Package.swift` and `android/build.gradle.kts` build the fixed
 runtime alone, for the unit tests.
 
-The package ships no contract code: `generated/` holds only its README and a placeholder
-`generated/specs/Contracts.nitro.ts`, and `nitrogen/generated` is empty. Until `nitro-ui-contract generate` has run
-into the package, each build step stops with a message that names the command:
+Until `nitro-ui-contract generate` has run into the package, the native builds stop with a message that names the
+command, like `nitro-ui prepare` does:
 
-- `nitro-ui prepare`: nitrogen stops on the placeholder and prints its line, `not generated: run nitro-ui-contract
-  generate before building the app`. The command replaces the placeholder.
 - Xcode or SwiftPM, without `prepare`: the facade compiles `ios/NotGenerated`, whose `#error` names the command, and
   the package declares no other target.
 - Gradle: `android/library/build.gradle.kts` throws a `GradleException` that names the command.

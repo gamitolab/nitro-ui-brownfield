@@ -30,7 +30,7 @@ test('nothing imports from the packaging CLI or depends on it', () => {
   const hits = sources.filter((path) => readFileSync(path, 'utf8').includes(packagingCli))
   expect(hits.map((path) => relative(root, path))).toEqual([])
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-  expect(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })).toEqual(['@ts-morph/common', 'nitro-core', 'nitro-ui-brownfield', '@types/node', '@types/react', '@types/react-reconciler', 'react', 'react-reconciler', 'typescript', '@types/bun'])
+  expect(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })).toEqual(['@ts-morph/common', 'nitro-core', 'nitro-ui-brownfield', '@types/node', '@types/react', '@types/react-reconciler', 'nitro-ui-cli', 'nitrogen', 'react', 'react-reconciler', 'typescript', '@types/bun'])
   // React is the app's (a peer); the reconciler only renders the runtime tests.
   expect(manifest.peerDependencies).toEqual({ react: '19.3.0' })
 })

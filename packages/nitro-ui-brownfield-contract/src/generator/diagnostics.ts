@@ -1,10 +1,11 @@
 import type { SourceLocation } from './model'
+import { contractRule, type ContractRuleNumber } from './rules'
 
 /**
  * Every refusal the reader and the validator can give. A code is stable once published: the emitters, tests and
- * docs match on it. `rule` is the number of the contract-language rule the code applies (the groups below; the
- * numbers are stable and have gaps, because some rules refuse nothing), or `null` when the refusal has no numbered
- * rule (a shape nitrogen rejects, or one the contract language does not have).
+ * docs match on it. `rule` is the number of the contract-language rule the code applies (a row of `CONTRACT_RULES`
+ * in `rules.ts`, which holds the text of each rule; the comments below only group the codes), or `null` when the
+ * refusal has no numbered rule (a shape nitrogen rejects, or one the contract language does not have).
  */
 export const DIAGNOSTICS = {
   // Rule 1: names of structs and enums; generic aliases.
@@ -73,14 +74,14 @@ export const DIAGNOSTICS = {
   ALIAS_NOT_SUPPORTED: { rule: null },
   UNKNOWN_TYPE: { rule: null },
   UNSUPPORTED_TYPE: { rule: null },
-} as const satisfies Record<string, { rule: number | null }>
+} as const satisfies Record<string, { rule: ContractRuleNumber | null }>
 
 export type DiagnosticCode = keyof typeof DIAGNOSTICS
 
 export interface Diagnostic extends SourceLocation {
   code: DiagnosticCode
   /** The number of the contract-language rule, or null for a refusal without a numbered rule. */
-  rule: number | null
+  rule: ContractRuleNumber | null
   contract?: string
   member?: string
   /** What is wrong and what to write instead. */
@@ -96,9 +97,13 @@ export function diagnostic(
   return { code, rule: DIAGNOSTICS[code].rule, ...location, ...subject, message }
 }
 
-/** `file:line:column: CODE (rule N) contract "C", member "m": message` */
+/**
+ * One line. With a numbered rule: `file:line:column: CODE (rule N): <rule text>. contract "C", member "m": message`,
+ * where the rule text is the row of `CONTRACT_RULES`. Without one: `file:line:column: CODE contract "C", member "m": message`.
+ */
 export function formatDiagnostic(d: Diagnostic): string {
-  const rule = d.rule === null ? '' : ` (rule ${d.rule})`
   const subject = [d.contract && `contract "${d.contract}"`, d.member && `member "${d.member}"`].filter(Boolean).join(', ')
-  return `${d.file}:${d.line}:${d.column}: ${d.code}${rule}${subject ? ` ${subject}` : ''}: ${d.message}`
+  const where = `${d.file}:${d.line}:${d.column}: ${d.code}`
+  if (d.rule === null) return `${where}${subject ? ` ${subject}` : ''}: ${d.message}`
+  return `${where} (rule ${d.rule}): ${contractRule(d.rule).text}. ${subject ? `${subject}: ` : ''}${d.message}`
 }

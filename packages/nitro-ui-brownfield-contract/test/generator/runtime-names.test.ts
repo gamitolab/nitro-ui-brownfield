@@ -7,6 +7,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { FIXED_GENERATED_NAMES } from '../../src/generator/names'
+import { nativeHalfTest as scanTest } from '../support/native-half'
 import { read } from './helpers'
 
 const PKG = join(import.meta.dir, '..', '..')
@@ -32,8 +33,6 @@ function declaredTypeNames(): string[] {
   return [...names].sort()
 }
 
-/** The two scans read the runtime's Swift and Kotlin sources; they skip while the native half is not in the tree. */
-const scanTest = test.skipIf(!FIXED_SOURCES.every((dir) => existsSync(dir)))
 
 describe('names the fixed native runtime declares are reserved', () => {
   scanTest('the scan finds the runtime (sanity)', () => {

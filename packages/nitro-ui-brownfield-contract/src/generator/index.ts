@@ -5,6 +5,7 @@
 export type { Contract, Int64, UInt64, Value } from '../contract'
 export { CANONICAL_FORM, canonicalForm, hashContract, type CanonicalOptions } from './canonical'
 export { DIAGNOSTICS, formatDiagnostic, type Diagnostic, type DiagnosticCode } from './diagnostics'
+export { CONTRACT_RULES, contractRule, type ContractRule, type ContractRuleNumber } from './rules'
 export { KEYWORDS, reservedIn, type KeywordTarget } from './keywords'
 export type * from './model'
 export {

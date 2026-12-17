@@ -4,9 +4,9 @@
  * contract code: `generated/` holds a placeholder that stops `nitro-ui prepare` with a message naming
  * `nitro-ui-contract generate`, and the Swift and Gradle builds stop with the same message.
  *
- * Nitrogen and Nitro UI's CLI come from the repository's install (`test/support/upstream.ts`); the tests that run
- * them skip with the reason when they are not installed. The tests that read `Package.swift`, `ios/` or `android/`
- * skip while the package's native half is not in the tree.
+ * Nitrogen and Nitro UI's CLI are devDependencies of the package (`test/support/upstream.ts`); this file fails when
+ * they are not installed. The tests that read `Package.swift`, `ios/` or `android/` are skipped while the package's
+ * native half is not in the tree (`test/support/native-half.ts`).
  */
 import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
@@ -14,13 +14,10 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symli
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run } from '../../src/cli/main'
-import { FRAMEWORK_CLI, NITROGEN, NITRO_CORE, PKG, UPSTREAM_MISSING } from '../support/upstream'
+import { nativeHalfTest as nativeTest } from '../support/native-half'
+import { FRAMEWORK_CLI, NITROGEN, NITRO_CORE, PKG } from '../support/upstream'
 import { KOTLIN, NITRO_MODULE, PACKAGE_NAME, SWIFT, nitroConfig } from '../../src/generator/emit/names'
 
-/** The native half of the package (`Package.swift`, `ios/`, `android/`) is in the tree. */
-const NATIVE_HALF = existsSync(join(PKG, 'Package.swift')) && existsSync(join(PKG, 'ios')) && existsSync(join(PKG, 'android'))
-const nativeTest = test.skipIf(!NATIVE_HALF)
-const upstreamTest = test.skipIf(UPSTREAM_MISSING !== undefined)
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 
 describe('the package as a Nitro module', () => {
@@ -32,11 +29,15 @@ describe('the package as a Nitro module', () => {
     expect(nitroConfig().ignorePaths).toContain('**/test/**')
   })
 
-  upstreamTest('package.json maps #nitro/* to nitrogen output and pins nitro-core like the framework', () => {
+  test('package.json maps #nitro/* to nitrogen output and pins nitro-core like the framework', () => {
     const manifest = json(join(PKG, 'package.json'))
     expect(manifest.imports['#nitro/*']).toBe('./nitrogen/generated/shared/javascript/*.cjs')
-    const framework = json(join(FRAMEWORK_CLI!, 'package.json'))
+    const framework = json(join(FRAMEWORK_CLI, 'package.json'))
     expect(manifest.dependencies[NITRO_MODULE.runtimePackage]).toBe(framework.dependencies['nitro-core'])
+    // The tests run the nitrogen this package installs; it is the one `nitro-ui prepare` runs.
+    expect(manifest.devDependencies['nitro-ui-cli']).toBe(framework.version)
+    expect(manifest.devDependencies.nitrogen).toBe(framework.dependencies.nitrogen)
+    expect(json(join(NITROGEN, '..', '..', 'package.json')).version).toBe(framework.dependencies.nitrogen)
   })
 
   nativeTest('Package.swift names the module of nitro.json as its product and compiles generated/', () => {
@@ -54,7 +55,7 @@ function shippedModule(): string {
   const dir = mkdtempSync(join(tmpdir(), 'nitro-ui-contract-shipped-'))
   for (const name of ['nitro.json', 'package.json', 'generated']) cpSync(join(PKG, name), join(dir, name), { recursive: true })
   mkdirSync(join(dir, 'node_modules'))
-  symlinkSync(NITRO_CORE!, join(dir, 'node_modules', 'nitro-core'))
+  symlinkSync(NITRO_CORE, join(dir, 'node_modules', 'nitro-core'))
   return dir
 }
 
@@ -65,10 +66,10 @@ describe('the package ships no contract code', () => {
     expect(listed.stdout.trim().split('\n').sort()).toEqual(['generated/README.md', 'generated/specs/Contracts.nitro.ts'])
   })
 
-  upstreamTest('without the generator, nitrogen (what nitro-ui prepare runs) fails and names the command', () => {
+  test('without the generator, nitrogen (what nitro-ui prepare runs) fails and names the command', () => {
     const dir = shippedModule()
     try {
-      const result = spawnSync(process.execPath, [NITROGEN!, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
+      const result = spawnSync(process.execPath, [NITROGEN, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
       expect(result.status).not.toBe(0)
       expect(`${result.stdout}${result.stderr}`).toContain(`not generated: run ${GENERATE} before building the app`)
       expect(existsSync(join(dir, 'nitrogen', 'generated', 'apple'))).toBe(false)
@@ -77,7 +78,7 @@ describe('the package ships no contract code', () => {
     }
   })
 
-  upstreamTest('the generator replaces the placeholder, and nitrogen then succeeds', () => {
+  test('the generator replaces the placeholder, and nitrogen then succeeds', () => {
     const dir = shippedModule()
     try {
       let out = ''
@@ -88,7 +89,7 @@ describe('the package ships no contract code', () => {
       expect(out).not.toContain('error')
       expect(code).toBe(0)
       expect(readFileSync(join(dir, 'generated', 'specs', 'Contracts.nitro.ts'), 'utf8')).not.toContain('not generated')
-      const result = spawnSync(process.execPath, [NITROGEN!, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
+      const result = spawnSync(process.execPath, [NITROGEN, '.', '--out', 'nitrogen/generated'], { cwd: dir, encoding: 'utf8' })
       expect(result.status).toBe(0)
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -130,9 +131,9 @@ describe('module names without the prefix Nitro UI reserves for its own modules'
     expect(manifest).toContain(`"ios/Sources/${SWIFT.facadeModule}"`)
   })
 
-  upstreamTest("the CLI's own discoverModules accepts the package as an app dependency", async () => {
+  test("the CLI's own discoverModules accepts the package as an app dependency", async () => {
     // The module discovery of Nitro UI's CLI, loaded from the installed package's sources (it has no export for it).
-    const { discoverModules } = await import(join(FRAMEWORK_CLI!, 'src', 'nativeModules.ts'))
+    const { discoverModules } = await import(join(FRAMEWORK_CLI, 'src', 'nativeModules.ts'))
     const app = mkdtempSync(join(tmpdir(), 'nitro-ui-contract-discover-'))
     try {
       mkdirSync(join(app, 'node_modules'))

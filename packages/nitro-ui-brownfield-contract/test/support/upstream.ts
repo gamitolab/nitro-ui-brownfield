@@ -1,48 +1,38 @@
 /**
  * Where the tests find the upstream packages they run: `nitro-core` (a dependency of this package), and Nitro UI's
- * CLI with the nitrogen it depends on. This package does not depend on the CLI, so it is resolved from the first
- * place of the repository that installs it: this package, the repository root, or an example project. Nothing is
- * read from a fixed `node_modules` layout. When a package is not installed, its constant is undefined and
- * `UPSTREAM_MISSING` says which, so the tests that need it skip with that reason.
+ * CLI and nitrogen (devDependencies of this package, pinned to the versions the repository uses). Each is resolved
+ * from this package's own install and from nowhere else. A package that does not resolve is an error, with or
+ * without `CI`: importing this file throws and names it, so every test file that needs it fails instead of skipping.
  */
-import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
 export const PKG = join(import.meta.dir, '..', '..')
-const REPO = join(PKG, '..', '..')
 
-/** The directory of an installed package as seen from `from`, or undefined when it does not resolve there. */
-function packageDirectory(name: string, from: string): string | undefined {
-  try {
-    return dirname(createRequire(join(from, 'package.json')).resolve(`${name}/package.json`))
-  } catch {
-    return undefined
+export const UPSTREAM_PACKAGES = ['nitro-core', 'nitro-ui-cli', 'nitrogen'] as const
+export type UpstreamPackage = (typeof UPSTREAM_PACKAGES)[number]
+
+/** The directory of each upstream package as the package at `from` resolves it. Throws and names every one that does not resolve. */
+export function resolveUpstream(from: string): Record<UpstreamPackage, string> {
+  const require = createRequire(join(from, 'package.json'))
+  const found = {} as Record<UpstreamPackage, string>
+  const missing: string[] = []
+  for (const name of UPSTREAM_PACKAGES) {
+    try {
+      found[name] = dirname(require.resolve(`${name}/package.json`))
+    } catch {
+      missing.push(name)
+    }
   }
+  if (missing.length > 0) throw new Error(`${missing.join(', ')} not installed for ${from} (run bun install at the repository root)`)
+  return found
 }
 
-function exampleProjects(): string[] {
-  const examples = join(REPO, 'examples')
-  if (!existsSync(examples)) return []
-  const level = (dir: string) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'node_modules').map((e) => join(dir, e.name))
-  return level(examples).flatMap((dir) => [dir, ...level(dir)]).filter((dir) => existsSync(join(dir, 'package.json')))
-}
-
-const first = (name: string, places: readonly string[]) => places.map((place) => packageDirectory(name, place)).find((dir) => dir !== undefined)
+const upstream = resolveUpstream(PKG)
 
 /** `nitro-core`, as this package resolves it. */
-export const NITRO_CORE = packageDirectory('nitro-core', PKG)
+export const NITRO_CORE = upstream['nitro-core']
 /** Nitro UI's CLI (`nitro-ui-cli`). */
-export const FRAMEWORK_CLI = first('nitro-ui-cli', [PKG, REPO, ...exampleProjects()])
-/** The nitrogen that `nitro-ui prepare` runs: the CLI's own dependency. */
-const NITROGEN_DIR = FRAMEWORK_CLI === undefined ? packageDirectory('nitrogen', PKG) : (packageDirectory('nitrogen', FRAMEWORK_CLI) ?? packageDirectory('nitrogen', PKG))
-export const NITROGEN = NITROGEN_DIR === undefined ? undefined : join(NITROGEN_DIR, 'bin', 'nitrogen.js')
-
-const missing = [
-  ...(NITRO_CORE === undefined ? ['nitro-core'] : []),
-  ...(FRAMEWORK_CLI === undefined ? ['nitro-ui-cli'] : []),
-  ...(NITROGEN === undefined ? ['nitrogen'] : []),
-]
-
-/** Undefined when every upstream package resolves; otherwise the reason the tests that need them skip. */
-export const UPSTREAM_MISSING = missing.length === 0 ? undefined : `${missing.join(', ')} not installed (run bun install at the repository root)`
+export const FRAMEWORK_CLI = upstream['nitro-ui-cli']
+/** The nitrogen command; `test/module/module.test.ts` checks that it is the version Nitro UI's CLI depends on, which is what `nitro-ui prepare` runs. */
+export const NITROGEN = join(upstream.nitrogen, 'bin', 'nitrogen.js')
