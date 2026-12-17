@@ -6,8 +6,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The binding to the base. The base's classes need Android, so the glue in `nitro/kotlin` (`BaseBinding`, the
- * load-time provider, the explicit form on `SurfaceHost`) is checked by the Android build; here [BaseSignals] runs
+ * The binding to the base. The base's classes need Android, so the glue in `nitro/kotlin` (`BaseBinding`, found by
+ * name at the first entry (FirstEntryTest), the explicit form on `SurfaceHost`) is checked by the Android build; here [BaseSignals] runs
  * against fakes of the base, fed the way `BaseBinding` feeds it from `BrownfieldRuntimeListener`.
  */
 class BindingTest {
