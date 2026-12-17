@@ -5,8 +5,7 @@
  * `nitro-ui-contract generate`, and the Swift and Gradle builds stop with the same message.
  *
  * Nitrogen and Nitro UI's CLI are devDependencies of the package (`test/support/upstream.ts`); this file fails when
- * they are not installed. The tests that read `Package.swift`, `ios/` or `android/` are skipped while the package's
- * native half is not in the tree (`test/support/native-half.ts`).
+ * they are not installed.
  */
 import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
@@ -14,7 +13,6 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symli
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run } from '../../src/cli/main'
-import { nativeHalfTest as nativeTest } from '../support/native-half'
 import { FRAMEWORK_CLI, NITROGEN, NITRO_CORE, PKG } from '../support/upstream'
 import { KOTLIN, NITRO_MODULE, PACKAGE_NAME, SWIFT, nitroConfig } from '../../src/generator/emit/names'
 
@@ -40,7 +38,7 @@ describe('the package as a Nitro module', () => {
     expect(json(join(NITROGEN, '..', '..', 'package.json')).version).toBe(framework.dependencies.nitrogen)
   })
 
-  nativeTest('Package.swift names the module of nitro.json as its product and compiles generated/', () => {
+  test('Package.swift names the module of nitro.json as its product and compiles generated/', () => {
     const manifest = readFileSync(join(PKG, 'Package.swift'), 'utf8')
     expect(manifest).toContain(`let name = "${NITRO_MODULE.appleModule}"`)
     expect(manifest).toContain('"generated/swift/facade"')
@@ -96,7 +94,7 @@ describe('the package ships no contract code', () => {
     }
   })
 
-  nativeTest('the Swift package compiles an #error naming the command when generated/swift/facade has no Swift file', () => {
+  test('the Swift package compiles an #error naming the command when generated/swift/facade has no Swift file', () => {
     const manifest = readFileSync(join(PKG, 'Package.swift'), 'utf8')
     expect(manifest).toContain('let contractsGenerated = hasSwiftFiles("generated/swift/facade")')
     expect(manifest).toContain('(contractsGenerated ? ["generated/swift/facade"] : ["ios/NotGenerated"])')
@@ -104,7 +102,7 @@ describe('the package ships no contract code', () => {
     expect(error).toContain(`#error("nitro-ui-brownfield-contract: the app's contract code was not generated. Run \`${GENERATE}\``)
   })
 
-  nativeTest('the Gradle library stops with a message naming the command when generated/kotlin/facade has no Kotlin file', () => {
+  test('the Gradle library stops with a message naming the command when generated/kotlin/facade has no Kotlin file', () => {
     const build = readFileSync(join(PKG, 'android', 'library', 'build.gradle.kts'), 'utf8')
     expect(build).toContain('if (file("../../generated/kotlin/facade").walkTopDown().none { it.isFile && it.extension == "kt" }) {')
     expect(build).toContain(`Run \`${GENERATE}\``)
@@ -125,7 +123,7 @@ describe('module names without the prefix Nitro UI reserves for its own modules'
     expect(PACKAGE_NAME).toBe('nitro-ui-brownfield-contract')
   })
 
-  nativeTest('Package.swift names the facade target of the name table', () => {
+  test('Package.swift names the facade target of the name table', () => {
     const manifest = readFileSync(join(PKG, 'Package.swift'), 'utf8')
     expect(manifest).toContain(`let facade = "${SWIFT.facadeModule}"`)
     expect(manifest).toContain(`"ios/Sources/${SWIFT.facadeModule}"`)
