@@ -50,18 +50,22 @@ async function withVersion(project: string, version: string) {
 }
 
 describe('nuib check with contracts', () => {
-  test('generated code not up to date: a finding of the contract check, and nothing is written', async () => {
+  test('generated code not up to date (a fresh checkout): one notice line, not a finding; the check passes and nothing is written', async () => {
     const { project, library } = await contractsProject({ 'src/shop.contract.ts': SHOP_CONTRACT })
     const before = { project: await snapshot(join(project, 'src')), library: await snapshot(library!) }
-    const report = await runCheck({ project, json: false }, deps)
-    expect(report.contract.status).toBe('failed')
-    expect(report.failures).toEqual(['contract'])
-    expect(report.exitCode).toBe(EXIT.contract)
-    expect(report.contract.errors).toHaveLength(1)
-    expect(report.contract.errors[0]!.message).toStartWith('contracts are not up to date: the generated code on disk is not what the contract files give (missing: ')
-    expect(report.contract.errors[0]!.message).toEndWith('. nuib package writes it; nuib check writes nothing')
-    expect(formatCheckReport(report)).toContain('contracts are not up to date')
-    // The diff still comes from the contracts as they are.
+    const notices: string[] = []
+    const report = await runCheck({ project, json: false }, { ...deps, notice: (line) => notices.push(line) })
+    expect(report.contract.status).toBe('ok')
+    expect(report.contract.errors).toEqual([])
+    expect(report.failures).toEqual([])
+    expect(report.exitCode).toBe(0)
+    expect(notices).toHaveLength(1)
+    expect(notices[0]).toStartWith('nuib check: contracts are not up to date: the generated code on disk is not what the contract files give (missing: ')
+    expect(notices[0]).toEndWith('. nuib package writes it; nuib check writes nothing')
+    // Not part of the report: the text report and the JSON document are the same as with up-to-date code.
+    expect(formatCheckReport(report)).not.toContain('contracts are not up to date')
+    expect(JSON.stringify(report)).not.toContain('not up to date')
+    // The hashes, the diff and the version come from the contract files themselves.
     expect(report.diff.changes.map((change) => change.kind)).toEqual(['surface-added', 'contract-added'])
     expect({ project: await snapshot(join(project, 'src')), library: await snapshot(library!) }).toEqual(before)
   }, 60_000)

@@ -24,7 +24,8 @@ code and without a device:
   types     the project's own TypeScript: tsc --noEmit -p tsconfig.json (skipped when there is no tsconfig.json)
   contract  every registerSurface call and its props; every prop that does not fit in JSON, with file and line.
             With contracts (*.contract.ts under src and nitro-ui-brownfield-contract installed): the generator's
-            diagnostics, the names that collide, and generated code on disk that is not up to date
+            diagnostics and the names that collide. Generated code on disk that is not up to date is a notice on
+            stderr, not a failure
   diff      the contract against the previous manifest, each difference classified (see docs/check.md); a contract
             that changed or was removed is breaking, a new one is additive
   version   the version proposed from the diff against brownfield.version: fails when the contract breaks
@@ -102,6 +103,8 @@ export interface CheckDependencies {
   sources: PreviousManifestSource[] | undefined
   /** The Nitro UI version installed in the project; undefined when it cannot be read. */
   nitroUIVersion: string | undefined
+  /** A line for the reader that is not part of the report (text or JSON). Default: standard error. */
+  notice: (line: string) => void
 }
 
 async function installedNitroUI(project: string): Promise<string | undefined> {
@@ -113,7 +116,7 @@ async function installedNitroUI(project: string): Promise<string | undefined> {
 }
 
 async function defaultDependencies(project: string): Promise<CheckDependencies> {
-  return { typeCheck: (directory) => runTypeCheck(directory), sources: undefined, nitroUIVersion: await installedNitroUI(project) }
+  return { typeCheck: (directory) => runTypeCheck(directory), sources: undefined, nitroUIVersion: await installedNitroUI(project), notice: (line) => console.error(line) }
 }
 
 function compareEngine(previous: Manifest, current: Manifest | undefined, nitroUIVersion: string | undefined): CheckReport['engine'] {
@@ -145,12 +148,12 @@ function compareEngine(previous: Manifest, current: Manifest | undefined, nitroU
   return { status: 'unknown', basis: null, details: ['no packaged manifest with engine hashes and no Nitro UI version to compare'], notice: null }
 }
 
-/** The finding for generated contract code that is not what the contracts give: the files the generator names, and what writes them. */
+/** The notice for generated contract code that is not what the contracts give: the files the generator names, and what writes them. */
 function notUpToDate(stale: string[]): string {
   const files = stale.filter((line) => /^(missing|stale|left over): /.test(line))
   const listed = files.length > 0 ? files : stale
   const shown = listed.slice(0, 4).join('; ') + (listed.length > 4 ? `; and ${listed.length - 4} more` : '')
-  return `${CONTRACTS_NOT_UP_TO_DATE}: the generated code on disk is not what the contract files give (${shown}). nuib package writes it; nuib check writes nothing`
+  return `nuib check: ${CONTRACTS_NOT_UP_TO_DATE}: the generated code on disk is not what the contract files give (${shown}). nuib package writes it; nuib check writes nothing`
 }
 
 export async function runCheck(options: CheckOptions, dependencies?: Partial<CheckDependencies>): Promise<CheckReport> {
@@ -169,11 +172,11 @@ export async function runCheck(options: CheckOptions, dependencies?: Partial<Che
     if (!(error instanceof ContractError)) throw error
     problems = error.located
   }
-  // nuib check writes nothing: generated contract code that is missing or stale on disk is a finding of the contract
-  // check. The diff and the version still come from the contracts as they are now.
+  // nuib check writes nothing. Generated contract code that is missing or stale on disk (always so on a fresh checkout,
+  // before nuib package) is a notice, not a finding: the hashes, the diff and the version come from the contract files.
   if (contracts !== undefined) {
     const stale = await staleContractOutput(project, contracts)
-    if (stale.length > 0) problems.push({ message: notUpToDate(stale) })
+    if (stale.length > 0) deps.notice(notUpToDate(stale))
   }
   const contractFailed = contract === undefined || problems.length > 0
   const hash = contract === undefined ? null : contractHash(contract)
