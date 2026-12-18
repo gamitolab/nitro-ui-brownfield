@@ -10,6 +10,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // The app's contract providers first: they do not depend on the runtime, and React may call them as soon as it boots.
+    AppServicesHost.provide()
     // The generated entry point: configures the runtime with the content packaged in the binary. With the lazy
     // policy, Nitro UI boots only when a screen asks for its first surface.
     HostUI.start(policy: .lazy)

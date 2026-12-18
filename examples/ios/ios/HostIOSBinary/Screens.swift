@@ -19,6 +19,7 @@ final class EmbeddedBlockViewController: UIViewController, SurfaceHostDelegate {
   private let valueLabel = UILabel()
   private let stateLabel = UILabel()
   private let retryButton = UIButton(configuration: .bordered())
+  private let answerLabel = UILabel()
   private var block: SurfaceHostView?
 
   override func viewDidLoad() {
@@ -47,6 +48,24 @@ final class EmbeddedBlockViewController: UIViewController, SurfaceHostDelegate {
     let controls = UIStackView(arrangedSubviews: [valueLabel, stepper])
     controls.spacing = 16
 
+    // The contracts: the app sets a value the block shows, and calls a member the block provides.
+    let addMessage = UIButton(configuration: .bordered())
+    addMessage.setTitle("Add a message", for: .normal)
+    addMessage.accessibilityIdentifier = "embedded.addMessage"
+    addMessage.addAction(UIAction { _ in
+      let messages = AppServicesHost.shared.messages
+      messages.set(messages.value + 1)
+    }, for: .touchUpInside)
+    let ask = UIButton(configuration: .bordered())
+    ask.setTitle("Ask the block", for: .normal)
+    ask.accessibilityIdentifier = "embedded.ask"
+    ask.addAction(UIAction { [weak self] _ in self?.askTheBlock() }, for: .touchUpInside)
+    let contractControls = UIStackView(arrangedSubviews: [addMessage, ask])
+    contractControls.spacing = 16
+    answerLabel.accessibilityIdentifier = "embedded.answer"
+    answerLabel.text = "Block says: nothing yet"
+    answerLabel.font = .preferredFont(forTextStyle: .footnote)
+
     // `Counter.view(count:)` is generated from the surface's props type in examples/surfaces.
     let block = Counter.view(count: 0)
     block.delegate = self
@@ -59,7 +78,7 @@ final class EmbeddedBlockViewController: UIViewController, SurfaceHostDelegate {
     footer.font = .preferredFont(forTextStyle: .footnote)
     footer.numberOfLines = 0
 
-    let stack = UIStackView(arrangedSubviews: [header, controls, block, stateLabel, retryButton, footer])
+    let stack = UIStackView(arrangedSubviews: [header, controls, block, stateLabel, retryButton, contractControls, answerLabel, footer])
     stack.axis = .vertical
     stack.spacing = 16
     stack.translatesAutoresizingMaskIntoConstraints = false
@@ -78,6 +97,17 @@ final class EmbeddedBlockViewController: UIViewController, SurfaceHostDelegate {
       try block?.updateProps(Counter.props(count: Double(count)))
     } catch {
       NSLog("[host] updateProps failed: %@", String(describing: error))
+    }
+  }
+
+  /// A sync call to the contract `CounterReport`, which the block provides while it is on screen.
+  private func askTheBlock() {
+    do {
+      answerLabel.text = "Block says: \(try Contracts.consume(CounterReport.self).describe())"
+    } catch let error as ContractError {
+      answerLabel.text = "Block says nothing: \(error.message)"
+    } catch {
+      answerLabel.text = "Block says nothing: \(error)"
     }
   }
 

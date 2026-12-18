@@ -84,7 +84,9 @@ export async function contractsProject(files: Record<string, string>, options: C
   }
   await mkdir(join(project, 'node_modules'))
   for (const name of await readdir(join(surfaces, 'node_modules'))) {
-    if (!name.startsWith('.')) await symlink(join(surfaces, 'node_modules', name), join(project, 'node_modules', name))
+    // The contract library is installed below as a copy of its own (examples/surfaces declares it too, as a link
+    // into the workspace package, which a test must never write into).
+    if (!name.startsWith('.') && name !== 'nitro-ui-brownfield-contract') await symlink(join(surfaces, 'node_modules', name), join(project, 'node_modules', name))
   }
   if (install === 'none') return { project, library: undefined }
   const target = join(project, 'node_modules/nitro-ui-brownfield-contract')

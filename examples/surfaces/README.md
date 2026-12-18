@@ -9,6 +9,20 @@ declares three surfaces in `src/surfaces.tsx`, and each surface's props type is 
 | `Counter` | `count: number` | a block embedded in a native screen, whose props a native control changes |
 | `Note` | `title: string` | a block with a text field, which the iOS app covers with the keyboard, resizes and re-attaches; it also holds a tap count and the number of mounted blocks, state that lives in React only, which the Android app checks after a re-creation |
 
+It also declares one contract file, `src/app.contract.ts`, with two contracts the apps use in both directions:
+
+| Contract | Provided by | Members | Used by |
+| --- | --- | --- | --- |
+| `AppServices` | the native app | `greeting(name)` (sync), `checkIn()` (Promise), `messages` (`Value<number>`) | `Profile` shows the greeting and has a "Check in" button; `Counter` shows `Messages: <n>` |
+| `CounterReport` | the `Counter` block (`useProvide`) | `describe()` (sync) | the native screen around the block, with its "Ask the block" button |
+
+`package.json` declares `nitro-ui-brownfield-contract`, so `nuib package` generates the contracts and compiles them
+into both binaries: the iOS app finds `Contracts` and the generated types in `HostUI`, the Android app in package
+`nitroui.brownfield.contract`. The TypeScript half goes to `src/contracts/generated/`, which git ignores, so run
+`nuib package` before `bun run typecheck`. In this repository the library is the workspace package, so `nuib package`
+writes the native half into `packages/nitro-ui-brownfield-contract/generated/` and replaces the placeholder spec there
+(`git checkout packages/nitro-ui-brownfield-contract/generated` puts it back).
+
 `nuib package` turns this project into one binary per platform, with native factories generated from those props
 types. The `brownfield` key in `package.json` configures it:
 

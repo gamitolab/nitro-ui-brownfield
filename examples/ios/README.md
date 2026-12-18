@@ -50,6 +50,12 @@ xcrun simctl launch "$SIMULATOR" dev.nitroui.brownfield.example.ios
 On screen: a list titled "Native app". "Full-screen React surface" shows "Profile of Ada"; "Embedded React block"
 shows a green block "Native count: 0" that follows the native stepper.
 
+The app also uses the contracts of `examples/surfaces` (`src/app.contract.ts`), compiled into `HostUI`:
+`AppContracts.swift` provides `AppServices` at launch, before `HostUI.start`, so the profile shows "Hello Ada, from the
+native app" and its "Check in" button gets the app's answer. On the embedded block's screen, "Add a message" sets the
+`messages` value the block shows, and "Ask the block" calls the block's `CounterReport.describe()` and shows the answer
+under it.
+
 After repackaging, build with a fresh `-derivedDataPath` so Xcode does not keep an older copy of the framework.
 
 ## Develop the React side
@@ -72,6 +78,8 @@ xcodebuild -project ios/HostIOSBinary.xcodeproj -scheme HostIOSBinary \
   -destination "platform=iOS Simulator,name=$SIMULATOR" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO test
 ```
 
+`ContractUITests` checks the contracts through the binary: React calls the app (the greeting, a sync call, and "Check
+in", a Promise call), the app calls the block and shows what it renders, and a value the app sets reaches the block.
 `HostIOSUITests` opens the three screens: it opens a link from a surface, shows the keyboard over the `Note` block,
 resizes that block, re-attaches it, and switches the app's window between light and dark with the block open. `VariantUITests` checks that the release artifact ignores a dev server pairing;
 its dev cases run against the dev variant (after `nuib link --dev ../ios`, build with
