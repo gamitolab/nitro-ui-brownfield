@@ -242,8 +242,11 @@ configuration key and no option: a project has contracts when `nitro-ui-brownfie
   C++ joins `libNitroUIRuntime.so` as `nitro-ui prepare` wires it, and the library's consumer keep rules are merged
   into the AAR, so a minified app keeps what the runtime finds by name. The Android runtime binds to the base at the
   first entry into the library, on the main thread, finding its binding by name: there is no manifest provider, and
-  providing before `configure` works. A first entry off the main thread fails with `WrongThread` and binds nothing;
-  the next main-thread entry binds. `src/platform/contract-module.ts` decides what each binary does with the module.
+  providing before `configure` works. A first entry off the main thread binds nothing: a sync call fails with
+  `WrongThread` and the next main-thread entry binds, while a Promise member, a member with no answer and
+  `addListener` are posted to the main thread and bind there. The copy of the library `nitro-ui prepare` lists must be
+  the one the generator wrote into; with two copies in the project the run stops and names both.
+  `src/platform/contract-module.ts` decides what each binary does with the module.
 
   A project that has the library and no contract file gets binaries with nothing of the library: there is no
   generated code to compile. iOS does not link the module; Android removes it from the prepared `packages.json`,
