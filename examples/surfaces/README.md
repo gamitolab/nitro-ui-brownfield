@@ -14,7 +14,7 @@ It also declares one contract file, `src/app.contract.ts`, with two contracts th
 | Contract | Provided by | Members | Used by |
 | --- | --- | --- | --- |
 | `AppServices` | the native app | `greeting(name)` (sync), `checkIn()` (Promise), `messages` (`Value<number>`) | `Profile` shows the greeting and has a "Check in" button; `Counter` shows `Messages: <n>` |
-| `CounterReport` | the `Counter` block (`useProvide`) | `describe()` (sync) | the native screen around the block, with its "Ask the block" button |
+| `CounterReport` | the `Counter` block (`useProvide`) | `describe()` (sync), `describeLater()` (Promise) | the native screen around the block, with its "Ask the block" button |
 
 `package.json` declares `nitro-ui-brownfield-contract`, so `nuib package` generates the contracts and compiles them
 into both binaries: the iOS app finds `Contracts` and the generated types in `HostUI`, the Android app in package

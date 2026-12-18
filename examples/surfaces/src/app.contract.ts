@@ -17,4 +17,6 @@ export interface AppServices extends Contract {
 export interface CounterReport extends Contract {
   /** What the block shows now, as React rendered it. */
   describe(): string
+  /** The same as a Promise call, which the app may make from any thread. */
+  describeLater(): Promise<string>
 }

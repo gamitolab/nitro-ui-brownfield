@@ -5,6 +5,7 @@ import nitroui.brownfield.contract.AppServices
 import nitroui.brownfield.contract.ContractFailureReason
 import nitroui.brownfield.contract.Contracts
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -18,6 +19,7 @@ import org.junit.runner.RunWith
 class FirstEntryTest {
   @Test
   fun firstEntryOffTheMainThreadFailsAndTheMainThreadBinds() {
+    assumeTrue("runs without -e firstEntry promise", FirstEntry.mode == "sync")
     assertEquals("the first entry, off the main thread", "error:WrongThread", FirstEntry.result)
     assertEquals(ContractFailureReason.WrongThread, FirstEntry.reason)
     val greeting = Host.onMainValue { Contracts.consume(AppServices).greeting("Ada") }

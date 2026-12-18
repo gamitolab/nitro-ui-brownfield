@@ -75,9 +75,13 @@ cd examples/android/android
 Promise call), the app calls the block, and a value the app sets reaches the block. `FirstEntryTest` checks the first
 entry into the contract library off the main thread: the tests' runner, `HostTestRunner`, makes a sync call from
 another thread before the app's `Application.onCreate` runs; `am instrument` starts a new process for every run, so
-that call is the first entry of the process. It fails with `WrongThread` and binds nothing. The runner then adds a value listener
-from that thread, still unbound: the library hands it to the main thread, which binds and registers it. The app's own
-entry on the main thread binds the library, and the test checks the listener hears the app's value. `HostCasesTest` opens both screens and checks what survives an Activity re-creation. `RecreationTest` re-creates
+that call is the first entry of the process. It fails with `WrongThread` and binds nothing. The runner then adds a
+value listener from that thread, still unbound: the library hands it to the main thread, which binds and registers it.
+The app's own entry on the main thread binds the library, and the test checks the listener hears the app's value.
+`FirstEntryPromiseTest`, run on its own with `-e firstEntry promise`, makes the first entry a Promise call instead
+(`CounterReport.describeLater()`, which only the `Counter` block provides): the library hands it to the main thread,
+binds there, and the call settles with `NoProvider`, not `WrongThread`.
+`HostCasesTest` opens both screens and checks what survives an Activity re-creation. `RecreationTest` re-creates
 `RecreatedBlockActivity`, a screen the menu does not list, which builds its block in three ways: with a new descriptor
 each time, with the descriptor it kept, and with that descriptor but only after a tap. It also re-creates a screen that
 leaves when its surface reports `closed`, as an Activity that finishes and as one that pops a `SurfaceFragment`. `VariantTest` checks that the

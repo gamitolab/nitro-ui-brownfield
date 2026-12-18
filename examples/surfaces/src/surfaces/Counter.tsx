@@ -15,7 +15,10 @@ export interface CounterProps {
  */
 export function Counter(props: CounterProps): ReactElement {
   const messages = useValue(useContract(AppServices).messages)
-  useProvide(CounterReport, { describe: () => `React count: ${props.count}` })
+  useProvide(CounterReport, {
+    describe: () => `React count: ${props.count}`,
+    describeLater: async () => `React count: ${props.count}`,
+  })
   return (
     <View layout={{ flex: 1, padding: 16, justifyContent: 'center' }} style={{ background: '#ecfdf5', cornerRadius: 12 }}>
       <Text fontSize={13} color="#065f46">React block</Text>
