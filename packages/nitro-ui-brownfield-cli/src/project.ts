@@ -24,9 +24,11 @@ export interface Context {
   /**
    * A project with contracts only (contracts/generator.ts): `key` is the contract key, part of both platforms' facade
    * keys; `engineExclusions` are the folders of the installed contract library that hold generated code, which the
-   * engine key does not read. Undefined for a project without contracts, whose keys are then what they always were.
+   * engine key does not read; `library` is the real directory of the contract library the generator wrote into, which
+   * must be the copy nitro-ui prepare lists (platform/contract-module.ts). Undefined for a project without contracts,
+   * whose keys are then what they always were.
    */
-  contracts?: { key: string; engineExclusions: string[] }
+  contracts?: { key: string; engineExclusions: string[]; library: string }
   log: (line: string) => void
 }
 

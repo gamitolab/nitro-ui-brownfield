@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { discoverContracts, generateContracts, readProjectContracts } from '../../src/contracts/generator'
 import { applyAndroidContractModule, contractModule, iosContractModule, withoutAndroidModule, wrapperModuleDirectory } from '../../src/platform/contract-module'
@@ -54,7 +54,7 @@ describe('the contract module in the binary', () => {
 
   for (const state of ['no contract file', 'contract files, nothing generated', 'one contract generated'] as const) {
     test(`${state}: nitro-ui prepare lists the module; the iOS binary neither stages nor registers its prepared package, and compiles it in only with contracts`, async () => {
-      const { project } = await preparedProject(state)
+      const { project, library } = await preparedProject(state)
       const native = join(project, '.nitro/native')
       const entries = (await readdir(native)).sort()
       const appPackage = await read(join(project, '.nitro/app/Package.swift'))
@@ -64,7 +64,7 @@ describe('the contract module in the binary', () => {
       expect(appPackage).toContain('.product(name: "NitroBrownfieldContractCore", package: "app-nitrobrownfieldcontractcore")')
       expect(appSource).toContain('margelo::nitro::nitrouibrownfieldcontract::registerHybridClasses();')
 
-      const contract = await iosContractModule(native, entries, state === 'one contract generated')
+      const contract = await iosContractModule(native, entries, state === 'one contract generated' ? library! : undefined)
       expect(contract.prepared?.wrapper).toBe('app-nitrobrownfieldcontractcore')
       expect(contract.compiledIn?.wrapper).toBe(state === 'one contract generated' ? 'app-nitrobrownfieldcontractcore' : undefined)
       // Its autolinking registers it when the binary loads (scripts/ios/binary-package.swift): never a second time.
@@ -78,17 +78,17 @@ describe('the contract module in the binary', () => {
 })
 
 /** What each platform does with the contract module of a prepared project: whether the binary carries it, and whether it is kept out. */
-async function contractModuleInBinaries(project: string, hasContracts: boolean) {
+async function contractModuleInBinaries(project: string, generated: string | undefined) {
   const native = join(project, '.nitro/native')
   const entries = (await readdir(native)).sort()
   const appPackage = await read(join(project, '.nitro/app/Package.swift'))
   const appSource = await read(join(project, '.nitro/app/Sources/NitroUIApp.cpp'))
   // iOS: compiled in from the binary manifest's targets, or absent; never linked from the package nitro-ui prepare wrote.
-  const ios = await iosContractModule(native, entries, hasContracts)
+  const ios = await iosContractModule(native, entries, generated)
   const iosLinked = await Promise.all(projectModules(appPackage, appSource, [ios.prepared!]).packages.map(async (entry) => (await wrapperModuleDirectory(native, entry.package))!))
   // Android: compiled in as the fourth Gradle project with the prepared files untouched, or stripped from them.
   const config = join(project, '.nitro/android')
-  const android = await applyAndroidContractModule(config, hasContracts)
+  const android = await applyAndroidContractModule(config, generated)
   const androidListed = (JSON.parse(await read(join(config, 'packages.json'))).modules as { directory: string }[]).map((module) => module.directory)
   const directory = ios.prepared!.directory
   return {
@@ -103,8 +103,8 @@ describe('the contract module is either in a binary or kept out of it, never bot
     ['one contract generated', true],
   ] as const) {
     test(`${state}: on iOS and on Android`, async () => {
-      const { project } = await preparedProject(state)
-      const both = await contractModuleInBinaries(project, hasContracts)
+      const { project, library } = await preparedProject(state)
+      const both = await contractModuleInBinaries(project, hasContracts ? library! : undefined)
       expect(both).toEqual({
         ios: { compiledIn: hasContracts, keptOut: !hasContracts },
         android: { compiledIn: hasContracts, keptOut: !hasContracts },
@@ -116,10 +116,22 @@ describe('the contract module is either in a binary or kept out of it, never bot
     const { project } = await preparedProject('no contract file', false)
     const native = join(project, '.nitro/native')
     const entries = (await readdir(native)).sort()
-    expect(await iosContractModule(native, entries, false)).toEqual({ prepared: undefined, compiledIn: undefined })
-    await expect(iosContractModule(native, entries, true)).rejects.toThrow(
+    expect(await iosContractModule(native, entries, undefined)).toEqual({ prepared: undefined, compiledIn: undefined })
+    await expect(iosContractModule(native, entries, '/nowhere/nitro-ui-brownfield-contract')).rejects.toThrow(
       "The project has contracts, but nitro-ui prepare listed no Nitro module of nitro-ui-brownfield-contract: declare it in the project's dependencies and install",
     )
+  }, 60_000)
+
+  test('contracts generated into another copy of the library stop the iOS run instead of compiling the listed copy', async () => {
+    const { project, library } = await preparedProject('one contract generated')
+    const native = join(project, '.nitro/native')
+    const entries = (await readdir(native)).sort()
+    const nested = join(project, 'node_modules/some-package/node_modules/nitro-ui-brownfield-contract')
+    await cp(library!, nested, { recursive: true })
+    await expect(iosContractModule(native, entries, nested)).rejects.toThrow(
+      `nitro-ui prepare listed the Nitro module of nitro-ui-brownfield-contract in ${await realpath(library!)}, but the contracts were generated into ${await realpath(nested)}`,
+    )
+    expect((await iosContractModule(native, entries, library!)).compiledIn?.directory).toBe(library!)
   }, 60_000)
 })
 

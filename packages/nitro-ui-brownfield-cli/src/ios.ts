@@ -231,7 +231,7 @@ export async function iosEngine(context: Context, exportList: boolean, variant: 
     swift: await versionOf(['xcrun', 'swift', '--version']),
   }
   const entries = (await readdir(native)).sort()
-  const { prepared: preparedContract, compiledIn: contract } = await iosContractModule(native, entries, context.contracts !== undefined)
+  const { prepared: preparedContract, compiledIn: contract } = await iosContractModule(native, entries, context.contracts?.library)
   const spec: EngineSpec = {
     platform: 'ios',
     roots: [

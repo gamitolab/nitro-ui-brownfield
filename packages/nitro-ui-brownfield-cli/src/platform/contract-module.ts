@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { CONTRACT_PACKAGE } from '../contracts/generator'
@@ -59,13 +59,24 @@ export async function wrapperModuleDirectory(native: string, wrapper: string): P
 
 /**
  * `found` (the prepared contract module, or what stands for it) when the project has contracts, undefined without.
- * Throws when the project has contracts and nitro-ui prepare listed no contract module: the binary would carry none of
- * their code while the manifest lists them.
+ * `generated` is the real directory of the contract library the generator wrote the project's contracts into
+ * (`contracts.library.real`), undefined for a project without contracts. Throws when the project has contracts and
+ * nitro-ui prepare listed no contract module: the binary would carry none of their code while the manifest lists them.
+ * Throws as well when it listed another copy of the library than the one the generator wrote into (a nested copy next
+ * to a hoisted one, say): the binary would compile that copy, with stale or missing generated code.
  */
-export function contractModuleToCompile<T>(found: T | undefined, hasContracts: boolean): T | undefined {
-  if (!hasContracts) return undefined
+export function contractModuleToCompile<T extends { directory: string }>(found: T | undefined, generated: string | undefined): T | undefined {
+  if (generated === undefined) return undefined
   if (found === undefined) {
     throw new Error(`The project has contracts, but nitro-ui prepare listed no Nitro module of ${CONTRACT_PACKAGE}: declare it in the project's dependencies and install`)
+  }
+  const listed = realpathSync(found.directory)
+  const written = realpathSync(generated)
+  if (listed !== written) {
+    throw new Error(
+      `nitro-ui prepare listed the Nitro module of ${CONTRACT_PACKAGE} in ${listed}, but the contracts were generated into ${written}: ` +
+        `the binary would compile a copy without the project's generated code. Keep one copy of ${CONTRACT_PACKAGE} in the project (remove the other install) and install again`,
+    )
   }
   return found
 }
@@ -134,11 +145,12 @@ export async function contractGeneratedFiles(library: string): Promise<string[]>
 /**
  * The iOS decision: the contract library's module as nitro-ui prepare listed it (`prepared`), which the staging
  * package never links or registers from its prepared package, and the same module when the binary compiles it in
- * (`compiledIn`): for a project with contracts only (contractModuleToCompile).
+ * (`compiledIn`): for a project with contracts only, `generated` being the library the generator wrote into
+ * (contractModuleToCompile).
  */
-export async function iosContractModule(native: string, entries: string[], hasContracts: boolean): Promise<{ prepared?: ContractModule; compiledIn?: ContractModule }> {
+export async function iosContractModule(native: string, entries: string[], generated: string | undefined): Promise<{ prepared?: ContractModule; compiledIn?: ContractModule }> {
   const prepared = await preparedContractModule(native, entries)
-  return { prepared, compiledIn: contractModuleToCompile(prepared, hasContracts) }
+  return { prepared, compiledIn: contractModuleToCompile(prepared, generated) }
 }
 
 /** The three files of `.nitro/android` that bring a project module into the Android build. */
@@ -184,12 +196,13 @@ export interface AndroidContractModule {
 
 /**
  * The Android decision for the modules of the prepared `packages.json`, read without changing anything (`--plan`
- * uses it as is). Throws when the project has contracts and nitro-ui prepare listed no contract module.
+ * uses it as is). `generated`: the library the generator wrote into, undefined without contracts. Throws when the
+ * project has contracts and nitro-ui prepare listed no contract module, or another copy (contractModuleToCompile).
  */
-export function androidContractModule(modules: { directory: string }[], hasContracts: boolean): AndroidContractModule {
+export function androidContractModule(modules: { directory: string }[], generated: string | undefined): AndroidContractModule {
   const found = modules.map((module) => contractModule(module.directory)).find((module) => module !== undefined)
-  if (!hasContracts) return found === undefined ? {} : { stripped: found }
-  return { contractLibrary: contractModuleToCompile(found, true)!.directory }
+  if (generated === undefined) return found === undefined ? {} : { stripped: found }
+  return { contractLibrary: contractModuleToCompile(found, generated)!.directory }
 }
 
 /**
@@ -197,10 +210,10 @@ export function androidContractModule(modules: { directory: string }[], hasContr
  * build reads it: a stripped module leaves its three files, which nitro-ui prepare writes again on its next run; a
  * compiled-in module stays as prepare wrote it. Returns the decision.
  */
-export async function applyAndroidContractModule(configDirectory: string, hasContracts: boolean): Promise<AndroidContractModule> {
+export async function applyAndroidContractModule(configDirectory: string, generated: string | undefined): Promise<AndroidContractModule> {
   const paths = { packages: join(configDirectory, 'packages.json'), modulesCmake: join(configDirectory, 'modules.cmake'), onLoad: join(configDirectory, 'NitroUIAppOnLoad.cpp') }
   const packages = await readFile(paths.packages, 'utf8')
-  const decision = androidContractModule((JSON.parse(packages) as { modules: { directory: string }[] }).modules, hasContracts)
+  const decision = androidContractModule((JSON.parse(packages) as { modules: { directory: string }[] }).modules, generated)
   if (decision.stripped === undefined) return decision
   const files = withoutAndroidModule({ packages, modulesCmake: await readFile(paths.modulesCmake, 'utf8'), onLoad: await readFile(paths.onLoad, 'utf8') }, decision.stripped)
   for (const key of ['packages', 'modulesCmake', 'onLoad'] as const) await writeFile(paths[key], files[key])

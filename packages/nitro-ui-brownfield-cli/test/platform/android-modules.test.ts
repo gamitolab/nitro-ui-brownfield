@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { androidPackagingInvocation } from '../../src/android'
 import { discoverContracts, generateContracts, readProjectContracts } from '../../src/contracts/generator'
@@ -74,7 +75,7 @@ describe('the Android build links the contract module exactly when the project h
       const { project, library } = await preparedProject(state)
       expect((await namedInPreparedFiles(project))['modules.cmake']).toBe(true) // what nitro-ui prepare wrote
 
-      const decision = await applyAndroidContractModule(config(project), contracts)
+      const decision = await applyAndroidContractModule(config(project), contracts ? library! : undefined)
       const env = invocationFor(project, decision.contractLibrary).env!
       const stripped = decision.stripped?.androidLibrary === 'NitroBrownfieldContractCore'
       const linked = env.CONTRACT_LIBRARY !== undefined
@@ -85,14 +86,14 @@ describe('the Android build links the contract module exactly when the project h
       if (linked) expect(env.CONTRACT_LIBRARY).toBe(library!)
       else expect(Object.keys(env)).not.toContain('CONTRACT_LIBRARY')
       // A second pass changes nothing.
-      expect(await applyAndroidContractModule(config(project), contracts)).toEqual(contracts ? { contractLibrary: library! } : {})
+      expect(await applyAndroidContractModule(config(project), contracts ? library! : undefined)).toEqual(contracts ? { contractLibrary: library! } : {})
     }, 60_000)
   }
 
   test('no contracts: the Android build gets the prepared files of a project without the contract library', async () => {
     const { project } = await preparedProject('contract files, nothing generated')
     const { project: without } = await preparedProject('contract files, nothing generated', false)
-    await applyAndroidContractModule(config(project), false)
+    await applyAndroidContractModule(config(project), undefined)
     for (const name of ['modules.cmake', 'NitroUIAppOnLoad.cpp']) {
       expect(await read(join(config(project), name))).toBe(await read(join(config(without), name)))
     }
@@ -102,15 +103,36 @@ describe('the Android build links the contract module exactly when the project h
 
   test('a project without the contract library: nothing to strip, nothing linked, no fourth project', async () => {
     const { project } = await preparedProject('no contract file', false)
-    const decision = await applyAndroidContractModule(config(project), false)
+    const decision = await applyAndroidContractModule(config(project), undefined)
     expect(decision).toEqual({})
     expect(Object.keys(invocationFor(project, decision.contractLibrary).env!)).not.toContain('CONTRACT_LIBRARY')
   }, 60_000)
 })
 
 test('contracts without a prepared contract module stop the run instead of packaging none of their code', () => {
-  expect(() => androidContractModule([{ directory: '/nowhere/nitro-links' }], true)).toThrow(
+  expect(() => androidContractModule([{ directory: '/nowhere/nitro-links' }], '/nowhere/nitro-ui-brownfield-contract')).toThrow(
     "The project has contracts, but nitro-ui prepare listed no Nitro module of nitro-ui-brownfield-contract: declare it in the project's dependencies and install",
   )
-  expect(androidContractModule([{ directory: '/nowhere/nitro-links' }], false)).toEqual({})
+  expect(androidContractModule([{ directory: '/nowhere/nitro-links' }], undefined)).toEqual({})
 })
+
+test('contracts generated into another copy of the library than the one nitro-ui prepare listed stop the run, naming both', async () => {
+  const { library } = await preparedProject('one contract generated')
+  const root = await mkdtemp(join(tmpdir(), 'nuib-copies-'))
+  try {
+    // A nested copy next to the hoisted one: same package, another directory.
+    const nested = join(root, 'node_modules/some-package/node_modules/nitro-ui-brownfield-contract')
+    await cp(library!, nested, { recursive: true })
+    const listed = await realpath(library!)
+    const written = await realpath(nested)
+    expect(() => androidContractModule([{ directory: library! }], nested)).toThrow(
+      `nitro-ui prepare listed the Nitro module of nitro-ui-brownfield-contract in ${listed}, but the contracts were generated into ${written}: ` +
+        "the binary would compile a copy without the project's generated code. Keep one copy of nitro-ui-brownfield-contract in the project (remove the other install) and install again",
+    )
+    // The same copy reached through a link is the same copy.
+    await symlink(library!, join(root, 'linked'))
+    expect(androidContractModule([{ directory: library! }], join(root, 'linked'))).toEqual({ contractLibrary: library! })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)

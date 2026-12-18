@@ -276,7 +276,7 @@ export async function packageAndroid(context: Context, contract: Contract, abis:
   const configDirectory = paths.configDirectory
   // Before anything reads the prepared configuration: the contract library's module stays when the project has
   // contracts and leaves the build entirely when it has none.
-  const { contractLibrary } = await applyAndroidContractModule(configDirectory, context.contracts !== undefined)
+  const { contractLibrary } = await applyAndroidContractModule(configDirectory, context.contracts?.library)
   const packages = JSON.parse(await readFile(join(configDirectory, 'packages.json'), 'utf8')) as {
     packages: Record<string, string>
     modules: { directory: string; name: string }[]
@@ -501,7 +501,7 @@ export async function planAndroid(context: Context, abis: string[], variant: Var
   const prefixMaps = await pathPrefixMaps({ workspace: context.normalize[0]!, home: homedir() })
   // The decision the run makes, read without changing the prepared files.
   const prepared = JSON.parse(await readFile(join(paths.configDirectory!, 'packages.json'), 'utf8')) as { modules: { directory: string }[] }
-  const { contractLibrary } = androidContractModule(prepared.modules, context.contracts !== undefined)
+  const { contractLibrary } = androidContractModule(prepared.modules, context.contracts?.library)
   const invocation = androidPackagingInvocation({ context, variant, abis, repository, sources, kotlinPackageName, prefixMaps, contractLibrary })
   const script = JSON.parse(await run(invocation.command, { env: { ...invocation.env, PLAN: '1' } })) as Record<string, unknown>
   const wrapper = gradleWrapper(cliDirectoryOf(context))

@@ -227,7 +227,7 @@ async function resolveRun(options: PackageOptions, log: (line: string) => void, 
 }
 
 /** What the platform steps take from the project's contracts: the key for the facade keys, the folders the engine key skips. */
-const contractsContext = (contracts: ProjectContracts): NonNullable<Context['contracts']> => ({ key: contracts.key, engineExclusions: contractEngineExclusions(contracts.library) })
+const contractsContext = (contracts: ProjectContracts): NonNullable<Context['contracts']> => ({ key: contracts.key, engineExclusions: contractEngineExclusions(contracts.library), library: contracts.library.real })
 
 const contractsSummary = (contracts: ProjectContracts) =>
   `contracts: ${contracts.channels.length} (${contracts.channels.map((channel) => channel.name).join(', ')}) from ${contracts.files.join(', ')}, ${CONTRACT_PACKAGE} ${contracts.library.version}, key ${contracts.key.slice(0, 16)}`
