@@ -46,6 +46,8 @@ class ScenarioRunner(private val activity: MainActivity) {
       Scenario("restart-in-provider", "Restart from a host provider React called") { it.restartInProvider() },
       Scenario("restart-in-listener", "Restart from a native listener of a React value") { it.restartInListener() },
       Scenario("restart-in-frame", "Restart from a host provider React called in an animation frame") { it.restartInFrame() },
+      Scenario("first-entry-promise", "First entry: a Promise call from a background thread, before any other entry") { it.firstEntryPromise() },
+      Scenario("restart-on-tap", "Restart from a host provider a React press handler called (needs a tap)") { it.restartOnTap() },
     )
   }
 
@@ -574,6 +576,41 @@ class ScenarioRunner(private val activity: MainActivity) {
     var again = who()
     repeat(25) { if (again != "value:screen:A") { settle(200); again = who() } }
     v.check(after > generation && again == "value:screen:A", "a new runtime, screen A live again -> generation $generation->$after, $again")
+    v.finish()
+  }
+
+  /**
+   * A real tap: the press handler of the screen's "Restart from a tap" button writes a line through `Journal.write`,
+   * and that host provider calls restart() inside the JavaScript call. Waits up to 60 s for the tap, which a person
+   * or `adb shell input tap` delivers.
+   */
+  suspend fun restartOnTap() {
+    val v = Verdict("restart-on-tap")
+    push(Screens.orders("T"), "Orders T")
+    val trigger = "tap STEP screen:T restart-on-tap"
+    HostContracts.journal.restart = null
+    HostContracts.journal.restartOn = trigger
+    DemoLog.line("restart-on-tap STEP waiting for a tap on \"Restart from a tap\"")
+    repeat(300) { if (HostContracts.journal.restart == null) settle(200) }
+    HostContracts.journal.restartOn = null
+    val generation = checkDeferred(v, HostContracts.journal.restart, "the press handler wrote its line", null)
+    val after = newRuntime(generation)
+    var again = who()
+    repeat(25) { if (again != "value:screen:T") { settle(200); again = who() } }
+    v.check(after > generation && again == "value:screen:T", "a new runtime, screen T live again -> generation $generation->$after, $again")
+    v.finish()
+  }
+
+  /**
+   * The Promise call `FirstEntryProbe` made at launch, from a background thread, as the process's first entry into
+   * the library: it resolves with the module-level React provider's answer (`Orders` is documented "Any thread").
+   */
+  suspend fun firstEntryPromise() {
+    val v = Verdict("first-entry-promise")
+    v.check(FirstEntryProbe.enteredFirst, "the background call was made before the host's providers and the runtime -> ${FirstEntryProbe.enteredFirst}")
+    repeat(50) { if (FirstEntryProbe.outcome == null) settle(200) }
+    val outcome = FirstEntryProbe.outcome
+    v.check(outcome?.startsWith("value:") == true && outcome.contains("label=module"), "it resolved with React's answer -> $outcome")
     v.finish()
   }
 }

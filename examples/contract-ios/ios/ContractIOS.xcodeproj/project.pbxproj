@@ -20,6 +20,13 @@
 			remoteGlobalIDString = B85AA9E7305B1D50002C8DF6;
 			remoteInfo = ContractIOS;
 		};
+		C0FFEE000000000000000048 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B85AA9E7305B1D50002C8DF6;
+			remoteInfo = ContractIOS;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +35,7 @@
 		AABBCCDD0000000000000001 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../.nitro/NitroUI.xcconfig"; sourceTree = "<group>"; };
 		B85AA9E8305B1D50002C8DF6 /* ContractIOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ContractIOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FFEE000000000000000021 /* ContractIOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ContractIOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FFEE000000000000000041 /* ContractIOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ContractIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -54,6 +62,11 @@
 			path = ContractIOSTests;
 			sourceTree = "<group>";
 		};
+		C0FFEE000000000000000042 /* ContractIOSUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ContractIOSUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +81,11 @@
 			files = (
 			);
 		};
+		C0FFEE000000000000000043 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -78,6 +96,7 @@
 				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
 				B85AA9EA305B1D50002C8DF6 /* ContractIOS */,
 				C0FFEE000000000000000022 /* ContractIOSTests */,
+				C0FFEE000000000000000042 /* ContractIOSUITests */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,6 +106,7 @@
 			children = (
 				B85AA9E8305B1D50002C8DF6 /* ContractIOS.app */,
 				C0FFEE000000000000000021 /* ContractIOSTests.xctest */,
+				C0FFEE000000000000000041 /* ContractIOSUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -137,6 +157,27 @@
 			productReference = C0FFEE000000000000000021 /* ContractIOSTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C0FFEE000000000000000044 /* ContractIOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0FFEE000000000000000050 /* Build configuration list for PBXNativeTarget "ContractIOSUITests" */;
+			buildPhases = (
+				C0FFEE000000000000000045 /* Sources */,
+				C0FFEE000000000000000043 /* Frameworks */,
+				C0FFEE000000000000000046 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0FFEE000000000000000047 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0FFEE000000000000000042 /* ContractIOSUITests */,
+			);
+			name = ContractIOSUITests;
+			productName = ContractIOSUITests;
+			productReference = C0FFEE000000000000000041 /* ContractIOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -151,6 +192,10 @@
 						CreatedOnToolsVersion = 27.0;
 					};
 					C0FFEE000000000000000024 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = B85AA9E7305B1D50002C8DF6;
+					};
+					C0FFEE000000000000000044 = {
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = B85AA9E7305B1D50002C8DF6;
 					};
@@ -175,6 +220,7 @@
 			targets = (
 				B85AA9E7305B1D50002C8DF6 /* ContractIOS */,
 				C0FFEE000000000000000024 /* ContractIOSTests */,
+				C0FFEE000000000000000044 /* ContractIOSUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -187,6 +233,11 @@
 			);
 		};
 		C0FFEE000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		C0FFEE000000000000000046 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -229,6 +280,11 @@
 			files = (
 			);
 		};
+		C0FFEE000000000000000045 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -236,6 +292,11 @@
 			isa = PBXTargetDependency;
 			target = B85AA9E7305B1D50002C8DF6 /* ContractIOS */;
 			targetProxy = C0FFEE000000000000000028 /* PBXContainerItemProxy */;
+		};
+		C0FFEE000000000000000047 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B85AA9E7305B1D50002C8DF6 /* ContractIOS */;
+			targetProxy = C0FFEE000000000000000048 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -569,6 +630,54 @@
 			};
 			name = Testing;
 		};
+		C0FFEE000000000000000051 /* Debug configuration for PBXNativeTarget "ContractIOSUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.nitroui.brownfield.example.contract.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ContractIOS;
+			};
+			name = Debug;
+		};
+		C0FFEE000000000000000052 /* Release configuration for PBXNativeTarget "ContractIOSUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.nitroui.brownfield.example.contract.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ContractIOS;
+			};
+			name = Release;
+		};
+		C0FFEE000000000000000053 /* Testing configuration for PBXNativeTarget "ContractIOSUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.nitroui.brownfield.example.contract.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = ContractIOS;
+			};
+			name = Testing;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -596,6 +705,15 @@
 				C0FFEE000000000000000031 /* Debug configuration for PBXNativeTarget "ContractIOSTests" */,
 				C0FFEE000000000000000032 /* Release configuration for PBXNativeTarget "ContractIOSTests" */,
 				C0FFEE000000000000000033 /* Testing configuration for PBXNativeTarget "ContractIOSTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		C0FFEE000000000000000050 /* Build configuration list for PBXNativeTarget "ContractIOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0FFEE000000000000000051 /* Debug configuration for PBXNativeTarget "ContractIOSUITests" */,
+				C0FFEE000000000000000052 /* Release configuration for PBXNativeTarget "ContractIOSUITests" */,
+				C0FFEE000000000000000053 /* Testing configuration for PBXNativeTarget "ContractIOSUITests" */,
 			);
 			defaultConfigurationName = Release;
 		};

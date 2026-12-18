@@ -45,6 +45,7 @@ final class ScenarioRunner {
     Scenario(id: "restart-in-provider", title: "Restart from a host provider React is calling") { await $0.restartInProvider() },
     Scenario(id: "restart-in-listener", title: "Restart from a listener of a React value") { await $0.restartInListener() },
     Scenario(id: "restart-in-frame", title: "Restart from a host provider React called in an animation frame") { await $0.restartInFrame() },
+    Scenario(id: "restart-on-tap", title: "Restart from a host provider a React press handler called (needs a tap)") { await $0.restartOnTap() },
   ]
 
   /// Runs one scenario by id, or every scenario in order for `all`.
@@ -528,6 +529,34 @@ final class ScenarioRunner {
     }
     let now = BrownfieldRuntime.shared.generation
     v.check(now > before && again == "value:screen:A", "a new runtime, screen A live again -> generation \(before) -> \(now), \(again)")
+    v.finish()
+  }
+
+  /// A real tap: the press handler of the screen's "Restart from a tap" button writes a line through
+  /// `Journal.write`, and that host provider calls `restart()` inside the JavaScript call. The scenario waits up to
+  /// 60 s for the tap, which a person or a UI test (`ContractIOSUITests`) delivers.
+  func restartOnTap() async {
+    var v = Verdict("restart-on-tap")
+    await push(Screens.orders("T"))
+    let trigger = "tap STEP screen:T restart-on-tap"
+    let before = BrownfieldRuntime.shared.generation
+    let mark = DemoLog.lines.count
+    HostContracts.journal.restartOn = (match: trigger, scenario: "restart-on-tap")
+    DemoLog.line("restart-on-tap STEP waiting for a tap on \"Restart from a tap\"")
+    let returned = await DemoLog.waitFor("restart-on-tap STEP restart() returned", after: mark, timeout: 60)
+    HostContracts.journal.restartOn = nil
+    let tapped = DemoLog.lines.dropFirst(mark).contains { $0.hasPrefix(trigger) }
+    v.check(tapped, "the press handler wrote its line -> \(tapped)")
+    v.check(
+      returned?.hasSuffix("replaced inside the call: false") == true,
+      "the host provider restarted from inside the press handler's call: \(stepText(returned, "restart-on-tap"))")
+    var again = who()
+    for _ in 0..<50 where again != "value:screen:T" || BrownfieldRuntime.shared.generation == before {
+      await settle(0.2)
+      again = who()
+    }
+    let now = BrownfieldRuntime.shared.generation
+    v.check(now > before && again == "value:screen:T", "a new runtime, screen T live again -> generation \(before) -> \(now), \(again)")
     v.finish()
   }
 
