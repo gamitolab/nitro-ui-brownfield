@@ -23,6 +23,7 @@ android/src/main/java/nitroui/brownfield/JavaScriptObservers.kt
 android/src/main/java/nitroui/brownfield/JavaScriptStack.kt
 android/src/main/java/nitroui/brownfield/MemoryPressureCallbacks.kt
 android/src/main/java/nitroui/brownfield/ModuleSetup.kt
+android/src/main/java/nitroui/brownfield/PlainActivities.kt
 android/src/main/java/nitroui/brownfield/SurfaceActivityTracker.kt
 android/src/main/java/nitroui/brownfield/SurfaceDescriptor.kt
 android/src/main/java/nitroui/brownfield/SurfaceFragment.kt
