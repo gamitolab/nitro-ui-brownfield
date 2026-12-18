@@ -69,7 +69,7 @@
   },
   "scripts": {
     "build": "bun scripts/build.ts",
-    "prepack": "bun scripts/build.ts",
+    "prepack": "bun scripts/check-pack.ts && bun scripts/build.ts",
     "test": "bun run --cwd ../nitro-ui-brownfield build && bun scripts/build.ts && bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
