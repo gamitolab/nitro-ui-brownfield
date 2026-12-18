@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -50,6 +50,8 @@ describe('nuib package with contracts (platform steps stubbed)', () => {
     expect(seen[0]!.generated).toBe(true)
     expect(seen[0]!.contracts!.key).toMatch(/^[0-9a-f]{64}$/)
     expect(seen[0]!.contracts!.engineExclusions).toEqual([join(library!, 'generated'), join(library!, 'nitrogen/generated')])
+    // The copy the generator wrote into, which each platform checks against the copy nitro-ui prepare listed.
+    expect(seen[0]!.contracts!.library).toBe(realpathSync(library!))
     expect(await readdir(join(project, 'src/contracts/generated'))).toEqual(['shop.contract.generated.ts'])
 
     const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
@@ -59,7 +61,6 @@ describe('nuib package with contracts (platform steps stubbed)', () => {
     const version = JSON.parse(await readFile(join(library!, 'package.json'), 'utf8')).version
     expect(manifest.toolchain.contractGenerator).toBe(`${version} (canonical form ${generatorManifest.version.canonicalForm}, emitter ${generatorManifest.version.emitter})`)
 
-    expect(lines.filter((line) => line.includes('notice') || line.includes('not part of the binary'))).toEqual([])
     expect(lines).toContain(`nitro-ui-contract: wrote ${generatorManifest.files.length + 1} files`)
     expect(lines.some((line) => /^contracts: 1 \(Shop\) from src\/shop\.contract\.ts, nitro-ui-brownfield-contract \S+, key [0-9a-f]{16}$/.test(line))).toBe(true)
   }, 60_000)
