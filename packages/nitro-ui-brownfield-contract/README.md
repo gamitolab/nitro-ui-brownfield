@@ -277,8 +277,9 @@ command:
   imported. iOS binds at the first call into the library (`Contracts`, a generated consumer or a React provider): a
   statically linked Swift library has no initializer that runs earlier without a reference. Android binds at the
   first entry into the library, on the main thread, finding its binding to the base by name; there is no manifest
-  provider. A first entry off the main thread fails with `WrongThread` and binds nothing; the next entry on the main
-  thread binds. An app may register its host providers at launch, before it configures the runtime.
+  provider. A first entry off the main thread binds nothing: a sync call, `current`, `provide` or
+  `ProvidedValue.set` fails with `WrongThread`, and the next entry on the main thread binds; a Promise member, a
+  member with no answer and `addListener` are posted to the main thread, never waited for, and bind there. An app may register its host providers at launch, before it configures the runtime.
 - A minified Android app relies on the library's consumer keep rules (`android/library/consumer-rules.pro`), which
   keep what the runtime finds by name and what the engine calls through JNI; the AAR `nuib package` builds merges
   them.
