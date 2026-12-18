@@ -128,9 +128,10 @@ describe('the contract module is either in a binary or kept out of it, never bot
     const entries = (await readdir(native)).sort()
     const nested = join(project, 'node_modules/some-package/node_modules/nitro-ui-brownfield-contract')
     await cp(library!, nested, { recursive: true })
-    await expect(iosContractModule(native, entries, nested)).rejects.toThrow(
-      `nitro-ui prepare listed the Nitro module of nitro-ui-brownfield-contract in ${await realpath(library!)}, but the contracts were generated into ${await realpath(nested)}`,
-    )
+    // The expected text is built before the call: an await between creating the rejected promise and attaching the
+    // matcher's handler leaves the rejection unhandled for that time, which Bun reports as an error of the test.
+    const expected = `nitro-ui prepare listed the Nitro module of nitro-ui-brownfield-contract in ${await realpath(library!)}, but the contracts were generated into ${await realpath(nested)}`
+    await expect(iosContractModule(native, entries, nested)).rejects.toThrow(expected)
     expect((await iosContractModule(native, entries, library!)).compiledIn?.directory).toBe(library!)
   }, 60_000)
 })
