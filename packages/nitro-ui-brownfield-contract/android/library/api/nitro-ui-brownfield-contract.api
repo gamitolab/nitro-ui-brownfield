@@ -6,6 +6,7 @@ public final class nitroui.brownfield.contract.AndroidMainThread implements nitr
 public final class nitroui.brownfield.contract.BaseBinding {
   public static final nitroui.brownfield.contract.BaseBinding INSTANCE;
   public static final boolean isMainThread();
+  public static final void post(java.lang.Runnable);
   public static final void bind();
 }
 public final class nitroui.brownfield.contract.BaseBinding$bind$1 implements nitroui.brownfield.BrownfieldRuntimeListener {
@@ -189,6 +190,8 @@ public final class nitroui.brownfield.contract.ContractRuntime$Companion {
   public final void setBinder$nitro_ui_brownfield_contract_release(java.lang.String);
   public final nitroui.brownfield.contract.ContractRuntime bind(nitroui.brownfield.contract.RuntimePorts);
   public final nitroui.brownfield.contract.ContractRuntime require(java.lang.String, java.lang.String);
+  public final java.lang.Boolean mainThreadNow();
+  public final void postToMain(java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>);
   public final nitroui.brownfield.contract.ContractRuntime current();
   public final void unbindForTests();
   public nitroui.brownfield.contract.ContractRuntime$Companion(kotlin.jvm.internal.DefaultConstructorMarker);
@@ -342,7 +345,7 @@ public final class nitroui.brownfield.contract.ValueAccess<T> {
   public final kotlin.jvm.functions.Function1<java.lang.Object, nitroui.brownfield.contract.JSValueSource<T>> getJs();
 }
 public final class nitroui.brownfield.contract.ValueSubscription {
-  public nitroui.brownfield.contract.ValueSubscription(nitroui.brownfield.contract.ContractRuntime, kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public nitroui.brownfield.contract.ValueSubscription(nitroui.brownfield.contract.RelayKey, kotlin.jvm.functions.Function0<kotlin.Unit>);
   public final void remove();
 }
 public final class nitroui.brownfield.contract.ValuesKt {
