@@ -20,6 +20,8 @@ class HostApplication : Application() {
     super.onCreate()
     // Hosts re-created by the system without a listener of their own report here.
     BrownfieldRuntime.defaultSurfaceListener = SurfaceLog
+    // The app's contract providers first: they do not depend on the runtime, and React may call them as soon as it boots.
+    AppServicesHost.provide()
     HostUI.start(this, BootPolicy.LAZY)
   }
 

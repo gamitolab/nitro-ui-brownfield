@@ -48,6 +48,12 @@ Or open `examples/android/android` in Android Studio and run the `app` configura
 On screen: "Native menu". "Full-screen React surface" shows "Profile of Ada"; "Embedded React block" shows a green
 block "Native count: 0" that follows the native buttons.
 
+The app also uses the contracts of `examples/surfaces` (`src/app.contract.ts`), compiled into the AAR (package
+`nitroui.brownfield.contract`): `AppContracts.kt` provides `AppServices` from `HostApplication.onCreate`, so the
+profile shows "Hello Ada, from the native app" and its "Check in" button gets the app's answer. On the embedded block's
+screen, "Add a message" sets the `messages` value the block shows, and "Ask the block" calls the block's
+`CounterReport.describe()` and shows the answer under it.
+
 Signing: debug builds use the Android SDK's default debug key, which Gradle creates on first use; no keystore is
 committed. The release build is signed with that same key only so it installs next to its tests.
 
@@ -65,11 +71,23 @@ cd examples/android/android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-`HostCasesTest` opens both screens and checks what survives an Activity re-creation. `RecreationTest` re-creates
+`ContractTest` checks the contracts through the AAR: React calls the app (the greeting, a sync call, and "Check in", a
+Promise call), the app calls the block, and a value the app sets reaches the block. `FirstEntryTest` checks the first
+entry into the contract library off the main thread: the tests' runner, `HostTestRunner`, makes a sync call from
+another thread before the app's `Application.onCreate` runs; `am instrument` starts a new process for every run, so
+that call is the first entry of the process. It fails with `WrongThread` and binds nothing, and the app's own entry on
+the main thread then binds the library. `HostCasesTest` opens both screens and checks what survives an Activity re-creation. `RecreationTest` re-creates
 `RecreatedBlockActivity`, a screen the menu does not list, which builds its block in three ways: with a new descriptor
 each time, with the descriptor it kept, and with that descriptor but only after a tap. It also re-creates a screen that
 leaves when its surface reports `closed`, as an Activity that finishes and as one that pops a `SurfaceFragment`. `VariantTest` checks that the
 release AAR ignores a dev server pairing; its dev cases run against the dev variant (after `nuib link --dev ../android`
 in `examples/surfaces`), and the server-up case needs `-Pandroid.testInstrumentationRunnerArguments.devServer=<url>`
 and a running `nuib dev` reachable from the device (`adb reverse tcp:<port> tcp:<port>`).
-`-PhostTestBuildType=release` runs the tests against the release build.
+`-PhostTestBuildType=release` runs the tests against the release build, and `-PhostTestBuildType=minifiedRelease`
+against a release build minified with R8, where the AAR's consumer keep rules apply (signed with the SDK's debug key
+like the others; `minified-test-rules.pro` keeps the app's own classes and the library API the tests call):
+
+```sh
+./gradlew -PhostTestBuildType=minifiedRelease :app:connectedMinifiedReleaseAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.example.hostandroid.ContractTest,com.example.hostandroid.FirstEntryTest
+```
