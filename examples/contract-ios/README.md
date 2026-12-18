@@ -28,6 +28,7 @@ apps register their host providers at launch, before they configure the runtime.
 | `scripts/check-same.ts` | checks that both apps have the same `src` |
 | `ios/ContractIOS/` | the UIKit host: providers, scenarios, screens, home screen |
 | `ios/ContractIOSTests/` | unit tests hosted by the app: the base's screen activity across modal presentations |
+| `ios/ContractIOSUITests/` | the UI test that delivers the real tap the scenario `restart-on-tap` waits for |
 | `../contract-android/android/app/src/main/java/…/` | the Android host, the same pieces in Kotlin |
 
 ## The contract set
@@ -116,7 +117,7 @@ xcrun simctl spawn <device> log stream --style compact --predicate 'eventMessage
 
 Every line starts with `[contract-demo] `. A scenario writes `<id> STEP start`, possibly more `STEP` lines, then
 exactly one result line, `<id> PASS <notes>` or `<id> FAIL <notes>`; in a FAIL line each failed check is marked
-`MISSED`. `all` ends with `all DONE 23 scenarios`. React's own checks write the same kind of line through `Journal`,
+`MISSED`. `all` ends with `all DONE 24 scenarios`. React's own checks write the same kind of line through `Journal`,
 and the same lines appear in the home screen's log.
 
 ```text
@@ -149,6 +150,18 @@ and the same lines appear in the home screen's log.
 | `restart-in-provider` | a host provider that React is calling restarts the runtime: it is replaced after the call, not under it |
 | `restart-in-listener` | a listener of a React value restarts the runtime while JavaScript delivers the change: replaced after the call |
 | `restart-in-frame` | a host provider called from React's `requestAnimationFrame` restarts the runtime: replaced after the call |
+| `restart-on-tap` | a real tap on "Restart from a tap" runs a React press handler that calls a host provider, which restarts the runtime: replaced after the call, and the screen is live again |
+
+`restart-on-tap` waits up to 60 s for a tap on "Restart from a tap" in the screen "Orders screen T"; without one it
+fails. A person taps it, or the UI test does, which launches the app with the scenario and taps when that screen
+appears:
+
+```sh
+xcodebuild test -project ios/ContractIOS.xcodeproj -scheme ContractIOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/dd \
+  -only-testing:ContractIOSUITests                        # restart-on-tap alone
+TEST_RUNNER_CONTRACT_SCENARIO=all xcodebuild test …        # every scenario, the tap included
+```
 
 What the log cannot show is left to a person: the screens themselves, and a contract mismatch. A normal build has a
 bundle and a binary made from the same contracts, so the `mismatch` row of `react-checks` reads SKIP and the result

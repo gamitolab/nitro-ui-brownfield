@@ -12,7 +12,8 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // AndroidJUnitRunner, plus the first entry into the contract library off the main thread (FirstEntryTest).
+    testInstrumentationRunner = "com.example.hostandroid.HostTestRunner"
     // The AAR carries its native libraries for arm64-v8a only, while Cronet (from its POM) brings more ABIs: without
     // this filter a device whose primary ABI is another one would find no libNitroUIRuntime.so and crash.
     ndk { abiFilters += "arm64-v8a" }
@@ -23,12 +24,20 @@ android {
     getByName("release") {
       signingConfig = signingConfigs.getByName("debug")
     }
+    // Release, minified with R8: the AAR's consumer keep rules apply, so the contract library's lookups by name run
+    // as in a shrunk app. `-PhostTestBuildType=minifiedRelease` runs the instrumented tests against it.
+    create("minifiedRelease") {
+      initWith(getByName("release"))
+      isMinifyEnabled = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "minified-test-rules.pro")
+      matchingFallbacks += "release"
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  // `-PhostTestBuildType=release` runs the instrumented tests against the release build.
+  // `-PhostTestBuildType=release` (or `minifiedRelease`) runs the instrumented tests against that build.
   testBuildType = providers.gradleProperty("hostTestBuildType").getOrElse("debug")
 }
 

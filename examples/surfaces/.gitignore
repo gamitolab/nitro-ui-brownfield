@@ -2,3 +2,4 @@ node_modules/
 .nitro/
 .nuib/
 *.tsbuildinfo
+src/contracts/generated/

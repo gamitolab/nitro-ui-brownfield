@@ -6,6 +6,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.gamitolab.hostui.Counter
+import nitroui.brownfield.contract.ContractException
+import nitroui.brownfield.contract.Contracts
+import nitroui.brownfield.contract.CounterReport
 import nitroui.brownfield.SurfaceHost
 import nitroui.brownfield.SurfaceHostListener
 import nitroui.brownfield.SurfaceHostView
@@ -19,6 +22,8 @@ class EmbeddedBlockActivity : AppCompatActivity(), SurfaceHostListener {
     private set
   private lateinit var countLabel: TextView
   private lateinit var stateLabel: TextView
+  lateinit var answerLabel: TextView
+    private set
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -41,8 +46,25 @@ class EmbeddedBlockActivity : AppCompatActivity(), SurfaceHostListener {
     block.listener = this
     column.addView(block, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 160)))
     column.addView(Ui.text(this, "Native text below the React block.", 14f))
+    // The contracts: the app sets a value the block shows, and calls a member the block provides.
+    val contractControls = LinearLayout(this)
+    contractControls.orientation = LinearLayout.HORIZONTAL
+    contractControls.addView(Ui.button(this, "Add a message") { AppServicesHost.messages.set(AppServicesHost.messages.value + 1) })
+    contractControls.addView(Ui.button(this, "Ask the block") { askTheBlock() })
+    column.addView(contractControls)
+    answerLabel = Ui.text(this, "Block says: nothing yet", 14f)
+    column.addView(answerLabel)
     setContentView(Ui.screen(this, column, "Embedded block") { finish() }.first)
     updateCountLabel()
+  }
+
+  /** A sync call to the contract `CounterReport`, which the block provides while it is on screen. */
+  private fun askTheBlock() {
+    answerLabel.text = try {
+      "Block says: ${Contracts.consume(CounterReport).describe()}"
+    } catch (error: ContractException) {
+      "Block says nothing: ${error.reason}"
+    }
   }
 
   private fun setCount(value: Int) {

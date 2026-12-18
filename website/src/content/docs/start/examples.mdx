@@ -27,6 +27,8 @@ The native apps contain no JavaScript, no `package.json` and no Bun step. They o
 
 On screen, "Full-screen React surface" shows "Profile of Ada", and "Embedded React block" shows a green block "Native count: 0" that follows the native control.
 
+The project also declares one [contract](/communication/overview/) file, `src/app.contract.ts`, which `nuib package` compiles into both binaries. The native apps provide `AppServices`: `Profile` calls its `greeting` (a sync call) and, from a "Check in" button, its `checkIn` (a Promise call), and `Counter` shows its `messages` value, which a native "Add a message" button sets. `Counter` provides `CounterReport`, which the native "Ask the block" button calls. Each app's UI or instrumented tests check both directions through the binary.
+
 ## Run an example
 
 Both apps need the React project packaged first. The steps below are for a clone of the repository, where the two Nitro UI Brownfield packages are built from source. Start at the repository root.

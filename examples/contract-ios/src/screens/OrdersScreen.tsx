@@ -81,6 +81,8 @@ function OrdersContent({ label }: OrdersScreenProps): ReactElement {
       <Line text={`last order shown: ${shown}`} />
       <Line text={`notes: ${notes.join(' | ') || 'none'}`} />
       <Button title={`Add to cart (${label})`} onPress={() => setCartCount((n) => n + 1)} />
+      {/* Scenario `restart-on-tap`: a real tap whose press handler calls the host's `Journal.write`. */}
+      <Button title="Restart from a tap" onPress={() => report(`tap STEP screen:${label} restart-on-tap`)} />
     </View>
   )
 }

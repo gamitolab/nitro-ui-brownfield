@@ -41,7 +41,7 @@ adb logcat -s ContractDemo
 ```
 
 The result lines appear in logcat under the tag `ContractDemo`, with the same `[contract-demo] ` prefix and format as
-on iOS; `all` ends with `all DONE 23 scenarios`. Use `am force-stop dev.nitroui.brownfield.example.contract.android`
+on iOS; `all` ends with `all DONE 25 scenarios`. Use `am force-stop dev.nitroui.brownfield.example.contract.android`
 between single scenarios. A struct prints in Kotlin's form (`OrderSummary(id=A-42, lines=2.0, label=A)`) and a
 `void` result as `value:kotlin.Unit`.
 
@@ -54,3 +54,12 @@ restart to the next main-looper turn and tells "inside JavaScript" from those fr
 destroy the runtime under the running JavaScript and end the process. So the app calls `restart()` only when the
 stack reads as inside JavaScript, and otherwise writes a FAIL line instead of crashing. Each scenario then checks that
 `restart()` returned before the runtime changed, that a new runtime came later, and that the screen is live again.
+
+`restart-on-tap` does the same from a real tap: it opens "Orders screen T" and waits up to 60 s for a tap on its
+"Restart from a tap" button, whose React press handler calls the host provider `Journal.write`, which restarts the
+runtime. Tap it by hand, or find its bounds with `adb shell uiautomator dump` and send `adb shell input tap <x> <y>`.
+
+Android has one scenario more than iOS, `first-entry-promise`, about the first entry into the contract library.
+`DemoApplication` makes it at launch, before the host's providers and the runtime: a Promise call (`Orders.summarize`,
+which the bundle provides at module level) from a background thread. The scenario passes when that call resolved with
+React's answer (`label=module`).
