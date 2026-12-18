@@ -9,6 +9,7 @@ import nitroui.brownfield.contract.AppServices
 import nitroui.brownfield.contract.ContractException
 import nitroui.brownfield.contract.ContractFailureReason
 import nitroui.brownfield.contract.Contracts
+import nitroui.brownfield.contract.ValueSubscription
 
 /**
  * The instrumented tests' runner. Before the app's `Application.onCreate` runs (which provides `AppServices` on the
@@ -32,7 +33,19 @@ class HostTestRunner : AndroidJUnitRunner() {
     }
     thread.start()
     thread.join(5_000)
-    Log.i(FirstEntry.TAG, "pid ${Process.myPid()}: first entry off the main thread, before Application.onCreate -> ${FirstEntry.result}")
+    val listening = Thread {
+      FirstEntry.listener = try {
+        FirstEntry.subscription = Contracts.consume(AppServices).messages.addListener { FirstEntry.heard.add(it) }
+        "registered"
+      } catch (error: ContractException) {
+        "error:${error.reason}"
+      } catch (error: Throwable) {
+        "thrown:$error"
+      }
+    }
+    listening.start()
+    listening.join(5_000)
+    Log.i(FirstEntry.TAG, "pid ${Process.myPid()}: first entry off the main thread, before Application.onCreate -> ${FirstEntry.result}; listener off the main thread -> ${FirstEntry.listener}")
     super.callApplicationOnCreate(app)
     Log.i(FirstEntry.TAG, "pid ${Process.myPid()}: Application.onCreate returned")
   }
@@ -43,4 +56,7 @@ object FirstEntry {
   const val TAG = "HostAndroidFirstEntry"
   @Volatile var result: String? = null
   @Volatile var reason: ContractFailureReason? = null
+  @Volatile var listener: String? = null
+  @Volatile var subscription: ValueSubscription? = null
+  val heard: MutableList<Double> = java.util.Collections.synchronizedList(mutableListOf())
 }
