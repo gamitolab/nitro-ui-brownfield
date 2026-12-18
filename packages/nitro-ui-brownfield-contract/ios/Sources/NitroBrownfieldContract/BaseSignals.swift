@@ -64,9 +64,11 @@ package final class BaseSignals: SurfaceActivitySource, RuntimeLifecycleSource {
 }
 
 extension ContractRuntime {
-  /// The binder of this build (see `firstEntryBinder`): the base's when the base is linked, none otherwise.
+  /// The binder of this build (see `firstEntryBinder`): the base's when the base is linked, none otherwise. In the
+  /// binary `nuib package` builds, the runtime is compiled into the base's own module (the facade), which defines
+  /// `NITRO_BROWNFIELD_BINARY_FACADE` because it cannot import itself.
   static var platformBinder: (@MainActor () -> Void)? {
-    #if canImport(NitroBrownfield)
+    #if canImport(NitroBrownfield) || NITRO_BROWNFIELD_BINARY_FACADE
       return { bindToBase() }
     #else
       return nil

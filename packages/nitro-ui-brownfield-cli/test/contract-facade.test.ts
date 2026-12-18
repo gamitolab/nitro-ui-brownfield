@@ -74,6 +74,20 @@ describe('the contract library in the facade target', () => {
     expect(existsSync(folder)).toBe(false)
   }, 120_000)
 
+  // In the binary the facade is the base's own module, so `canImport(NitroBrownfield)` is false there: without a
+  // condition of its own the runtime would have no binder, and every entry would fail as "not bound" on a device.
+  test('the facade target compiles the binder that binds the runtime to the base at the first entry', async () => {
+    const manifest = await readFile(join(library, 'scripts/ios/binary-package.swift'), 'utf8')
+    const facadeTarget = manifest.slice(manifest.indexOf('name: facade,\n      path: "facade"'))
+    const settings = facadeTarget.slice(0, facadeTarget.indexOf('\n    ),'))
+    const defines = [...settings.matchAll(/\.define\("(\w+)"\)/g)].map((match) => match[1]!)
+    const signals = await readFile(resolve(import.meta.dir, '../../nitro-ui-brownfield-contract/ios/Sources/NitroBrownfieldContract/BaseSignals.swift'), 'utf8')
+    const binder = signals.slice(signals.indexOf('static var platformBinder'))
+    const condition = /#if ([^\n]+)/.exec(binder)![1]!.split('||').map((part) => part.trim())
+    expect(condition).toContain('canImport(NitroBrownfield)')
+    expect(defines.some((define) => condition.includes(define))).toBe(true)
+  })
+
   const swiftc = xcodeTool('swiftc')
   test.skipIf(!swiftc)(
     `compiled as the facade target, its interface passes the leak barrier, names the contract API, and a Swift 6 app uses it${swiftc ? '' : ' (skipped: it needs macOS with Xcode)'}`,
@@ -90,7 +104,7 @@ describe('the contract library in the facade target', () => {
       const interfaceFile = join(modules, 'ShopReact.swiftmodule', 'arm64-apple-ios-simulator.swiftinterface')
       await mkdir(join(modules, 'ShopReact.swiftmodule'), { recursive: true })
       // The facade target's flags (scripts/ios/binary-package.swift).
-      const flags = ['-swift-version', '5', '-strict-concurrency=minimal', '-enable-upcoming-feature', 'InternalImportsByDefault', '-enable-library-evolution', '-package-name', 'nuib']
+      const flags = ['-swift-version', '5', '-strict-concurrency=minimal', '-enable-upcoming-feature', 'InternalImportsByDefault', '-enable-library-evolution', '-package-name', 'nuib', '-D', 'NITRO_BROWNFIELD_BINARY_FACADE']
       const emit = Bun.spawnSync(
         ['xcrun', '-sdk', 'iphonesimulator', 'swiftc', '-emit-module', '-parse-as-library', '-module-name', 'ShopReact', '-target', triple, ...flags, '-emit-module-path', join(pkg, 'ShopReact.swiftmodule'), '-emit-module-interface-path', interfaceFile, ...sources],
         { stdout: 'pipe', stderr: 'pipe' },

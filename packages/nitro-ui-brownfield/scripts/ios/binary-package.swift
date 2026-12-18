@@ -185,6 +185,9 @@ let package = Package(
       name: facade,
       path: "facade",
       swiftSettings: [
+        // The contract library's runtime, compiled into this target for a project with contracts, binds to the base
+        // at its first entry; here the base is this module itself, so `canImport(NitroBrownfield)` cannot say so.
+        .define("NITRO_BROWNFIELD_BINARY_FACADE"),
         .swiftLanguageMode(.v5),
         .unsafeFlags(["-strict-concurrency=minimal"]),
         .enableUpcomingFeature("InternalImportsByDefault"),
