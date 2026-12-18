@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Debug builds only, for the instrumented tests: a plain `android.app.Activity` that shows a block
+         (PlainActivityHostTest). The shipped example app has no such screen. -->
+    <activity
+      android:name=".PlainHostActivity"
+      android:exported="false"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+  </application>
+</manifest>
