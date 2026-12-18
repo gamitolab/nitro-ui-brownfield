@@ -1,6 +1,7 @@
 package nitroui.brownfield
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Handler
@@ -81,6 +82,12 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
     LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) updateActivity()
     }
+  /**
+   * Without a view-tree `LifecycleOwner` and without a `FragmentActivity` (a plain `android.app.Activity`), the
+   * Activity's resumes and pauses come from [PlainActivities]. Like the observer above, this only reports activity.
+   */
+  private var observedPlainActivity: Activity? = null
+  private var stopObservingPlainActivity: (() -> Unit)? = null
   /** Last value of [onVisibilityAggregated]: this view and all its ancestors are visible. */
   private var aggregatedVisible = false
 
@@ -141,6 +148,12 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   private fun updateActivity(attached: Boolean = isAttachedToWindow) {
     val session = session ?: return
     if (session.owner !== this) return
+    val plainActivity = observedPlainActivity
+    if (plainActivity != null) {
+      val isActive = !closed && attached && aggregatedVisible && PlainActivities.isResumed(plainActivity)
+      session.updateActivity(isActive, activityWide = !isActive && PlainActivities.isPausing(plainActivity))
+      return
+    }
     val activity = findActivity(context)
     val owner = observedLifecycle ?: activity?.lifecycle
     val resumed = owner?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
@@ -178,12 +191,15 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   private fun observeLifecycleOwner() {
     val lifecycle = findViewTreeLifecycleOwner()?.lifecycle
     val activityLifecycle = if (lifecycle == null) findActivity(context)?.lifecycle else null
-    if (lifecycle === observedLifecycle && activityLifecycle === observedActivityLifecycle) return
+    val plainActivity = if (lifecycle == null && activityLifecycle == null) findAnyActivity(context) else null
+    if (lifecycle === observedLifecycle && activityLifecycle === observedActivityLifecycle && plainActivity === observedPlainActivity) return
     stopObservingLifecycleOwner()
     observedLifecycle = lifecycle
     lifecycle?.addObserver(lifecycleObserver)
     observedActivityLifecycle = activityLifecycle
     activityLifecycle?.addObserver(activityLifecycleObserver)
+    observedPlainActivity = plainActivity
+    stopObservingPlainActivity = plainActivity?.let { PlainActivities.observe(it) { updateActivity() } }
   }
 
   private fun stopObservingLifecycleOwner() {
@@ -191,6 +207,9 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
     observedLifecycle = null
     observedActivityLifecycle?.removeObserver(activityLifecycleObserver)
     observedActivityLifecycle = null
+    stopObservingPlainActivity?.invoke()
+    stopObservingPlainActivity = null
+    observedPlainActivity = null
   }
 
   private fun lifecycleOwnerDestroyed() {
@@ -262,7 +281,17 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   }
 
   private fun resolveListener(): SurfaceHostListener? =
-    listener ?: findActivity(context) as? SurfaceHostListener ?: BrownfieldRuntime.defaultSurfaceListener
+    listener ?: findAnyActivity(context) as? SurfaceHostListener ?: BrownfieldRuntime.defaultSurfaceListener
+
+  /** The Activity [context] belongs to, whatever its class; [findActivity] takes only a `FragmentActivity`. */
+  private fun findAnyActivity(context: Context): Activity? {
+    var next: Context? = context
+    while (next != null) {
+      if (next is Activity) return next
+      next = (next as? ContextWrapper)?.baseContext
+    }
+    return null
+  }
 
   private inner class ViewContainer : SurfaceContainer {
     override val view: ViewGroup
