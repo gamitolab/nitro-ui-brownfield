@@ -384,7 +384,7 @@ data class SurfaceActivity(
 
 | Field | Meaning |
 | --- | --- |
-| `isActive` | iOS: between `viewDidAppear` and `viewWillDisappear` of the `SurfaceViewController`, or, for a `SurfaceHostView`, of its nearest view controller while the view is in a window. Android: a `SurfaceFragment` while it is resumed and not hidden; a `SurfaceHostView` while it is attached, visible and its lifecycle owner (in a framework `Dialog`, its Activity) is resumed. |
+| `isActive` | iOS: between `viewDidAppear` and `viewWillDisappear` of the `SurfaceViewController`, or, for a `SurfaceHostView`, of its nearest view controller while the view is in a window. Android: a `SurfaceFragment` while it is resumed and not hidden; a `SurfaceHostView` while it is attached, visible and its lifecycle owner (in a framework `Dialog` or a plain `android.app.Activity`, its Activity) is resumed. |
 | `activatedAt` | The order in which surfaces became active, process-wide: higher is later, 0 is never. Kept while the surface is inactive. |
 
 - **Covered is not closed.** Activity is not a [state](#surfacestate). A covered surface stays `live` and mounted; only its activity changes.

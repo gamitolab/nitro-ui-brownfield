@@ -1,6 +1,7 @@
 package nitroui.brownfield
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Handler
@@ -22,9 +23,11 @@ import com.margelo.nitro.renderer.HybridViewController
  * An embedded block inside a native screen. It needs a view id to survive
  * process death, like any Android view with saved state.
  *
- * The Activity that shows it must be a `FragmentActivity` (for example `AppCompatActivity`): the view finds its
- * Activity through its context and takes only a `FragmentActivity`. Inside any other Activity it has no Activity to
- * follow, which is not supported.
+ * Its Activity is found through its context. It can be any Activity: a `FragmentActivity` (for example
+ * `AppCompatActivity`) or a plain `android.app.Activity`. In a plain Activity it renders and reports its
+ * [SurfaceActivity], but it has no session store (see below), and the Nitro UI APIs that reach the host's Activity
+ * (the screen, the window, presenting a screen, back handling) need a `FragmentActivity`. A [SurfaceFragment] always
+ * needs a `FragmentActivity`, as every fragment does.
  *
  * Its session lives in the `ViewModel` of the nearest `ViewModelStoreOwner` (usually the
  * Activity), keyed by descriptor id, so it survives configuration change. It saves its descriptor
@@ -36,9 +39,10 @@ import com.margelo.nitro.renderer.HybridViewController
  * - A view dropped without [close] is closed when its view-tree `LifecycleOwner` (the Activity, or
  *   a Fragment's view) is destroyed, unless the Activity is changing configuration or the view was
  *   attached again by the next main-looper turn.
- * - A view with no `ViewModelStoreOwner` above it (for example inside a framework `Dialog`) has no
+ * - A view with no `ViewModelStoreOwner` above it (inside a framework `Dialog` or a plain Activity) has no
  *   session store, so its session cannot outlive the view: it is closed when the view is detached
- *   and not attached again by the next main-looper turn.
+ *   and not attached again by the next main-looper turn. A re-creation of a plain Activity therefore closes the
+ *   surface (its listener hears `closed`), and the new view opens a new session, even with the same descriptor.
  * - Keep the descriptor when you re-create the view (a field or saved state of the screen that
  *   builds it) and the new view takes over the same session: same id, latest props, same React
  *   tree on a configuration change. A view built with a new descriptor each time is a new surface.
@@ -47,7 +51,10 @@ import com.margelo.nitro.renderer.HybridViewController
  *
  * Its [SurfaceActivity] ([BrownfieldRuntime.activity]) is active while it is attached, visible (with all its
  * ancestors) and its view-tree `LifecycleOwner` is resumed; without one (a framework `Dialog`), while its Activity is
- * resumed. Scrolling out of view does not change it. Inside a fragment that goes to the back stack, the view is closed
+ * resumed. A plain Activity has no `Lifecycle`: its resumes and pauses come from `Application.ActivityLifecycleCallbacks`,
+ * which [BrownfieldRuntime.configure] registers, so an Activity resumed before `configure` counts as resumed until its
+ * next pause. The rules are the same in every Activity: a pause of the whole Activity keeps the activation order.
+ * Scrolling out of view does not change it. Inside a fragment that goes to the back stack, the view is closed
  * with the fragment's view, so its id leaves the registry ([BrownfieldRuntime.activity] returns null): a block that must
  * survive a back-stack push must be a [SurfaceFragment].
  *
@@ -81,6 +88,12 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
     LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) updateActivity()
     }
+  /**
+   * Without a view-tree `LifecycleOwner` and without a `FragmentActivity` (a plain `android.app.Activity`), the
+   * Activity's resumes and pauses come from [PlainActivities]. Like the observer above, this only reports activity.
+   */
+  private var observedPlainActivity: Activity? = null
+  private var stopObservingPlainActivity: (() -> Unit)? = null
   /** Last value of [onVisibilityAggregated]: this view and all its ancestors are visible. */
   private var aggregatedVisible = false
 
@@ -141,6 +154,12 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   private fun updateActivity(attached: Boolean = isAttachedToWindow) {
     val session = session ?: return
     if (session.owner !== this) return
+    val plainActivity = observedPlainActivity
+    if (plainActivity != null) {
+      val isActive = !closed && attached && aggregatedVisible && PlainActivities.isResumed(plainActivity)
+      session.updateActivity(isActive, activityWide = !isActive && PlainActivities.isPausing(plainActivity))
+      return
+    }
     val activity = findActivity(context)
     val owner = observedLifecycle ?: activity?.lifecycle
     val resumed = owner?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
@@ -178,12 +197,15 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   private fun observeLifecycleOwner() {
     val lifecycle = findViewTreeLifecycleOwner()?.lifecycle
     val activityLifecycle = if (lifecycle == null) findActivity(context)?.lifecycle else null
-    if (lifecycle === observedLifecycle && activityLifecycle === observedActivityLifecycle) return
+    val plainActivity = if (lifecycle == null && activityLifecycle == null) findAnyActivity(context) else null
+    if (lifecycle === observedLifecycle && activityLifecycle === observedActivityLifecycle && plainActivity === observedPlainActivity) return
     stopObservingLifecycleOwner()
     observedLifecycle = lifecycle
     lifecycle?.addObserver(lifecycleObserver)
     observedActivityLifecycle = activityLifecycle
     activityLifecycle?.addObserver(activityLifecycleObserver)
+    observedPlainActivity = plainActivity
+    stopObservingPlainActivity = plainActivity?.let { PlainActivities.observe(it) { updateActivity() } }
   }
 
   private fun stopObservingLifecycleOwner() {
@@ -191,6 +213,9 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
     observedLifecycle = null
     observedActivityLifecycle?.removeObserver(activityLifecycleObserver)
     observedActivityLifecycle = null
+    stopObservingPlainActivity?.invoke()
+    stopObservingPlainActivity = null
+    observedPlainActivity = null
   }
 
   private fun lifecycleOwnerDestroyed() {
@@ -262,7 +287,17 @@ class SurfaceHostView(context: Context, descriptor: SurfaceDescriptor) : FrameLa
   }
 
   private fun resolveListener(): SurfaceHostListener? =
-    listener ?: findActivity(context) as? SurfaceHostListener ?: BrownfieldRuntime.defaultSurfaceListener
+    listener ?: findAnyActivity(context) as? SurfaceHostListener ?: BrownfieldRuntime.defaultSurfaceListener
+
+  /** The Activity [context] belongs to, whatever its class; [findActivity] takes only a `FragmentActivity`. */
+  private fun findAnyActivity(context: Context): Activity? {
+    var next: Context? = context
+    while (next != null) {
+      if (next is Activity) return next
+      next = (next as? ContextWrapper)?.baseContext
+    }
+    return null
+  }
 
   private inner class ViewContainer : SurfaceContainer {
     override val view: ViewGroup

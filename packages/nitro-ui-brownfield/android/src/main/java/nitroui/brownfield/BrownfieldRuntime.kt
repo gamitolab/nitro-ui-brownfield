@@ -144,6 +144,8 @@ object BrownfieldRuntime {
     BrownfieldLog.noteContext(application)
     // Views created before any host attaches resolve the application context through NitroHost.
     NitroHost.initialize(application)
+    // Hosts in a plain Activity follow it through these callbacks: registered now, every later Activity is known.
+    PlainActivities.register(application)
     // Modules that Nitro UI sets up from NitroActivity.onCreate, which this app does not have (ModuleSetup).
     moduleSetup?.initialize(application)
     // A paired development build applies a configuration itself once the dev server answered or not.

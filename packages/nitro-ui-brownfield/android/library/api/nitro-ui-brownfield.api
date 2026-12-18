@@ -373,8 +373,31 @@ public final class nitroui.brownfield.ModuleSetup$Companion {
   public static final java.lang.String IMPLEMENTATION;
   public final nitroui.brownfield.ModuleSetup find();
 }
+public final class nitroui.brownfield.PlainActivities implements android.app.Application$ActivityLifecycleCallbacks {
+  public static final nitroui.brownfield.PlainActivities INSTANCE;
+  public final void register(android.app.Application);
+  public final boolean isResumed(android.app.Activity);
+  public final boolean isPausing(android.app.Activity);
+  public final kotlin.jvm.functions.Function0<kotlin.Unit> observe(android.app.Activity, kotlin.jvm.functions.Function0<kotlin.Unit>);
+  public void onActivityCreated(android.app.Activity, android.os.Bundle);
+  public void onActivityResumed(android.app.Activity);
+  public void onActivityPaused(android.app.Activity);
+  public void onActivityDestroyed(android.app.Activity);
+  public void onActivityStarted(android.app.Activity);
+  public void onActivityStopped(android.app.Activity);
+  public void onActivitySaveInstanceState(android.app.Activity, android.os.Bundle);
+}
 public final class nitroui.brownfield.RestoredRendererFragment extends androidx.fragment.app.Fragment {
   public nitroui.brownfield.RestoredRendererFragment();
+}
+public final class nitroui.brownfield.ResumedStates<K> {
+  public nitroui.brownfield.ResumedStates();
+  public final boolean isResumed(K);
+  public final void created(K);
+  public final void resumed(K);
+  public final void paused(K);
+  public final void destroyed(K);
+  public final kotlin.jvm.functions.Function0<kotlin.Unit> observe(K, kotlin.jvm.functions.Function0<kotlin.Unit>);
 }
 public interface nitroui.brownfield.RuntimeState {
 }

@@ -50,7 +50,7 @@ Nitro UI Brownfield supports **Nitro UI {NITRO_UI_VERSION}, exactly**. Pin it ex
 - **Package managers other than Bun.** The Nitro UI CLI and `nuib` run on Bun.
 - **Intel Macs.** The iOS slices of the artifact are arm64 only; there is no x86_64 simulator slice.
 - **Windows hosts.** iOS builds need Xcode, which runs only on macOS, and the Nitro UI CLI names only Apple silicon Macs and x86-64 Linux as hosts.
-- **Android hosts that are not a `FragmentActivity`.** The Activity that shows a surface, full-screen or embedded, must extend `FragmentActivity`, for example `AppCompatActivity`. A plain `Activity` is not supported.
+- **Android: a full-screen surface, or the whole Nitro UI API, in an Activity that is not a `FragmentActivity`.** A `SurfaceFragment` needs a `FragmentActivity`, for example `AppCompatActivity`, as every fragment does. A `SurfaceHostView` (an embedded block) also works in a plain `android.app.Activity`: it renders and reports its activity like in a `FragmentActivity`, but its session does not survive a re-creation of the Activity, and the Nitro UI APIs that reach the host's Activity (the screen, the window, presenting a screen, back handling) need a `FragmentActivity`.
 - **Android ABIs other than `arm64-v8a`.** The artifact's own native libraries are `arm64-v8a` only.
 - **A Nitro UI version other than {NITRO_UI_VERSION}.**
 
