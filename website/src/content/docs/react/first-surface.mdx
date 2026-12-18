@@ -39,7 +39,7 @@ Physical devices are not part of this flow. You only need the tools of the platf
 bunx --bun nuib check
 ```
 
-Every command on these pages is written in that form. `--bun` makes Bun the runtime of the command: `package`, `dev`, `link` and `unlink` run Nitro UI's CLI and bundler, which run only on Bun. In versions after 0.1.1, `bun run nuib <command>` works too, because the command starts itself again on Bun.
+Every command on these pages is written in that form. `--bun` makes Bun the runtime of the command: `package`, `dev`, `link` and `unlink` run Nitro UI's CLI and bundler, which run only on Bun. `bun run nuib <command>` works too, because the command starts itself again on Bun.
 
 Run it inside the React project. Outside a project that lists `nitro-ui-brownfield-cli`, `bunx` looks for a package named `nuib` on npm, which is not this tool.
 
@@ -192,8 +192,6 @@ export function PointsHistory(props: PointsHistoryProps): ReactElement {
 You can call `useSurface` in any component below a registered surface. Outside a surface it throws an error.
 
 ## Nitro modules that need setup on Android
-
-This section applies to versions after 0.1.1, which support Nitro UI 0.6.1.
 
 Some Nitro modules need a setup step on Android before their first call. Nitro UI 0.6.1 runs that step from `NitroActivity.onCreate`: the module names a Kotlin object in its `package.json`, under `nitroUI.android.activityInitializer`. A native app that shows your surfaces in its own Activity has no `NitroActivity`, so that step does not run there.
 

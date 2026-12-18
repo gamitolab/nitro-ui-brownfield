@@ -287,7 +287,7 @@ public protocol BrownfieldRuntimeObserver:
     didFinishBoot report: BootReport)
 }
 
-// After 0.1.1. Every method has an empty default.
+// Every method has an empty default.
 @MainActor
 public protocol BrownfieldRuntimeListener:
     AnyObject {
@@ -319,7 +319,6 @@ interface BrownfieldRuntimeListener {
     state: RuntimeState) { }
   fun onBootFinished(
     report: BootReport) { }
-  // After 0.1.1:
   fun onRuntimeWillDestroy(
     generation: Long) { }
   fun onRuntimeReady(
@@ -339,9 +338,9 @@ interface BrownfieldRuntimeListener {
 | `surfaceHost(_:didReport:)`<br />`onSurfaceTimings` | Once per host, when it first reaches `live` or `failed`, with its [`SurfaceTimings`](#timing-and-boot-reports). |
 | `runtime(_:didChange:)`<br />`onRuntimeStateChanged` | The runtime's state changes. |
 | `runtime(_:didFinishBoot:)`<br />`onBootFinished` | A boot ends, with or without a failure. Also after a retry or a restart. |
-| `runtimeWillDestroy(_:generation:)`<br />`onRuntimeWillDestroy` | After 0.1.1. The runtime of that [generation](/reference/native-api/#brownfieldruntime) is about to be destroyed, by a restart or a replacing `configure`. JavaScript is still alive. The roots of surfaces that will mount again were already unmounted. |
-| `runtimeDidBecomeReady(_:generation:)`<br />`onRuntimeReady` | After 0.1.1. A runtime of that generation evaluated the app bundle: the state became `ready`. |
-| `runtime(_:surface:didChange:)`<br />`onSurfaceActivityChanged` | After 0.1.1. What `activity(ofSurface:)` (Kotlin `activity(surfaceId)`) returns for that id changed. Nil / null once no host holds the id. See [`SurfaceActivity`](#surfaceactivity). |
+| `runtimeWillDestroy(_:generation:)`<br />`onRuntimeWillDestroy` | The runtime of that [generation](/reference/native-api/#brownfieldruntime) is about to be destroyed, by a restart or a replacing `configure`. JavaScript is still alive. The roots of surfaces that will mount again were already unmounted. |
+| `runtimeDidBecomeReady(_:generation:)`<br />`onRuntimeReady` | A runtime of that generation evaluated the app bundle: the state became `ready`. |
+| `runtime(_:surface:didChange:)`<br />`onSurfaceActivityChanged` | What `activity(ofSurface:)` (Kotlin `activity(surfaceId)`) returns for that id changed. Nil / null once no host holds the id. See [`SurfaceActivity`](#surfaceactivity). |
 
 In Swift both methods of `SurfaceHostDelegate` and of `BrownfieldRuntimeObserver` are required; every method of `BrownfieldRuntimeListener` has an empty default, so a listener implements only what it needs. The runtime has one `observer` and any number of listeners, held weakly (`addListener`, `removeListener`). In Kotlin only `onSurfaceStateChanged` is required; the other callbacks have empty defaults, so a listener written for 0.1.1 compiles unchanged.
 
@@ -355,7 +354,7 @@ An Android host uses the first listener it finds: its `listener` property, then 
 
 ## SurfaceActivity
 
-*Base API. After 0.1.1.*
+*Base API.*
 
 Whether a surface is the one a person sees and uses right now, and when it last became so. [`BrownfieldRuntime.activity`](/reference/native-api/#brownfieldruntime) returns it, and the runtime listeners hear each change. The contract library uses it to pick which provider answers a call: see [who answers a call](/communication/resolution/).
 
@@ -424,11 +423,9 @@ public struct BootReport {
   public let requestedPolicy: BootPolicy
   public let appliedPolicy: BootPolicy
   public let stages: [StageTiming]
-  // After 0.1.1:
   public let loadedContent: LoadedContent
 }
 
-// After 0.1.1:
 public enum LoadedContent {
   case embedded
   case developmentServer(URL)
@@ -468,10 +465,8 @@ data class BootReport(
   val requestedPolicy: BootPolicy,
   val appliedPolicy: BootPolicy,
   val stages: List<StageTiming>,
-  // After 0.1.1:
   val loadedContent: LoadedContent)
 
-// After 0.1.1:
 sealed interface LoadedContent {
   data object Embedded
   data class DevelopmentServer(val url: String)
@@ -515,7 +510,7 @@ A `BootReport` holds the policy you passed, the policy that was used (it differs
 
 A `SurfaceTimings` holds the descriptor id, the three boot stages as this surface saw them (the surface that caused the boot gets `ran`, later ones get `alreadyDone`) and its own `mount` stage.
 
-In versions after 0.1.1 a `BootReport` also says where the JavaScript of that boot came from, in `loadedContent`:
+A `BootReport` also says where the JavaScript of that boot came from, in `loadedContent`:
 
 | Value | Meaning |
 | --- | --- |

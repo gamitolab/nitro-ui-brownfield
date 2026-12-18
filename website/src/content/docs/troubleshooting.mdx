@@ -19,7 +19,7 @@ Find your symptom, read the cause, apply the fix. Messages are quoted as the too
 
 ### `nuib package: Bun is required (https://bun.sh)`
 
-- **Cause:** Node started the command, for example through `bun run nuib package`, `npx nuib package` or `./node_modules/.bin/nuib package`: the command's first line is `#!/usr/bin/env node`. `package`, `dev`, `link` and `unlink` need Bun as their runtime. On 0.1.1 they stop with this message whenever Node starts them. In versions after 0.1.1 they start themselves again on Bun, and the message appears only when `bun` is not on your `PATH`.
+- **Cause:** Node started the command, for example through `bun run nuib package`, `npx nuib package` or `./node_modules/.bin/nuib package`: the command's first line is `#!/usr/bin/env node`. `package`, `dev`, `link` and `unlink` need Bun as their runtime. They start themselves again on Bun, so the message appears only when `bun` is not on your `PATH`. Version 0.1.1 stops with this message whenever Node starts them.
 - **Fix:** Run `bunx --bun nuib <command>`. If Bun is missing, install it and put it on your `PATH`.
 
 ### `nuib: No "brownfield" key in …/package.json. Add one, for example: …`

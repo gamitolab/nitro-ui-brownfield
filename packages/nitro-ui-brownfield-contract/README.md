@@ -2,6 +2,8 @@
 
 Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.
 
+**Preview, and independent.** This is a preview release, version 0.2.0. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
+
 This package holds the contract vocabulary, the generator (the reader, the validator, the canonical form, the hash, the emitters and the `nitro-ui-contract` command), the React side of the runtime and the native runtimes for iOS (Swift) and Android (Kotlin), all bound to the base `nitro-ui-brownfield`.
 
 > **State of this version.** The package holds both halves: the generator and the React runtime, and the native

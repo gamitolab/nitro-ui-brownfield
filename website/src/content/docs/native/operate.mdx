@@ -100,15 +100,13 @@ A view built with a new descriptor is a new surface. That is what you get from t
 | Version | What the old host object reports |
 | --- | --- |
 | 0.1.1 | Nothing. Its `state` keeps the value it had, so do not count it as a live surface: count a host while its view is attached, or its fragment is added. A screen that builds its view with a new descriptor each time also leaves the earlier surface mounted, with no host, until the Activity finishes. |
-| After 0.1.1 | Nothing to its listener, and its `state` reads `closed`. The surface itself goes on in the new host when one takes it over. A surface that no host takes over is closed at the Activity's next re-creation, or when the Activity finishes, so a screen never keeps more than one surface it no longer shows. |
+| Later versions | Nothing to its listener, and its `state` reads `closed`. The surface itself goes on in the new host when one takes it over. A surface that no host takes over is closed at the Activity's next re-creation, or when the Activity finishes, so a screen never keeps more than one surface it no longer shows. |
 
 The listener is not called at a re-creation on purpose. A listener that leaves the screen when its surface closes, with `finish()` or a fragment pop, can keep doing that: it is called for a real close only. If you keep host objects in something that outlives the Activity, such as a `ViewModel`, drop the ones whose `state` is `closed`, or clear them in `onDestroy` when `isChangingConfigurations` is true.
 
 ## Restart the runtime
 
 `BrownfieldRuntime.restart()` destroys the JavaScript runtime and boots it again with the same configuration; a later `configure` with another bundle does the same with the new one. Every surface that was mounting or live mounts again from its descriptor, and the React state inside it is lost.
-
-In versions after 0.1.1:
 
 - **A restart never runs under JavaScript.** Called from code that a JavaScript call reached, such as a native function a surface called or a [contract provider](/communication/native/) React called, `restart()` and a replacing `configure` run on the next main run-loop turn (Android: main-looper turn), after that call returns, and the library logs that it deferred them. Called anywhere else, they run before they return, as before.
 - **Each runtime has a number.** `BrownfieldRuntime.generation` counts the runtimes created in the process: 0 before the first boot, never reset.
@@ -167,7 +165,7 @@ bunx --bun nuib dev android
 
 Your app now shows the surfaces from the dev server. Save a file in the React project and the surface updates. If the server does not answer, the app shows its embedded content instead.
 
-In versions after 0.1.1 the app can ask which of the two it is running, for a debug menu or a bug report: `BrownfieldRuntime.loadedContent` is `developmentServer(url)` when the surfaces come from the server, and `embeddedAfterServerFailure(url)` when the server did not answer and the app shows its embedded content. A release build always reports `embedded`. See [`LoadedContent`](/reference/native-types/#reports).
+The app can ask which of the two it is running, for a debug menu or a bug report: `BrownfieldRuntime.loadedContent` is `developmentServer(url)` when the surfaces come from the server, and `embeddedAfterServerFailure(url)` when the server did not answer and the app shows its embedded content. A release build always reports `embedded`. See [`LoadedContent`](/reference/native-types/#reports).
 
 Press `q` or Ctrl-C to end the session. Your app points back at its published dependency, and your next build resolves it again.
 
