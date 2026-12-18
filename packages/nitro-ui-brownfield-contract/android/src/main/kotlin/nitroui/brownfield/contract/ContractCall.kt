@@ -40,8 +40,9 @@ internal object ContractCall {
   /**
    * A Promise member as a `suspend` call, with `kotlin.coroutines` only. Any thread: resolution and the
    * provider run on the main thread, whatever dispatcher the caller has (React's calls arrive through nitro-core's
-   * `Promise.async`, on a worker); the caller resumes on its own dispatcher. A failure resumes the caller with
-   * the exception, never a synchronous throw.
+   * `Promise.async`, on a worker); the caller resumes on its own dispatcher. Off the main thread the call is posted
+   * to it, also as the first entry into the library, which then binds there; it never waits for the main thread.
+   * A failure resumes the caller with the exception, never a synchronous throw.
    */
   suspend fun <P, C, F, R> promise(
     contract: Contract<P, C, F>,
@@ -83,11 +84,15 @@ internal object ContractCall {
         result.fold({ caller.resume(it) }, { caller.resumeWithException(it) })
       })
     }
-    val runtime = ContractRuntime.current()
-    when {
-      runtime == null -> start()
-      runtime.ports.mainThread.isMainThread() -> start()
-      else -> runtime.ports.mainThread.post(start)
+    // Off the main thread the call is posted to it, bound or not: unbound, it binds there as any first entry does.
+    if (ContractRuntime.mainThreadNow() != false) {
+      start()
+    } else {
+      try {
+        ContractRuntime.postToMain(contract.name, member, start)
+      } catch (error: Throwable) {
+        caller.resumeWithException(error)
+      }
     }
   }
 
@@ -127,16 +132,15 @@ internal object ContractCall {
   /**
    * A member that returns nothing. On the main thread it runs before it returns, a React provider included,
    * in order with the caller's other calls, and its failures throw like a sync member's. From another thread it
-   * returns at once and runs on a later main-thread turn, in the order it was posted; a failure there has no caller
-   * to reach and is dropped.
+   * returns at once and runs on a later main-thread turn, in the order it was posted (as the first entry into the
+   * library, it binds there); a failure there has no caller to reach and is dropped.
    */
   fun <P, C, F> void(contract: Contract<P, C, F>, member: String, target: ConsumerTarget, host: (P) -> Unit, js: (F) -> Unit) {
-    val runtime = ContractRuntime.require(contract.name, member)
-    if (runtime.ports.mainThread.isMainThread()) {
+    if (ContractRuntime.mainThreadNow() != false) {
       sync(contract, member, target, host, js)
       return
     }
-    runtime.ports.mainThread.post {
+    ContractRuntime.postToMain(contract.name, member) {
       try {
         sync(contract, member, target, host, js)
       } catch (_: Throwable) {

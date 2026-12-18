@@ -12,10 +12,12 @@ class ProvidedValue<T>(initial: T) {
   private val listeners = LinkedHashMap<Long, (T) -> Unit>()
   private var nextToken = 0L
 
-  /** Changes the value and notifies every listener once. Main thread only (`WrongThread` otherwise). */
+  /**
+   * Changes the value and notifies every listener once. Main thread only (`WrongThread` otherwise), before the
+   * runtime is bound as well: it asks the main-thread check and binds nothing.
+   */
   fun set(value: T) {
-    val runtime = ContractRuntime.current()
-    if (runtime != null && !runtime.ports.mainThread.isMainThread()) {
+    if (ContractRuntime.mainThreadNow() == false) {
       throw ContractException("", null, ContractFailureReason.WrongThread, "ProvidedValue.set was called off the main thread.")
     }
     val changed = !valuesEqual(this.value, value)
@@ -48,38 +50,51 @@ class ConsumedValue<T> internal constructor(private val key: RelayKey, private v
 
   /**
    * Calls [listener] on the main thread each time the value changes, and once when the provider changes. From
-   * another thread the registration takes effect on the main thread.
+   * another thread the registration takes effect on the main thread (as the first entry into the library, it binds
+   * there).
    */
   fun addListener(listener: (T) -> Unit): ValueSubscription = add(listener, javaScript = false)
 
   /** Library use: a listener that belongs to the JavaScript runtime and is dropped when that runtime goes away. */
   internal fun addJavaScriptListener(listener: (T) -> Unit): ValueSubscription = add(listener, javaScript = true)
 
-  /** Off the main thread the registration hops to it; a `remove` before it ran cancels it. */
+  /**
+   * Off the main thread the registration hops to it; a `remove` before it ran cancels it. A registration that fails
+   * there (the binding refused, say) has no caller to reach and is dropped; the next entry binds.
+   */
   private fun add(listener: (T) -> Unit, javaScript: Boolean): ValueSubscription {
-    val runtime = ContractRuntime.require(key.contract, key.member)
-    if (runtime.ports.mainThread.isMainThread()) {
+    if (ContractRuntime.mainThreadNow() != false) {
+      val runtime = ContractRuntime.require(key.contract, key.member)
       val token = runtime.addRelayListener(key, access, listener, javaScript)
-      return ValueSubscription(runtime) { runtime.removeRelayListener(key, token) }
+      return ValueSubscription(key) { runtime.removeRelayListener(key, token) }
     }
     var cancelled = false
-    var token: Long? = null
-    runtime.ports.mainThread.post { if (!cancelled) token = runtime.addRelayListener(key, access, listener, javaScript) }
-    return ValueSubscription(runtime) {
+    var registered: Pair<ContractRuntime, Long>? = null
+    ContractRuntime.postToMain(key.contract, key.member) {
+      if (!cancelled) {
+        try {
+          val runtime = ContractRuntime.require(key.contract, key.member)
+          registered = runtime to runtime.addRelayListener(key, access, listener, javaScript)
+        } catch (_: Throwable) {
+          // Nobody waits for the registration made off the main thread.
+        }
+      }
+    }
+    return ValueSubscription(key) {
       cancelled = true
-      token?.let { runtime.removeRelayListener(key, it) }
+      registered?.let { (runtime, token) -> runtime.removeRelayListener(key, token) }
     }
   }
 }
 
 /** Returned by `addListener`; [remove] stops the notifications. */
-class ValueSubscription internal constructor(private val runtime: ContractRuntime, private val onRemove: () -> Unit) {
+class ValueSubscription internal constructor(private val key: RelayKey, private val onRemove: () -> Unit) {
   private var removed = false
 
   /** Stops the notifications. Calling it again does nothing. From another thread, it takes effect on the main one. */
   fun remove() {
-    if (!runtime.ports.mainThread.isMainThread()) {
-      runtime.ports.mainThread.post { remove() }
+    if (ContractRuntime.mainThreadNow() == false) {
+      ContractRuntime.postToMain(key.contract, key.member) { remove() }
       return
     }
     if (removed) return

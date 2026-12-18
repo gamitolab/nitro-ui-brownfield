@@ -17,25 +17,34 @@ import org.junit.Test
 
 /**
  * Stands in, on the JVM, for the Android binding (`nitro/kotlin/.../BaseBinding.kt`), which `ContractRuntime` finds by
- * name at the first entry. Same shape: an inert object with two static functions, `isMainThread` and `bind`. Its
- * `bind` mirrors the real one, including the base's own check that it runs on the main thread.
+ * name at the first entry. Same shape: an inert object with three static functions, `isMainThread`, `post` and `bind`.
+ * Its `bind` mirrors the real one, including the base's own check that it runs on the main thread; its `post` feeds the
+ * same queue as the bound main-thread port, as the real one posts to the same Looper.
  */
 internal object FakeBinding {
-  @Volatile var main: Thread? = null
+  /** The threads this fake treats as the main thread: the test thread, or several to race the first entry. */
+  @Volatile var mains: Set<Thread> = emptySet()
   @Volatile var ports: RuntimePorts? = null
   @Volatile var failure: Throwable? = null
+  /** A pause inside `bind`, between its "already bound?" check and its work, that lets unguarded binds overlap. */
+  @Volatile var bindPauseMs = 0L
   val binds = AtomicInteger()
   val questions = AtomicInteger()
 
   @JvmStatic fun isMainThread(): Boolean {
     questions.incrementAndGet()
-    return Thread.currentThread() === main
+    return Thread.currentThread() in mains
+  }
+
+  @JvmStatic fun post(block: Runnable) {
+    ports!!.mainThread.post { block.run() }
   }
 
   @JvmStatic fun bind() {
     if (ContractRuntime.current() != null) return
     // The base's `BrownfieldRuntime.addListener` throws IllegalStateException off the main thread.
-    check(Thread.currentThread() === main) { "Use BrownfieldRuntime and surface hosts on the main thread." }
+    check(Thread.currentThread() in mains) { "Use BrownfieldRuntime and surface hosts on the main thread." }
+    if (bindPauseMs > 0) Thread.sleep(bindPauseMs)
     binds.incrementAndGet()
     failure?.let { failure = null; throw it }
     ContractRuntime.bind(ports!!)
@@ -51,7 +60,8 @@ class FirstEntryTest {
   @Before fun setUp() {
     ContractRuntime.unbindForTests()
     ContractRuntime.binder = FakeBinding::class.java.name
-    FakeBinding.main = Thread.currentThread()
+    FakeBinding.mains = setOf(Thread.currentThread())
+    FakeBinding.bindPauseMs = 0
     FakeBinding.ports = RuntimePorts(main, activity, lifecycle)
     FakeBinding.failure = null
     FakeBinding.binds.set(0)
@@ -136,16 +146,118 @@ class FirstEntryTest {
   }
 
   /** Many threads at once, the main thread among them: one runtime, one bind, every other thread `WrongThread`. */
-  @Test fun firstEntry_concurrent_bindsOnce() {
+  @Test fun firstEntry_concurrent_offMainThreadsFailWrongThread() {
     val go = CountDownLatch(1)
     val failures = java.util.Collections.synchronizedList(ArrayList<Throwable>())
     val workers = (1..8).map { thread { go.await(); try { Contracts.provide(Orders, HostOrders()) } catch (error: Throwable) { failures += error } } }
     go.countDown()
     Contracts.provide(Orders, HostOrders())
     workers.forEach { it.join(5000) }
+    assertTrue(workers.none { it.isAlive })
     assertEquals(1, FakeBinding.binds.get())
+    assertEquals(8, failures.size)
     assertTrue(failures.all { it is ContractException && it.reason == ContractFailureReason.WrongThread })
   }
+
+  /**
+   * Several threads the binding takes for the main thread make the first entry at once, and the binding pauses inside
+   * `bind`: the runtime still calls it once (its lock and its second "bound?" check), so the base gets one listener.
+   */
+  @Test fun firstEntry_concurrent_bindsOnce() {
+    val go = CountDownLatch(1)
+    val runtimes = java.util.Collections.synchronizedList(ArrayList<ContractRuntime>())
+    val failures = java.util.Collections.synchronizedList(ArrayList<Throwable>())
+    val workers = (1..8).map {
+      thread(start = false) { go.await(); try { runtimes += ContractRuntime.require("Orders", null) } catch (error: Throwable) { failures += error } }
+    }
+    FakeBinding.mains = workers.toSet()
+    FakeBinding.bindPauseMs = 50
+    workers.forEach { it.start() }
+    go.countDown()
+    workers.forEach { it.join(5000) }
+    assertTrue(workers.none { it.isAlive })
+    assertEquals(emptyList<Throwable>(), failures)
+    assertEquals(1, FakeBinding.binds.get())
+    assertEquals(8, runtimes.size)
+    runtimes.forEach { assertSame(ContractRuntime.current(), it) }
+  }
+
+  /**
+   * A Promise member called off the main thread as the first entry: posted to the main thread, never waited for; there
+   * it binds and runs as a bound call would. A host that only consumes calls it from a worker before anything else.
+   */
+  @Test fun firstEntry_promise_offMain_isPostedToMain_bindsThere_andAnswers() {
+    val worker = WorkerInterceptor()
+    val call = worker.launch { Contracts.consume(Loyalty).redeem("C-1") }
+    Thread.sleep(50)
+    assertNull("the call answered before the main thread ran it: ${call.result}", call.result)
+    assertEquals(0, FakeBinding.binds.get())
+
+    val host = HostLoyalty(1.0)
+    Contracts.provide(Loyalty, host) // the next main-thread entry; the posted call follows it on the main thread
+    worker.await(call, main)
+    assertEquals(Unit, call.value)
+    assertEquals(listOf("C-1"), host.redeemed)
+    assertSame(Thread.currentThread(), host.redeemThread)
+    assertEquals(1, FakeBinding.binds.get())
+  }
+
+  /** The same with nobody providing: the posted call binds on the main thread and fails as a bound call would. */
+  @Test fun firstEntry_promise_offMain_bindsOnMain_thenFailsNoProvider() {
+    val worker = WorkerInterceptor()
+    val call = worker.launch { Contracts.consume(Loyalty).redeem("C-1") }
+    worker.await(call, main)
+    assertEquals(ContractFailureReason.NoProvider, (call.failure as ContractException).reason)
+    assertEquals(1, FakeBinding.binds.get())
+  }
+
+  /** A member that returns nothing, off the main thread as the first entry: returns at once, runs on the main thread. */
+  @Test fun firstEntry_void_offMain_returnsAtOnce_andRunsOnMain() {
+    val log = ArrayList<String>()
+    assertNull(onOtherThread { Contracts.consume(Shop).trackEvent(AnalyticsEvent("opened", 1.0)) })
+    assertEquals(0, FakeBinding.binds.get())
+    ContractCore.provideFromJS(Shop, Shop.hash, shopFunctions(log), null, true)
+    main.drain()
+    assertEquals(listOf("track"), log)
+    assertEquals(1, FakeBinding.binds.get())
+  }
+
+  /** A listener added off the main thread as the first entry: registered on the main thread, where it binds. */
+  @Test fun firstEntry_addListener_offMain_registersOnMain() {
+    val seen = java.util.Collections.synchronizedList(ArrayList<Double>())
+    assertNull(onOtherThread { Contracts.consume(Loyalty).points.addListener { seen += it } })
+    val removed = java.util.concurrent.atomic.AtomicReference<ValueSubscription>()
+    assertNull(onOtherThread { removed.set(Contracts.consume(Loyalty).points.addListener { seen += -it }) })
+    assertNull(onOtherThread { removed.get().remove() }) // removed off the main thread: never notified
+    assertEquals(0, FakeBinding.binds.get())
+    val host = HostLoyalty(1.0)
+    Contracts.provide(Loyalty, host)
+    main.drain()
+    host.points.set(2.0)
+    assertEquals(listOf(2.0), seen.toList())
+    assertEquals(1, FakeBinding.binds.get())
+  }
+
+  /** `ProvidedValue.set` is main thread only, bound or not: off it, `WrongThread`, and nothing binds or changes. */
+  @Test fun providedValueSet_offMain_unbound_throwsWrongThread() {
+    val value = ProvidedValue(1.0)
+    val error = onOtherThread { value.set(2.0) }
+    assertTrue("expected ContractException, got $error", error is ContractException)
+    assertEquals(ContractFailureReason.WrongThread, (error as ContractException).reason)
+    assertEquals(1.0, value.value, 0.0)
+    value.set(3.0) // on the main thread, unbound: fine, and binds nothing
+    assertEquals(3.0, value.value, 0.0)
+    assertEquals(0, FakeBinding.binds.get())
+    assertNull(ContractRuntime.current())
+  }
+
+  private fun shopFunctions(log: MutableList<String>): ShopFunctions = ShopFunctions(
+    translate = { key -> log += "translate"; "t:$key" },
+    getAccessToken = { log += "token"; "token" },
+    openCheckout = { order -> log += "checkout"; Outcome(OutcomeStatus.PAID, order.id) },
+    trackEvent = { log += "track" },
+    session = FakeJsValue(Session("u", true)).source(Shop, "session"),
+  )
 
   /** `bind` is atomic: concurrent binds (the binding and a test, say) make one runtime. */
   @Test fun bind_concurrent_makesOneRuntime() {
@@ -193,17 +305,18 @@ class FirstEntryTest {
 
   /**
    * The class the runtime looks up is the Android binding, an inert object (its class initializer binds nothing, so
-   * loading it off the main thread cannot poison it) whose two static functions the keep rules keep by name.
+   * loading it off the main thread cannot poison it) whose three static functions the keep rules keep by name.
    */
   @Test fun androidBinding_isTheInertObjectTheKeepRulesKeep() {
     val text = binding.readText()
     assertTrue(text.contains("internal object BaseBinding {"))
     assertTrue(text.contains("@JvmStatic fun isMainThread(): Boolean"))
     assertTrue(text.contains("@JvmStatic fun bind()"))
+    assertTrue(text.contains("@JvmStatic fun post(block: Runnable)"))
     assertFalse("no initializer may bind", Regex("""\binit\s*\{""").containsMatchIn(text))
     assertFalse("the Looper check only, never the base", text.substringAfter("fun isMainThread").substringBefore("\n").contains("BrownfieldRuntime"))
     val rules = File("library/consumer-rules.pro").readLines().filter { it.startsWith("-keep") }
-    assertTrue(rules.toString(), rules.contains("-keep class nitroui.brownfield.contract.BaseBinding { public static boolean isMainThread(); public static void bind(); }"))
+    assertTrue(rules.toString(), rules.contains("-keep class nitroui.brownfield.contract.BaseBinding { public static boolean isMainThread(); public static void post(java.lang.Runnable); public static void bind(); }"))
     assertTrue(rules.toString(), rules.contains("-keep class com.margelo.nitro.nitrouibrownfieldcontract.** { *; }"))
     assertTrue(File("library/build.gradle.kts").readText().contains("consumerProguardFiles(\"consumer-rules.pro\")"))
   }

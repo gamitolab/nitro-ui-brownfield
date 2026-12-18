@@ -279,8 +279,8 @@ internal class ContractRuntime(ports: RuntimePorts) {
     /**
      * The Android binding (`nitro/kotlin/.../BaseBinding.kt`), found by name at the first entry, the way the base finds
      * the module setup its build generates: only bytecode names it, so the runtime here stays free of the base and of
-     * Android. An inert object (its class initializer binds nothing) with two static functions, `isMainThread` and
-     * `bind`, which the library's consumer rules keep (`android/library/consumer-rules.pro`).
+     * Android. An inert object (its class initializer binds nothing) with three static functions, `isMainThread`, `post`
+     * and `bind`, which the library's consumer rules keep (`android/library/consumer-rules.pro`).
      */
     const val BINDER = "nitroui.brownfield.contract.BaseBinding"
 
@@ -304,17 +304,51 @@ internal class ContractRuntime(ports: RuntimePorts) {
      * The bound runtime. Unbound, this is the first entry into the library (a host's `Contracts.provide`, a consumer's
      * call, a JavaScript consume or provide), which binds it: on the main thread only. Off the main thread nothing is
      * bound and the call fails with `WrongThread`, like every other main-thread call, so the next main-thread entry
-     * binds; it never waits for the main thread. Without the binding class, `RuntimeGone` ("not bound").
+     * binds; it never waits for the main thread. The calls that may be made from any thread (Promise members, members
+     * that return nothing, `addListener`) do not come here off the main thread: they post to it first ([mainThreadNow],
+     * [postToMain]) and bind there. Without the binding class, `RuntimeGone` ("not bound").
      */
     fun require(contract: String, member: String?): ContractRuntime = bound ?: firstEntry(contract, member)
 
+    /**
+     * Whether the caller runs on the main thread: the bound port's answer; unbound, the binding's own check, which binds
+     * nothing. Null without the binding class (nothing can tell; the call's first entry then fails "not bound").
+     */
+    fun mainThreadNow(): Boolean? {
+      bound?.let { return it.ports.mainThread.isMainThread() }
+      val binding = bindingClass() ?: return null
+      return call(binding, "isMainThread", "", null) == true
+    }
+
+    /**
+     * Runs [block] on a later main-thread turn, in order with the bound port's posts, and never waits for it: through
+     * the bound port; unbound, through the binding's `post` (the same main thread), which binds nothing, so the first
+     * entry [block] makes binds there. Without the binding class, `RuntimeGone` ("not bound") for [contract].
+     */
+    fun postToMain(contract: String, member: String?, block: () -> Unit) {
+      bound?.let { return it.ports.mainThread.post(block) }
+      val binding = bindingClass() ?: throw notBound(contract, member, binder)
+      val post = try {
+        binding.getMethod("post", Runnable::class.java)
+      } catch (_: NoSuchMethodException) {
+        throw notBound(contract, member, "${binding.name}.post")
+      }
+      try {
+        post.invoke(null, Runnable { block() })
+      } catch (failure: java.lang.reflect.InvocationTargetException) {
+        throw failure.targetException
+      }
+    }
+
+    private fun bindingClass(): Class<*>? = try {
+      Class.forName(binder)
+    } catch (_: ClassNotFoundException) {
+      null
+    }
+
     private fun firstEntry(contract: String, member: String?): ContractRuntime {
       val name = binder
-      val binding = try {
-        Class.forName(name)
-      } catch (_: ClassNotFoundException) {
-        throw notBound(contract, member, name)
-      }
+      val binding = bindingClass() ?: throw notBound(contract, member, name)
       if (call(binding, "isMainThread", contract, member) != true) {
         throw ContractException(contract, member, ContractFailureReason.WrongThread)
       }
