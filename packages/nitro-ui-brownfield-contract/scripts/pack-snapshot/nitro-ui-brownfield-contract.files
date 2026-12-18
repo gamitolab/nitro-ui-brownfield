@@ -1,6 +1,8 @@
 # Expected tarball file list for nitro-ui-brownfield-contract.
 # One path per line, sorted. Regenerate with: audit --snapshot-dir <dir> --update-snapshot
+android/library/api/nitro-ui-brownfield-contract.api
 android/library/build.gradle.kts
+android/library/consumer-rules.pro
 android/library/src/main/AndroidManifest.xml
 android/nitro-ui.gradle
 android/nitro/kotlin/nitroui/brownfield/contract/AndroidMainThread.kt

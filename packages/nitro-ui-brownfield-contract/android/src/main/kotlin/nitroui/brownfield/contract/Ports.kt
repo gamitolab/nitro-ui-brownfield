@@ -1,7 +1,7 @@
 package nitroui.brownfield.contract
 
 // THE PORTS: what the Android binding (`nitro/kotlin`) binds to the base and to the platform. Everything here is
-// internal; the Android library compiles this runtime into the same Gradle module and calls `ContractRuntime.bind` once, at load.
+// internal; the Android library compiles this runtime into the same Gradle module and calls `ContractRuntime.bind` once, at the first entry.
 // Unit tests bind fakes. Nothing in this runtime imports the base, Nitro or Android framework classes.
 
 /** Removes a listener a port registered. Calling it twice is harmless. */

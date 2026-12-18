@@ -173,6 +173,9 @@ nitro-ui-contract generate 'src/**/*.contract.ts' \
   --js src/generated --specs contracts-module/src --swift ios/Contracts --kotlin android/contracts
 ```
 
+`nuib package` runs this command itself, with the paths of the installed package, before it builds a binary; run it
+by hand for a host that builds the library from source.
+
 The command reads the contracts, checks them and writes the generated code. When any contract has a diagnostic, it prints every diagnostic on one line, exits 1 and writes nothing. A diagnostic of a numbered rule is `file:line:column: CODE (rule N): <rule text>. contract "C", member "m": message`, with the text of [Contract rules](#contract-rules); any other is `file:line:column: CODE contract "C", member "m": message`. For example:
 
 ```
@@ -231,10 +234,17 @@ replaces the placeholder.
 
 ## The native half
 
-> **How the library reaches a host.** The host app compiles this library from source: `nitro-ui prepare`
-> runs nitrogen on the package, and the host's own Xcode and Gradle builds compile the library's Swift, Kotlin and
-> C++ next to Nitro UI, which the host also builds from source. There is no prebuilt binary of this library yet.
-> This may change in a later version.
+> **How the library reaches a host.** Two ways:
+>
+> - **In the binary `nuib package` builds.** For a React project with contracts, the XCFramework and the AAR carry
+>   this library and the project's generated code. On iOS they are in the binary's one public module
+>   (`brownfield.name`): the app imports that module and finds `Contracts`, `ContractError` and every generated
+>   contract type there. On Android they are in the AAR, package `nitroui.brownfield.contract` for the runtime and the
+>   generated types. A project without contract files gets binaries with nothing of this library. `nuib package`
+>   runs the generator itself; the project declares this package in its `dependencies`.
+> - **From source.** A host app that builds Nitro UI from source compiles this library too: `nitro-ui prepare` runs
+>   nitrogen on the package, and the host's own Xcode and Gradle builds compile the library's Swift, Kotlin and C++
+>   next to Nitro UI. The app imports `NitroBrownfieldContract` on iOS.
 
 Its native code is built from three parts:
 
@@ -265,9 +275,14 @@ command:
   discovers native modules among the app's own dependencies only, and the library's native code depends on the base's.
 - The library binds itself to the base; an app never calls a setup function. JavaScript binds when the package is
   imported. iOS binds at the first call into the library (`Contracts`, a generated consumer or a React provider): a
-  statically linked Swift library has no initializer that runs earlier without a reference. Android binds at process
-  start, before `Application.onCreate`, through a provider in the library's manifest. An app may register its host
-  providers at launch, before it configures the runtime.
+  statically linked Swift library has no initializer that runs earlier without a reference. Android binds at the
+  first entry into the library, on the main thread, finding its binding to the base by name; there is no manifest
+  provider. A first entry off the main thread binds nothing: a sync call, `current`, `provide` or
+  `ProvidedValue.set` fails with `WrongThread`, and the next entry on the main thread binds; a Promise member, a
+  member with no answer and `addListener` are posted to the main thread, never waited for, and bind there. An app may register its host providers at launch, before it configures the runtime.
+- A minified Android app relies on the library's consumer keep rules (`android/library/consumer-rules.pro`), which
+  keep what the runtime finds by name and what the engine calls through JNI; the AAR `nuib package` builds merges
+  them.
 - The explicit form takes the base's hosts directly: `screen.consume(Orders.self)` on a `SurfaceViewController` or a
   `SurfaceHostView` (iOS), `fragment.consume(Orders)` on any `SurfaceHost` (Android).
 

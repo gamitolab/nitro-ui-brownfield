@@ -6,10 +6,11 @@
  * built from source links that app package. The binary cannot: it would link a second copy of this library's own
  * module, which the binary package builds from its own targets. So `nuib package` reads the same two generated
  * files, leaves this library's module out, and writes the rest into the staging package (`modules/`), where the
- * binary manifest links them (scripts/ios/binary-package.swift in nitro-ui-brownfield). The modules
- * `left-out-modules.ts` names are left out the same way.
+ * binary manifest links them (scripts/ios/binary-package.swift in nitro-ui-brownfield). The contract library's
+ * module is left out the same way: the binary manifest compiles it from its own targets when the project has
+ * contracts (platform/contract-module.ts), and its autolinking registers it when the binary loads.
  */
-import type { LeftOutModule } from './left-out-modules'
+import type { ContractModule } from './contract-module'
 
 /** The prepared package of this library's own module, which the binary package replaces. */
 export const OWN_MODULE_PACKAGE = 'app-nitrobrownfieldcore'
@@ -26,13 +27,14 @@ export interface ProjectModules {
 
 /**
  * Reads the modules to link from `.nitro/app/Package.swift` and their registration from
- * `.nitro/app/Sources/NitroUIApp.cpp`, without this library's own module and the `leftOut` ones. Throws when the two
- * files do not name the same number of modules, which means `nitro-ui prepare` changed their format.
+ * `.nitro/app/Sources/NitroUIApp.cpp`, without this library's own module and the `others` (the contract library's,
+ * which the binary never links from its prepared package). Throws when the two files do not name the same number of
+ * modules, which means `nitro-ui prepare` changed their format.
  */
-export function projectModules(appPackage: string, appSource: string, leftOut: readonly LeftOutModule[] = []): ProjectModules {
-  const packagesOut = new Set([OWN_MODULE_PACKAGE, ...leftOut.map((module) => module.wrapper)])
-  const headersOut = [OWN_MODULE_HEADERS, ...leftOut.map((module) => `${module.appleModule}/`)]
-  const callsOut = new Set([OWN_MODULE_CALL, ...leftOut.map((module) => `margelo::nitro::${module.namespace}::registerHybridClasses`)])
+export function projectModules(appPackage: string, appSource: string, others: readonly ContractModule[] = []): ProjectModules {
+  const packagesOut = new Set([OWN_MODULE_PACKAGE, ...others.map((module) => module.wrapper)])
+  const headersOut = [OWN_MODULE_HEADERS, ...others.map((module) => `${module.appleModule}/`)]
+  const callsOut = new Set([OWN_MODULE_CALL, ...others.map((module) => `margelo::nitro::${module.namespace}::registerHybridClasses`)])
   const packages = [...appPackage.matchAll(/\.product\(name: "([^"]+)", package: "(app-[^"]+)"\)/g)]
     .map((match) => ({ package: match[2]!, product: match[1]! }))
     .filter((entry) => !packagesOut.has(entry.package))

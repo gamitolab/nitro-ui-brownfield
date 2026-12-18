@@ -27,6 +27,18 @@ file("$reactProject/.nitro/android/paths.properties").reader(Charsets.UTF_8).use
 include(":runtime", ":nitro-ui-brownfield", ":aar")
 project(":runtime").projectDir = file(nitro.getProperty("runtimeDirectory"))
 project(":nitro-ui-brownfield").projectDir = file("../library")
+// `-PbrownfieldContractLibrary=<dir>` (package-android.sh passes it for a project with contracts): the installed
+// nitro-ui-brownfield-contract, whose Android library becomes a fourth project. Its classes and keep rules join the AAR
+// (aar/build.gradle.kts); its C++ joins the runtime's native library through the `modules.cmake` that `nitro-ui prepare`
+// wrote. Without the property the build has no such project, and `nuib package` has left the module out of what
+// prepare wrote.
+val contractLibrary = providers.gradleProperty("brownfieldContractLibrary").orNull
+if (contractLibrary != null) {
+  val directory = File(contractLibrary, "android/library").canonicalFile
+  check(directory.isDirectory) { "brownfieldContractLibrary: no Android library at $directory" }
+  include(":nitro-ui-brownfield-contract")
+  project(":nitro-ui-brownfield-contract").projectDir = directory
+}
 val configDirectory = nitro.getProperty("configDirectory")
 // `-PbrownfieldBuildDirectory=<dir>` (scripts/package-android.sh passes it): this build's own projects write their build
 // directories there, one per project, instead of inside the installed library (node_modules). `:runtime` keeps the

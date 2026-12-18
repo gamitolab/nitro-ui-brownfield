@@ -5,13 +5,14 @@ Views ([`../contract-android`](../contract-android)) that host React screens ren
 to them through typed contracts, in both directions. Each app has one button per scenario and a log of results, and
 runs any scenario from the command line without touching the screen.
 
-Both apps build the base (`nitro-ui-brownfield`), the contract library and Nitro UI from source, as the library's
-README describes for an app today. They share one React project: `../contract-android/src` is a copy of `src`, so
+Both apps build the base (`nitro-ui-brownfield`), the contract library and Nitro UI from source, one of the two ways
+the library's README describes; the other is the binary `nuib package` builds, which carries the library and the
+generated code for a project with contracts. They share one React project: `../contract-android/src` is a copy of `src`, so
 each app is a complete Nitro UI project of its own, and `bun run check:same` fails when the copies differ.
 
 The library binds itself to the base: in JavaScript when the package is imported, on iOS at the first call into the
-library, on Android at process start (a manifest provider). So the apps register their host providers at launch,
-before they configure the runtime.
+library, on Android at the first entry into the library, on the main thread (there is no manifest provider). So the
+apps register their host providers at launch, before they configure the runtime.
 
 ## Layout
 

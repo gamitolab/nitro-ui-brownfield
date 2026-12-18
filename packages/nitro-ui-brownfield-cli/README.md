@@ -202,12 +202,15 @@ and a dev AAR without them.
 
 A project can declare typed two-way contracts with the `nitro-ui-brownfield-contract` library. There is no
 configuration key and no option: a project has contracts when `nitro-ui-brownfield-contract` resolves from the project
-(Node's lookup of the name) and it has files matching `src/**/*.contract.ts` (`node_modules` and dot directories are
-not searched). `src/contracts/` implements it.
+(Node's lookup of the name), the project's own `package.json` declares it in `dependencies` or `optionalDependencies`
+(where `nitro-ui prepare` looks for the Nitro modules it lists), and it has files matching `src/**/*.contract.ts`
+(`node_modules` and dot directories are not searched). `src/contracts/` implements it.
 
-- **Neither:** nothing about contracts runs or is printed, and the run is the same as before contracts existed.
+- **Neither:** nothing about contracts runs or is printed, and the run is the same as before contracts existed. A
+  library that resolves but is not declared (hoisted, or a development dependency) counts as no library.
 - **The library without a contract file:** nothing runs, and one line says so.
-- **Contract files without the library:** an error that names the package to add to the project's dependencies.
+- **Contract files without the library:** an error that names the package to add to the project's dependencies; when
+  the library resolves but is not declared, the error says to declare it in the project's dependencies.
 - **Both:** before nitro-ui prepare and any native build, `nuib package`:
   1. reads the contracts with the generator of the library installed in the project (its `./generator` entry, loaded
      from the project: the CLI does not depend on the library). A diagnostic stops the run with the generator's own
@@ -230,13 +233,26 @@ not searched). `src/contracts/` implements it.
 
   The manifest lists each contract in `contract.channels` with the hash the generator gives it, and
   `toolchain.contractGenerator` names the library version and the generator's canonical-form and emitter versions.
-  The run prints one notice line: in this version the generated Swift and Kotlin are written but not compiled into the
-  XCFramework or the AAR, so an app that links the binary cannot provide or consume the contracts yet. `nitro-ui
-  prepare` lists the library's Nitro module like any other module of the project; `nuib package` leaves it out of
-  the binary on both platforms (`src/platform/left-out-modules.ts`): on iOS it is neither copied into the staging
-  package nor linked nor registered, and on Android it is removed from the prepared `packages.json`, `modules.cmake`
-  and `NitroUIAppOnLoad.cpp` before the packaging build reads them (the next `nitro-ui prepare` writes them back).
-  The same holds for a project that has the library and no contract file.
+  Both binaries carry the contract library and the project's generated code. On iOS they compile into the binary's
+  one public module (`brownfield.name`): the app imports that module and finds `Contracts`, `ContractError` and every
+  generated contract type there. The binary manifest compiles the library's runtime, its binding to the base and the
+  generated Swift into the facade target, and the library's Nitro core from its own targets; its autolinking
+  registers it when the binary loads. On Android the packaging build compiles the library as its fourth Gradle
+  project: the runtime and the generated types are in the AAR, package `nitroui.brownfield.contract`, the module's
+  C++ joins `libNitroUIRuntime.so` as `nitro-ui prepare` wires it, and the library's consumer keep rules are merged
+  into the AAR, so a minified app keeps what the runtime finds by name. The Android runtime binds to the base at the
+  first entry into the library, on the main thread, finding its binding by name: there is no manifest provider, and
+  providing before `configure` works. A first entry off the main thread binds nothing: a sync call fails with
+  `WrongThread` and the next main-thread entry binds, while a Promise member, a member with no answer and
+  `addListener` are posted to the main thread and bind there. The copy of the library `nitro-ui prepare` lists must be
+  the one the generator wrote into; with two copies in the project the run stops and names both.
+  `src/platform/contract-module.ts` decides what each binary does with the module.
+
+  A project that has the library and no contract file gets binaries with nothing of the library: there is no
+  generated code to compile. iOS does not link the module; Android removes it from the prepared `packages.json`,
+  `modules.cmake` and `NitroUIAppOnLoad.cpp` before the packaging build reads them (the next `nitro-ui prepare`
+  writes them back). When the project has contracts and `nitro-ui prepare` listed no module of the library, the run
+  stops on both platforms instead of packaging none of their code.
 
   One install of the library holds the generated code of one app: the generator and `nitro-ui prepare` write into the
   library's own folder. In a workspace with several apps that use contracts, give each app its own copy of the
@@ -512,9 +528,9 @@ SHA-256 over sorted `label<TAB>digest` lines:
   `nitrogen/generated/`, by real path) are skipped too, however a root reaches them: they change with every
   contract edit and the contract key in the facade keys covers them. An installed library counts as `name@version`
   anyway; the exclusion makes a workspace library, walked file by file, count the same way. So a contract edit is an
-  engine hit: measured on iOS with an installed library, the run after a contract edit compiled the facade and
-  linked the framework only (about 30 s for both slices, against about 200 s for the first run, which built the
-  engine).
+  engine hit: on iOS the run reuses the engine entry's DerivedData and recompiles what the edit changed (measured
+  with an installed library: 16 to 38 s of linking per slice, against about 113 s on a cold cache); on
+  Android it recompiles the changed objects in the cached engine tree.
 - **Generated files (Android).** `config.cmake`, `modules.cmake`, `NitroUIAppOnLoad.*`, `packages.json` and the
   generated `kotlin/` tree, plus the Gradle wrapper properties.
 - **Settings.**

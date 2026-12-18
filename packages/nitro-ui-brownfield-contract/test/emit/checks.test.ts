@@ -170,3 +170,19 @@ describe('a host void call to a React provider runs at once and its failure is t
     expect(adapter('kotlin-core', '/HybridShop.kt')).toContain('val remove: () -> Unit = { subscription.remove.callAndForget() }')
   })
 })
+
+describe('every generated Swift enum is frozen', () => {
+  // In a binary built with library evolution, a non-frozen public enum can gain cases, so a Swift 6 app could not
+  // switch over it exhaustively. A contract change makes a new binary anyway, so the generated enums are frozen.
+  for (const set of sets) {
+    for (const f of emitSet(set).filter((f) => f.role === 'swift-facade')) {
+      test(`${set}: ${f.path.split('/').slice(-1)[0]}`, () => {
+        const lines = f.contents.split('\n')
+        // The contract's own token is a caseless enum used as a name (`Shop.self`): nothing switches over it.
+        const token = `: ${SWIFT.contractProtocol} {`
+        const unfrozen = lines.filter((line) => /^\s*public enum /.test(line) && !line.trimEnd().endsWith(token))
+        expect(unfrozen).toEqual([])
+      })
+    }
+  }
+})

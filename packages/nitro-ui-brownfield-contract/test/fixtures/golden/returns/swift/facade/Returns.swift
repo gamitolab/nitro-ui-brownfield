@@ -18,12 +18,12 @@ public struct Item: Sendable, Equatable {
   }
 }
 
-public enum Kind: String, Sendable, Equatable, CaseIterable {
+@frozen public enum Kind: String, Sendable, Equatable, CaseIterable {
   case `inStore` = "in-store"
   case `home` = "home"
 }
 
-public enum Amount: Sendable, Equatable {
+@frozen public enum Amount: Sendable, Equatable {
   case string(String)
   case number(Double)
 }

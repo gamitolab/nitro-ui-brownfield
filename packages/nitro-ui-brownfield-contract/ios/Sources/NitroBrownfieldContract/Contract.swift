@@ -1,4 +1,7 @@
 /// Whom a consumer addresses: whoever the routing rules pick, or one named provider scope (the explicit form).
+/// Frozen: the binary's facade is built with library evolution, where an app's `switch` over a non-frozen enum needs
+/// `@unknown default` (an error in Swift 6 without it).
+@frozen
 public enum ConsumerTarget: Sendable, Hashable {
   /// Resolution rules 2, 3 and 4: the latest active scope that provides, else a module-level provider, else a failure.
   case anyProvider

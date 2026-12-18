@@ -1,7 +1,8 @@
 /// The library's typed error. Its `description` is the marked-JSON message (`Wire`), which is
 /// what Nitro hands to JavaScript (`String(describing:)`), so the JS half rebuilds the same error.
 public struct ContractError: Error, Sendable, Equatable, CustomStringConvertible {
-  /// Why the call failed.
+  /// Why the call failed. Frozen for the same reason as `ConsumerTarget`.
+  @frozen
   public enum Reason: Sendable, Equatable {
     /// Nobody provides the contract (resolution rule 4).
     case noProvider

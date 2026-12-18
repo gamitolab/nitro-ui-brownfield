@@ -5,7 +5,11 @@
 // When it runs: on the first entry into the library (`ContractRuntime.require`, through `firstEntryBinder`), before
 // that entry does anything else. That is the earliest point the library controls without an app call: SwiftPM links
 // the library statically, and no initializer of a static Swift library runs before something references it.
+// In the binary `nuib package` builds, this file is compiled into the one public module, which is the base's facade
+// itself: there is nothing to import, and the import is left out.
+#if canImport(NitroBrownfield)
 import NitroBrownfield
+#endif
 
 extension ContractRuntime {
   /// Binds the runtime to `BrownfieldRuntime.shared`: surface activity with its activation order

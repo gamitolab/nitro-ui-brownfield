@@ -276,23 +276,107 @@ internal class ContractRuntime(ports: RuntimePorts) {
   }
 
   companion object {
+    /**
+     * The Android binding (`nitro/kotlin/.../BaseBinding.kt`), found by name at the first entry, the way the base finds
+     * the module setup its build generates: only bytecode names it, so the runtime here stays free of the base and of
+     * Android. An inert object (its class initializer binds nothing) with three static functions, `isMainThread`, `post`
+     * and `bind`, which the library's consumer rules keep (`android/library/consumer-rules.pro`).
+     */
+    const val BINDER = "nitroui.brownfield.contract.BaseBinding"
+
+    /** The class [require] looks up: [BINDER]; tests point it at a fake and [unbindForTests] restores it. */
+    @Volatile internal var binder: String = BINDER
+
+    /** Guards [bound]: binding is a check-then-act, so two binds must not interleave. */
+    private val lock = Any()
+
     @Volatile private var bound: ContractRuntime? = null
 
     /**
-     * THE BINDING POINT: the Android binding (`nitro/kotlin`) calls this once with the real ports. A later call replaces the ports in place and keeps
-     * every line. Tests call it with fakes.
+     * THE BINDING POINT: the Android binding calls this once with the real ports, from the first entry. A later call
+     * replaces the ports in place and keeps every line. Tests call it with fakes.
      */
-    fun bind(ports: RuntimePorts): ContractRuntime =
+    fun bind(ports: RuntimePorts): ContractRuntime = synchronized(lock) {
       bound?.also { it.rebind(ports) } ?: ContractRuntime(ports).also { bound = it }
+    }
 
-    /** The bound runtime, or `RuntimeGone` ("not bound") for [contract] and [member]. */
-    fun require(contract: String, member: String?): ContractRuntime =
-      bound ?: throw ContractException(
-        contract,
-        member,
-        ContractFailureReason.RuntimeGone,
-        "The contract runtime is not bound to the app yet: nothing can provide or consume $contract.",
-      )
+    /**
+     * The bound runtime. Unbound, this is the first entry into the library (a host's `Contracts.provide`, a consumer's
+     * call, a JavaScript consume or provide), which binds it: on the main thread only. Off the main thread nothing is
+     * bound and the call fails with `WrongThread`, like every other main-thread call, so the next main-thread entry
+     * binds; it never waits for the main thread. The calls that may be made from any thread (Promise members, members
+     * that return nothing, `addListener`) do not come here off the main thread: they post to it first ([mainThreadNow],
+     * [postToMain]) and bind there. Without the binding class, `RuntimeGone` ("not bound").
+     */
+    fun require(contract: String, member: String?): ContractRuntime = bound ?: firstEntry(contract, member)
+
+    /**
+     * Whether the caller runs on the main thread: the bound port's answer; unbound, the binding's own check, which binds
+     * nothing. Null without the binding class (nothing can tell; the call's first entry then fails "not bound").
+     */
+    fun mainThreadNow(): Boolean? {
+      bound?.let { return it.ports.mainThread.isMainThread() }
+      val binding = bindingClass() ?: return null
+      return call(binding, "isMainThread", "", null) == true
+    }
+
+    /**
+     * Runs [block] on a later main-thread turn, in order with the bound port's posts, and never waits for it: through
+     * the bound port; unbound, through the binding's `post` (the same main thread), which binds nothing, so the first
+     * entry [block] makes binds there. Without the binding class, `RuntimeGone` ("not bound") for [contract].
+     */
+    fun postToMain(contract: String, member: String?, block: () -> Unit) {
+      bound?.let { return it.ports.mainThread.post(block) }
+      val binding = bindingClass() ?: throw notBound(contract, member, binder)
+      val post = try {
+        binding.getMethod("post", Runnable::class.java)
+      } catch (_: NoSuchMethodException) {
+        throw notBound(contract, member, "${binding.name}.post")
+      }
+      try {
+        post.invoke(null, Runnable { block() })
+      } catch (failure: java.lang.reflect.InvocationTargetException) {
+        throw failure.targetException
+      }
+    }
+
+    private fun bindingClass(): Class<*>? = try {
+      Class.forName(binder)
+    } catch (_: ClassNotFoundException) {
+      null
+    }
+
+    private fun firstEntry(contract: String, member: String?): ContractRuntime {
+      val name = binder
+      val binding = bindingClass() ?: throw notBound(contract, member, name)
+      if (call(binding, "isMainThread", contract, member) != true) {
+        throw ContractException(contract, member, ContractFailureReason.WrongThread)
+      }
+      synchronized(lock) { if (bound == null) call(binding, "bind", contract, member) }
+      return bound ?: throw notBound(contract, member, name)
+    }
+
+    /** Calls a static function of the binding; what it throws reaches the caller as thrown. */
+    private fun call(binding: Class<*>, function: String, contract: String, member: String?): Any? {
+      val method = try {
+        binding.getMethod(function)
+      } catch (_: NoSuchMethodException) {
+        throw notBound(contract, member, "${binding.name}.$function")
+      }
+      return try {
+        method.invoke(null)
+      } catch (failure: java.lang.reflect.InvocationTargetException) {
+        throw failure.targetException
+      }
+    }
+
+    private fun notBound(contract: String, member: String?, missing: String) = ContractException(
+      contract,
+      member,
+      ContractFailureReason.RuntimeGone,
+      "The contract runtime is not bound to the app yet: nothing can provide or consume $contract " +
+        "($missing is missing; in a minified build, check that the library's keep rules are applied).",
+    )
 
     /** The bound runtime or null. */
     fun current(): ContractRuntime? = bound
@@ -300,6 +384,7 @@ internal class ContractRuntime(ports: RuntimePorts) {
     fun unbindForTests() {
       bound?.detachPorts()
       bound = null
+      binder = BINDER
     }
   }
 }

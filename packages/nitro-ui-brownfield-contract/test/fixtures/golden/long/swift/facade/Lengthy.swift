@@ -10,12 +10,12 @@ public enum Lengthy: Contract {
   public static func consumer(_ target: ConsumerTarget) -> LengthyConsumer { LengthyConsumer(target) }
 }
 
-public enum Amount: Sendable, Equatable {
+@frozen public enum Amount: Sendable, Equatable {
   case string(String)
   case number(Double)
 }
 
-public enum Kind: String, Sendable, Equatable, CaseIterable {
+@frozen public enum Kind: String, Sendable, Equatable, CaseIterable {
   case `inStore` = "in-store"
   case `home` = "home"
 }

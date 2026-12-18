@@ -41,11 +41,11 @@ dist/patches/set/nitro-ui-renderer@0.6.1.patch
 dist/patches/set/nitro-ui-runtime@0.6.1.patch
 dist/patches/tree.js
 dist/platform/android.js
+dist/platform/contract-module.js
 dist/platform/dsym.js
 dist/platform/index.js
 dist/platform/ios.js
 dist/platform/leaks.js
-dist/platform/left-out-modules.js
 dist/platform/module-setup.js
 dist/platform/patch-files.js
 dist/platform/prefix-map.js

@@ -1,2 +1,3 @@
-# Allow-list of the leak barrier for the facade `nuib package` generates (one package per artifact).
-# Deliberately empty: generated code calls the hand-written API only, so no class may mention the engine.
+# Allow-list of the leak barrier for the facade `nuib package` generates (one package per artifact), and for the
+# contract library's API package (nitro-ui-brownfield-contract: its runtime and the project's generated contract code).
+# Deliberately empty: that code calls the hand-written API only, so no class may mention the engine.
