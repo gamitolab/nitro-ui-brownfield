@@ -2,9 +2,9 @@
 
 This is the complete procedure to get a React surface of Nitro UI Brownfield on screen in an existing native app, one platform after the other. Follow it from the top. After each step there is a line that starts with **You should see**; if you do not see it, go to [When a step fails](#when-a-step-fails).
 
-Nitro UI Brownfield is an independent, third-party preview library built on Nitro UI by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo. It supports Nitro UI 0.3.0, exactly, and its install step patches five Nitro UI packages inside your project: read [the patching section of the README](README.md#what-this-library-patches-in-nitro-ui-and-why) first.
+Nitro UI Brownfield is an independent, third-party preview library built on Nitro UI by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo. It supports Nitro UI 0.6.1, exactly, and its install step patches five Nitro UI packages inside your project: read [the patching section of the README](README.md#what-this-library-patches-in-nitro-ui-and-why) first.
 
-Versions in this guide: Nitro UI Brownfield packages `0.1.1`, Nitro UI `0.3.0`, the published pair. Versions after 0.1.1 support Nitro UI 0.6.1, exactly; this guide moves to it with the next release.
+Versions in this guide: Nitro UI `0.6.1` and the Nitro UI Brownfield packages of the current release, which support it. Version 0.1.1 supports Nitro UI 0.3.0 only; to move a project from it, read [CHANGELOG.md](CHANGELOG.md).
 
 ## 0. Check your machine
 
@@ -29,34 +29,34 @@ Android needs a running `arm64-v8a` emulator or device (`adb devices`). iOS need
 
 **You should see** each tool print a version that matches the comment.
 
-## 1. Create the React project at Nitro UI 0.3.0
+## 1. Create the React project at Nitro UI 0.6.1
 
 ```sh
-bunx create-nitro-ui@0.3.0 Surfaces --no-install
+bunx create-nitro-ui@0.6.1 Surfaces --no-install
 cd Surfaces
 ```
 
-The name must be letters and digits, starting with a letter, and the directory must be empty. The starter writes every `nitro-ui-*` package into `package.json` at the starter's own version, `0.3.0`, with no range.
+The name must be letters and digits, starting with a letter, and the directory must be empty. The starter writes every `nitro-ui-*` package into `package.json` at the starter's own version, `0.6.1`, with no range.
 
-**You should see** `Created Surfaces.` and, in `package.json`, `"nitro-ui-core"`, `"nitro-ui-renderer"`, `"nitro-ui-navigation"`, `"nitro-ui-glass"` and `"nitro-ui-cli"` all at `"0.3.0"`.
+**You should see** `Created Surfaces.` and, in `package.json`, every `nitro-ui-*` package and `nitro-links` at `"0.6.1"`.
 
-If you use an existing Nitro UI project instead, move every `nitro-ui-*` package in it to exactly `0.3.0` first, for example `bun add --exact nitro-ui-core@0.3.0 nitro-ui-renderer@0.3.0 nitro-ui-navigation@0.3.0 nitro-ui-cli@0.3.0` (and `nitro-ui-glass@0.3.0` if you use it). A package left at an older version keeps an older copy of the five patched packages in `node_modules`, and the patch step refuses the project again.
+If you use an existing Nitro UI project instead, move every `nitro-ui-*` package in it to exactly `0.6.1` first, for example `bun add --exact nitro-ui-core@0.6.1 nitro-ui-renderer@0.6.1 nitro-ui-navigation@0.6.1 nitro-ui-cli@0.6.1` (and `nitro-ui-glass@0.6.1` if you use it). A surface that calls `Linking` also needs `nitro-links@0.6.1`: in Nitro UI 0.6.1 `Linking` lives in that package. A package left at an older version keeps an older copy of the five patched packages in `node_modules`, and the patch step refuses the project again.
 
 ## 2. Add the two packages from the npm registry
 
 ```sh
-bun add --exact nitro-ui-brownfield@0.1.1
-bun add --exact --dev nitro-ui-brownfield-cli@0.1.1
+bun add --exact nitro-ui-brownfield@0.2.0
+bun add --exact --dev nitro-ui-brownfield-cli@0.2.0
 ```
 
 This installs the project's dependencies for the first time, so the starter's `postinstall` runs `nitro-ui prepare` once.
 
 To install from a local registry instead (how the pre-release test runs), do [Appendix A](#appendix-a-install-from-a-local-registry) first and then come back to step 3.
 
-**You should see** `nitro-ui-brownfield` in `dependencies` and `nitro-ui-brownfield-cli` in `devDependencies`, both `0.1.1`, and the file `node_modules/.bin/nuib`. This prints a version:
+**You should see** `nitro-ui-brownfield` in `dependencies` and `nitro-ui-brownfield-cli` in `devDependencies`, both at the version you added, and the file `node_modules/.bin/nuib`. This prints a version:
 
 ```sh
-bunx --bun nuib --version      # 0.1.1
+bunx --bun nuib --version      # 0.2.0
 ```
 
 ## 3. Apply the Nitro UI patches
@@ -68,26 +68,26 @@ bunx nitro-ui prepare --clean
 
 `nitro-ui prepare --clean` may end with "Native project changes are pending. Run nitro-ui upgrade to read the migration guides." That message is Nitro UI's own and is about the starter's native projects; it does not concern the patches, and you can go on.
 
-`install` checks that the five patched packages (`nitro-ui-bundler`, `nitro-ui-dev`, `nitro-ui-navigation`, `nitro-ui-renderer`, `nitro-ui-runtime`) are installed at exactly 0.3.0 and writes nothing otherwise. Then it copies the patch files into `patches/nuib/`, adds one `patchedDependencies` entry per package to `package.json`, runs `bun install` and verifies the patched files. `nitro-ui prepare --clean` refreshes the native files the Nitro UI CLI copies.
+`install` checks that the five patched packages (`nitro-ui-bundler`, `nitro-ui-dev`, `nitro-ui-navigation`, `nitro-ui-renderer`, `nitro-ui-runtime`) are installed at exactly 0.6.1 and writes nothing otherwise. Then it copies the patch files into `patches/nuib/`, adds one `patchedDependencies` entry per package to `package.json`, runs `bun install` and verifies the patched files. `nitro-ui prepare --clean` refreshes the native files the Nitro UI CLI copies.
 
 `nuib patches install --dry-run` prints what would change and changes nothing.
 
 **You should see**, at the end of `install`:
 
 ```
-  nitro-ui-bundler@0.3.0: patched (6 files)
-  nitro-ui-dev@0.3.0: patched (7 files)
-  nitro-ui-navigation@0.3.0: patched (5 files)
-  nitro-ui-renderer@0.3.0: patched (23 files)
-  nitro-ui-runtime@0.3.0: patched (5 files)
-nuib patches: Nitro UI 0.3.0 patches installed and verified.
+  nitro-ui-bundler@0.6.1: patched (6 files)
+  nitro-ui-dev@0.6.1: patched (7 files)
+  nitro-ui-navigation@0.6.1: patched (5 files)
+  nitro-ui-renderer@0.6.1: patched (24 files)
+  nitro-ui-runtime@0.6.1: patched (7 files)
+nuib patches: Nitro UI 0.6.1 patches installed and verified.
 Next: run nitro-ui prepare --clean (the Nitro UI CLI copies Package.swift and keeps native build caches). Commit package.json, bun.lock and patches/nuib/.
 ```
 
 Check it again at any time, read only:
 
 ```sh
-bunx --bun nuib patches verify     # exit 0 and "the Nitro UI 0.3.0 patches are installed and verified."
+bunx --bun nuib patches verify     # exit 0 and "the Nitro UI 0.6.1 patches are installed and verified."
 ```
 
 Commit `package.json`, `bun.lock` and `patches/nuib/`. A teammate's plain `bun install` then applies the same patches.
@@ -266,7 +266,7 @@ bunx --bun nuib patches undo
 bunx nitro-ui prepare --clean
 ```
 
-`undo` removes only the entries and files that `install` added, runs `bun install` and checks that the five packages are back to their original files. **You should see** `nuib patches: the Nitro UI 0.3.0 patches are removed and the packages verified as original.` Your own `patchedDependencies` entries and patch files stay, and so does any change you made to `package.json` after `install`. A second `undo` does nothing and exits 0. `nuib patches undo --dry-run` shows what it would do.
+`undo` removes only the entries and files that `install` added, runs `bun install` and checks that the five packages are back to their original files. **You should see** `nuib patches: the Nitro UI 0.6.1 patches are removed and the packages verified as original.` Your own `patchedDependencies` entries and patch files stay, and so does any change you made to `package.json` after `install`. A second `undo` does nothing and exits 0. `nuib patches undo --dry-run` shows what it would do.
 
 If you changed `package.json` yourself after installing the patches (added a dependency, for example), `undo` keeps your changes and says so instead: `nuib patches: package.json differs from before nuib patches install only by changes made after it; the nuib entries were removed.` A second `undo` prints that there is nothing to undo and exits 0; `nuib patches verify` then exits 3, "not installed".
 
@@ -289,31 +289,31 @@ The patch step prints one message that says what to do, with no stack trace, and
 
 `install` uses 5 for a wrong version, 8 for a conflict with a patch of yours, and 6 for a state left by another version of the CLI or by an unfinished undo.
 
-### Step 3: a Nitro UI package is not at 0.3.0 (exit 5)
+### Step 3: a Nitro UI package is not at 0.6.1 (exit 5)
 
 ```
-nuib patches: this release of nuib supports Nitro UI 0.3.0 only. These packages are not at the supported version:
-  nitro-ui-bundler: installed 0.2.0, supported 0.3.0
-  nitro-ui-dev: installed 0.2.0, supported 0.3.0
-  nitro-ui-navigation: installed 0.2.0, supported 0.3.0
-  nitro-ui-renderer: installed 0.2.0, supported 0.3.0
-  nitro-ui-runtime: installed 0.2.0, supported 0.3.0
+nuib patches: this release of nuib supports Nitro UI 0.6.1 only. These packages are not at the supported version:
+  nitro-ui-bundler: installed 0.3.0, supported 0.6.1
+  nitro-ui-dev: installed 0.3.0, supported 0.6.1
+  nitro-ui-navigation: installed 0.3.0, supported 0.6.1
+  nitro-ui-renderer: installed 0.3.0, supported 0.6.1
+  nitro-ui-runtime: installed 0.3.0, supported 0.6.1
 Nothing was changed. Install the supported versions with this one command (a dev dependency stays a dev dependency):
-  bun add --exact nitro-ui-bundler@0.3.0 nitro-ui-dev@0.3.0 nitro-ui-navigation@0.3.0 nitro-ui-renderer@0.3.0 nitro-ui-runtime@0.3.0 nitro-ui-cli@0.3.0 nitro-ui-core@0.3.0 nitro-ui-glass@0.3.0
-It also moves nitro-ui-cli, nitro-ui-core and nitro-ui-glass: your app lists them at 0.2.0 and they are published from the same repository, so moving only the packages above can leave 0.2.0 copies of them installed.
+  bun add --exact nitro-ui-bundler@0.6.1 nitro-ui-dev@0.6.1 nitro-ui-navigation@0.6.1 nitro-ui-renderer@0.6.1 nitro-ui-runtime@0.6.1 nitro-ui-cli@0.6.1 nitro-ui-core@0.6.1 nitro-ui-glass@0.6.1
+It also moves nitro-ui-cli, nitro-ui-core and nitro-ui-glass: your app lists them at 0.3.0 and they are published from the same repository, so moving only the packages above can leave 0.3.0 copies of them installed.
 then run: nuib patches install
 ```
 
-Run the `bun add --exact` line it prints, then the command it names. A package that is missing reads `<name>: not installed, supported 0.3.0`. Bun does not refuse a version mismatch on its own: it leaves the package unpatched and exits 0, which is why the patch step checks first.
+Run the `bun add --exact` line it prints, then the command it names. A package that is missing reads `<name>: not installed, supported 0.6.1`. Bun does not refuse a version mismatch on its own: it leaves the package unpatched and exits 0, which is why the patch step checks first.
 
-If you still get the message after that, another `nitro-ui-*` package of your project (`nitro-ui-core`, `nitro-ui-glass`, `nitro-ui-cli`) is at an older version and pulls in its own older copy of a patched package: the message then reads `installed 0.3.0 and 0.2.0`. Move every `nitro-ui-*` package to 0.3.0. The printed command was run for real only for a package you depend on directly.
+If you still get the message after that, another `nitro-ui-*` package of your project (`nitro-ui-core`, `nitro-ui-glass`, `nitro-ui-cli`) is at an older version and pulls in its own older copy of a patched package: the message then reads `installed 0.6.1 and 0.3.0`. Move every `nitro-ui-*` package to 0.6.1. The printed command was run for real only for a package you depend on directly.
 
 If `node_modules` does not exist the message is `nuib patches: node_modules is missing in <app>. Run bun install first, then nuib patches install.` and the exit code is 1.
 
 ### Step 3: a patch of your own for the same package (exit 8)
 
 ```
-nuib patches: package.json already patches <name>@0.3.0 with <path>. Bun allows one patch per package version, so the Nitro UI 0.3.0 patch cannot be added next to yours. Nothing was changed. Remove that entry from patchedDependencies (your patch file can stay), then run nuib patches install again.
+nuib patches: package.json already patches <name>@0.6.1 with <path>. Bun allows one patch per package version, so the Nitro UI 0.6.1 patch cannot be added next to yours. Nothing was changed. Remove that entry from patchedDependencies (your patch file can stay), then run nuib patches install again.
 ```
 
 Remove your entry for that package from `patchedDependencies`; your patch file can stay on disk. Only one patch can apply to a package version. The same exit code appears when a file is already where a patch file goes: `nuib patches: patches/nuib/<file> already exists and is not the file nuib installs (its content differs and patches/nuib/state.json does not record it). Nothing was changed. Move that file elsewhere, then run nuib patches install again.`
@@ -321,11 +321,11 @@ Remove your entry for that package from `patchedDependencies`; your patch file c
 ### Partially patched packages (exit 4)
 
 ```
-  nitro-ui-dev@0.3.0: PARTIAL, 1 of 7 files differ from the patched content: <file>
-nuib patches: the Nitro UI 0.3.0 patches are partially applied. Reinstall the packages with: rm -rf node_modules && bun install
+  nitro-ui-dev@0.6.1: PARTIAL, 1 of 7 files differ from the patched content: <file>
+nuib patches: the Nitro UI 0.6.1 patches are partially applied. Reinstall the packages with: rm -rf node_modules && bun install
 ```
 
-Related messages with the same exit code are `nuib patches: the patch entries are in package.json but not applied to node_modules. Run: bun install` and `nuib patches: the Nitro UI 0.3.0 patches are not installed, but node_modules has patched files. Reinstall the packages with: rm -rf node_modules && bun install`. After `install`, `nuib patches: bun install ran, but the packages are not patched as expected. Reinstall them with: rm -rf node_modules && bun install, then run nuib patches verify.` means the same. A hand edit inside a patched package, an install that stopped halfway, or a `node_modules` from before the entries were added cause it. Delete `node_modules`, run `bun install`, then `bunx --bun nuib patches verify`.
+Related messages with the same exit code are `nuib patches: the patch entries are in package.json but not applied to node_modules. Run: bun install` and `nuib patches: the Nitro UI 0.6.1 patches are not installed, but node_modules has patched files. Reinstall the packages with: rm -rf node_modules && bun install`. After `install`, `nuib patches: bun install ran, but the packages are not patched as expected. Reinstall them with: rm -rf node_modules && bun install, then run nuib patches verify.` means the same. A hand edit inside a patched package, an install that stopped halfway, or a `node_modules` from before the entries were added cause it. Delete `node_modules`, run `bun install`, then `bunx --bun nuib patches verify`.
 
 ### An install or an undo that did not finish (exit 6, or 1)
 
@@ -363,7 +363,7 @@ The Nitro UI CLI copies `Package.swift` instead of linking it and keeps native b
 
 ### Undo messages
 
-- Nothing installed, exit 0: `nuib patches: nothing to undo: no Nitro UI 0.3.0 patches from nuib are installed.`
+- Nothing installed, exit 0: `nuib patches: nothing to undo: no Nitro UI 0.6.1 patches from nuib are installed.`
 - Packages still differ after the reinstall, exit 4, state file kept: `nuib patches: bun install ran, but these packages still differ from the original. Reinstall them with: rm -rf node_modules && bun install, then run nuib patches undo again.`
 - With `--no-install`: `nuib patches: bun install was not run (--no-install). Run bun install, then nuib patches undo again to verify and remove patches/nuib/state.json.`
 
@@ -395,11 +395,11 @@ These are known and left as they are in this preview. Found by reading means nob
 
 **Artifacts.** Android artifacts carry `arm64-v8a` libraries only, iOS artifacts arm64 slices only, and iOS packaging needs an Apple silicon Mac. Android packaging on Linux was not verified. iOS packaging stops when the project has bundled images.
 
-**Fixed upstream, carried here.** A crash fix upstream ([margelo/nitro-ui#886](https://github.com/margelo/nitro-ui/pull/886), merged) is in Nitro UI 0.3.0 for Nitro UI's own files. The patch set carries the same fix for `NitroHost.kt`, a file that exists only in the patch. The patch set also carries the change of [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), which opens the Android development menu in apps with an AppCompat theme; it is open upstream and stays in the patch set until a Nitro UI release includes it.
+**Fixed upstream, carried here.** A crash fix upstream ([margelo/nitro-ui#886](https://github.com/margelo/nitro-ui/pull/886), merged) is in Nitro UI since 0.3.0 for Nitro UI's own files. The patch set carries the same fix for `NitroHost.kt`, a file that exists only in the patch. The patch set also carries the change of [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), which opens the Android development menu in apps with an AppCompat theme; it is open upstream and stays in the patch set until a Nitro UI release includes it.
 
 ## Appendix A: install from a local registry
 
-This is how the pre-release test installs, and how you can try the packages before they are on the npm registry. It needs a checkout of the public repository, Node 24 or newer (the registry rig runs Verdaccio on Node), and Bun. Nothing here publishes to the public registry: the registry binds `127.0.0.1` only and keeps our package names local.
+This is how the pre-release test installs, and how you can try a build of the packages that is not on the npm registry. It needs a checkout of the public repository, Node 24 or newer (the registry rig runs Verdaccio on Node), and Bun. Nothing here publishes to the public registry: the registry binds `127.0.0.1` only and keeps our package names local.
 
 ```sh
 # In the checkout of the public repository: install, and build both packages (publishing packs them without running scripts)

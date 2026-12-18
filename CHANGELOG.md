@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Nitro UI Brownfield is built on Nitro UI and applies patches to its published packages. Each release of this project states the exact Nitro UI version it supports, and only that version.
 
-## Unreleased
+## 0.2.0
 
+Supported Nitro UI version: 0.6.1, exactly. First release of `nitro-ui-brownfield-contract`. All three packages have the same version; `nitro-ui-brownfield-contract` depends on exactly that version of `nitro-ui-brownfield`, and `nitro-ui-brownfield-cli` is meant to be installed at the same version as the library.
+
+- `scripts/release/set-version.ts` sets the release version in every package, every pin between them and the install commands of the guides; the website reads it from the library's `package.json`.
 - Examples: `examples/surfaces` declares a contract (`src/app.contract.ts`) that the binary hosts use in both directions: `examples/ios` and `examples/android` provide `AppServices` (a sync and a Promise member and a value) and call the `Counter` block's `CounterReport`, with UI and instrumented tests that run against the packaged binary; `examples/android` also tests the first entry off the main thread and runs its tests against a minified release build (`-PhostTestBuildType=minifiedRelease`). The contract examples add `restart-on-tap`, a restart from a real tap, and on Android `first-entry-promise`.
 - Android: a `SurfaceHostView` in a plain `android.app.Activity` (not a `FragmentActivity`) now reports its `SurfaceActivity`: active while the Activity is resumed and the view is attached and visible, with the same order rules as in a `FragmentActivity`. Before, it stayed inactive with order 0 forever. A plain Activity that implements `SurfaceHostListener` now hears its host. `SurfaceFragment` still needs a `FragmentActivity`.
 - New example apps `examples/contract-ios` (UIKit) and `examples/contract-android` (Fragments and Views) for `nitro-ui-brownfield-contract`: nine contracts used in both directions between the native host and React screens, with scenarios that each end in one PASS or FAIL log line, built from source.

@@ -3,7 +3,8 @@ title: "Contracts: overview"
 description: "Typed calls and values in both directions between the native app and React: what a contract is, who provides and who consumes it, and where it runs today."
 ---
 
-import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { NPM_PACKAGES, RELEASE_VERSION } from '../../../data/distribution';
 
 A contract is a typed channel between the native app and React. It is a TypeScript interface that both sides share. One side provides it, the other consumes it, and either side can be either. There are no events and no subscriptions to manage: a call goes to one provider and comes back with its result.
 
@@ -93,11 +94,11 @@ Contracts reach a native app in two ways:
 
 A minified Android app keeps what the library needs through the consumer keep rules it ships, which the AAR merges.
 
-<Aside type="caution" title="Not on the registry yet">
-The package is not on the npm registry yet: it is published with the next release.
-</Aside>
-
 ## The package
+
+The library is on the npm registry, at the same version as the base:
+
+<Code lang="sh" code={`bun add --exact ${NPM_PACKAGES.library}@${RELEASE_VERSION} ${NPM_PACKAGES.contract}@${RELEASE_VERSION}`} />
 
 The project lists both `nitro-ui-brownfield` and `nitro-ui-brownfield-contract` in its own `dependencies`: `nitro-ui prepare` finds native modules among the project's own `dependencies` and `optionalDependencies` only, and the contract library's native code depends on the base's. `nuib package` stops when a project has contract files and does not declare the library there. Neither side calls a setup function. React code imports `nitro-ui-brownfield-contract`; contract files import only its types.
 

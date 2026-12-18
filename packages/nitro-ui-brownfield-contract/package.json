@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-brownfield-contract",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Typed two-way contracts between a native host app and React rendered by Nitro UI Brownfield.",
   "keywords": [
     "nitro-ui",
@@ -76,7 +76,7 @@
   "dependencies": {
     "@ts-morph/common": "0.29.1",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-brownfield": "0.1.1"
+    "nitro-ui-brownfield": "0.2.0"
   },
   "peerDependencies": {
     "react": "19.3.0"

@@ -12,7 +12,7 @@ A surface is always in one state. Step through one surface from the moment the a
 
 ## Covered is not a state
 
-A surface that another screen covers stays `live` and keeps its React tree. What changes is its activity: in versions after 0.1.1, `BrownfieldRuntime.activity(ofSurface:)` (Kotlin `activity(surfaceId)`) says whether the surface is the one a person sees and uses now, and in which order surfaces became active. See [`SurfaceActivity`](/reference/native-types/#surfaceactivity) for what counts as covered on each platform. The contract library uses activity to pick which provider answers a call: see [who answers a call](/communication/resolution/).
+A surface that another screen covers stays `live` and keeps its React tree. What changes is its activity: `BrownfieldRuntime.activity(ofSurface:)` (Kotlin `activity(surfaceId)`) says whether the surface is the one a person sees and uses now, and in which order surfaces became active. See [`SurfaceActivity`](/reference/native-types/#surfaceactivity) for what counts as covered on each platform. The contract library uses activity to pick which provider answers a call: see [who answers a call](/communication/resolution/).
 
 ## Next
 
