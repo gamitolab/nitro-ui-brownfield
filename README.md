@@ -227,7 +227,7 @@ All of these are known and left as they are in this preview. The full entries (w
 | `packages/nitro-ui-brownfield-contract` | The contract library: the `nitro-ui-contract` generator, the React side and the Swift and Kotlin runtimes |
 | `examples/surfaces` | The React project both example apps consume |
 | `examples/ios`, `examples/android` | An existing UIKit app and an existing Views app that consume it |
-| `examples/showcase` | A larger app on the published 0.1.1 packages and Nitro UI 0.3.0: native and Nitro UI lists side by side, measured |
+| `examples/showcase` | A larger app on the published 0.2.0 packages and Nitro UI 0.6.1: native and Nitro UI lists side by side, measured |
 | `examples/contract-ios`, `examples/contract-android` | Contract examples: a UIKit app and a Views app, built from source, that call React and are called by it through typed contracts |
 | `website` | The documentation site |
 | `scripts` | The local registry rig and the names check |

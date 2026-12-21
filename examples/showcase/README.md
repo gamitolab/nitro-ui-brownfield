@@ -17,9 +17,9 @@ It consumes the published npm packages, as an app outside this repository would,
 
 | Package | Version |
 | --- | --- |
-| `nitro-ui-brownfield` | 0.1.1 |
-| `nitro-ui-brownfield-cli` | 0.1.1 |
-| `nitro-ui-cli`, `nitro-ui-core`, `nitro-ui-glass`, `nitro-ui-navigation`, `nitro-ui-renderer` | 0.3.0 |
+| `nitro-ui-brownfield` | 0.2.0 |
+| `nitro-ui-brownfield-cli` | 0.2.0 |
+| `nitro-ui-cli`, `nitro-ui-core`, `nitro-ui-glass`, `nitro-ui-navigation`, `nitro-ui-renderer` | 0.6.1 |
 | `react` | 19.3.0 |
 
 Nitro UI Brownfield is an independent, third-party library built on Nitro UI; this app is not made or endorsed by the
@@ -30,7 +30,7 @@ authors of Nitro UI.
 | Directory | Contents |
 | --- | --- |
 | `surfaces/` | The React project. Six surfaces (`TrailList`, `TrailCard`, `TrailDetail`, `TrailNotes`, `TrailPlanner`, `TrailSaved`); `nuib package` turns it into `ShowcaseUI`, a Swift package for iOS and a Maven artifact for Android. |
-| `surfaces/patches/nuib/` | The Nitro UI 0.3.0 patch set, as `nuib patches install` writes it. `bun install` applies it. |
+| `surfaces/patches/nuib/` | The Nitro UI 0.6.1 patch set, as `nuib patches install` writes it. `bun install` applies it. |
 | `ios/` | The UIKit host. `project.yml` is its [XcodeGen](https://github.com/yonaskolb/XcodeGen) spec; the committed `Showcase.xcodeproj` is generated from it. `Instruments/` holds the measurement maths as a Swift package. |
 | `android/` | The Android Views host (Gradle). `instruments/` holds the measurement maths as a JVM module. |
 | `shared/` | The Trails data set, the ten trail images and the test fixtures both platforms read. |
@@ -39,7 +39,7 @@ authors of Nitro UI.
 
 You need what the [requirements page](https://nuib.gamitolab.com/start/requirements/) lists: Bun, Xcode for iOS, and
 for Android a JDK, the Android SDK and the exact NDK version it names. This example was last built with Bun 1.4.5,
-Xcode 27.2 and JDK 17.
+Xcode 27.3 and JDK 21.
 
 **1. Install and package the surfaces.**
 
@@ -51,7 +51,7 @@ bunx --bun nuib package --platform ios       # writes .nuib/out/ios/ShowcaseUI
 bunx --bun nuib package --platform android   # writes .nuib/out/android/maven
 ```
 
-**You should see** `nuib patches: the Nitro UI 0.3.0 patches are installed and verified.` after the check, and each
+**You should see** `nuib patches: the Nitro UI 0.6.1 patches are installed and verified.` after the check, and each
 `nuib package` ends with the path it wrote. `app.json` points `nitro-ui prepare` at the two host projects, so the React
 project needs no native project of its own.
 
