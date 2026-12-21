@@ -13,25 +13,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "nitro-ui-brownfield": "0.1.1",
-    "nitro-ui-cli": "0.3.0",
-    "nitro-ui-core": "0.3.0",
-    "nitro-ui-glass": "0.3.0",
-    "nitro-ui-navigation": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-brownfield": "0.2.0",
+    "nitro-ui-cli": "0.6.1",
+    "nitro-ui-core": "0.6.1",
+    "nitro-ui-glass": "0.6.1",
+    "nitro-ui-navigation": "0.6.1",
+    "nitro-ui-renderer": "0.6.1",
     "react": "19.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "nitro-ui-brownfield-cli": "0.1.1",
+    "nitro-ui-brownfield-cli": "0.2.0",
     "typescript": "7.0.2"
-  },
-  "patchedDependencies": {
-    "nitro-ui-bundler@0.3.0": "patches/nuib/nitro-ui-bundler@0.3.0.patch",
-    "nitro-ui-dev@0.3.0": "patches/nuib/nitro-ui-dev@0.3.0.patch",
-    "nitro-ui-navigation@0.3.0": "patches/nuib/nitro-ui-navigation@0.3.0.patch",
-    "nitro-ui-renderer@0.3.0": "patches/nuib/nitro-ui-renderer@0.3.0.patch",
-    "nitro-ui-runtime@0.3.0": "patches/nuib/nitro-ui-runtime@0.3.0.patch"
   },
   "brownfield": {
     "name": "ShowcaseUI",
@@ -48,5 +41,12 @@
       "ios": "../ios",
       "android": "../android"
     }
+  },
+  "patchedDependencies": {
+    "nitro-ui-bundler@0.6.1": "patches/nuib/nitro-ui-bundler@0.6.1.patch",
+    "nitro-ui-dev@0.6.1": "patches/nuib/nitro-ui-dev@0.6.1.patch",
+    "nitro-ui-navigation@0.6.1": "patches/nuib/nitro-ui-navigation@0.6.1.patch",
+    "nitro-ui-renderer@0.6.1": "patches/nuib/nitro-ui-renderer@0.6.1.patch",
+    "nitro-ui-runtime@0.6.1": "patches/nuib/nitro-ui-runtime@0.6.1.patch"
   }
 }

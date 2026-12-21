@@ -1,7 +1,7 @@
 {
   "schema": "nuib.nitro-ui-patches.state/1",
-  "label": "Nitro UI 0.3.0",
-  "manifestSha256": "e9bdfc095397275791bca402bfa5d64fa98de37218cb2bc40ee1f91556df780f",
+  "label": "Nitro UI 0.6.1",
+  "manifestSha256": "0be1feeb7b82ac0e99cd3a49fa7d3cb4bad1e4e39126b5b480cd16b1c6413bb7",
   "phase": "installed",
   "createdBlock": true,
   "createdDirectories": [
@@ -9,18 +9,18 @@
     "patches/nuib"
   ],
   "keys": {
-    "nitro-ui-bundler@0.3.0": "patches/nuib/nitro-ui-bundler@0.3.0.patch",
-    "nitro-ui-dev@0.3.0": "patches/nuib/nitro-ui-dev@0.3.0.patch",
-    "nitro-ui-navigation@0.3.0": "patches/nuib/nitro-ui-navigation@0.3.0.patch",
-    "nitro-ui-renderer@0.3.0": "patches/nuib/nitro-ui-renderer@0.3.0.patch",
-    "nitro-ui-runtime@0.3.0": "patches/nuib/nitro-ui-runtime@0.3.0.patch"
+    "nitro-ui-bundler@0.6.1": "patches/nuib/nitro-ui-bundler@0.6.1.patch",
+    "nitro-ui-dev@0.6.1": "patches/nuib/nitro-ui-dev@0.6.1.patch",
+    "nitro-ui-navigation@0.6.1": "patches/nuib/nitro-ui-navigation@0.6.1.patch",
+    "nitro-ui-renderer@0.6.1": "patches/nuib/nitro-ui-renderer@0.6.1.patch",
+    "nitro-ui-runtime@0.6.1": "patches/nuib/nitro-ui-runtime@0.6.1.patch"
   },
   "files": {
-    "patches/nuib/nitro-ui-bundler@0.3.0.patch": "a4a3901d262f9efcd8ce7202069c9b463ca30c8f06f3cfcc589af510712f5490",
-    "patches/nuib/nitro-ui-dev@0.3.0.patch": "18f758bae763875b628fc1925a29e6939e51d2c095883e4cb2949516823ca7d4",
-    "patches/nuib/nitro-ui-navigation@0.3.0.patch": "9dc031153ee97b1398d7b346cfbf7797c8beda34b0713953020bba81b10dc1be",
-    "patches/nuib/nitro-ui-renderer@0.3.0.patch": "787bc1e53b113bd08a1e0a20fdabd2091b25bf6eb7309817222cf72115d77957",
-    "patches/nuib/nitro-ui-runtime@0.3.0.patch": "64aae67fcd785cf9aeb1be76baebd34cd7d74c89c254f8870f275f7a8a55f4d3"
+    "patches/nuib/nitro-ui-bundler@0.6.1.patch": "fab0ebc0359769044202e99f7fd9278b58fa44038f9dc16f62e29b69272a33da",
+    "patches/nuib/nitro-ui-dev@0.6.1.patch": "1b3e0ec942b54d53ac6cc8970b014d4fb2a7a82c63dd2f0c4fa1f0eb150f656f",
+    "patches/nuib/nitro-ui-navigation@0.6.1.patch": "fac116995a34b4f11ae369f887b09ba3529eea8273da4c9aaedb9a07ac8d055e",
+    "patches/nuib/nitro-ui-renderer@0.6.1.patch": "a77da27a9cdbd569001d15b134ef693012e8b6c629a8234a552a036e43248ae5",
+    "patches/nuib/nitro-ui-runtime@0.6.1.patch": "087da162098c38b4e003d27cd7ba4bcf9e98fee8b74f691a55dfdac8fba7feeb"
   },
-  "packageJsonSha256Before": "b2855017cb01d0b754e9a0edf8b5bf9dacdeefbfdcd9e2a7b54886afe6ffd904"
+  "packageJsonSha256Before": "fca7b51ba7cf53eae528d56efde47b3cee127ed803403fa25db95ba38b866f0e"
 }
