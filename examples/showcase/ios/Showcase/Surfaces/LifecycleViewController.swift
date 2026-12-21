@@ -21,6 +21,7 @@ final class LifecycleViewController: StackScreen {
   private var slots: [(tracker: SurfaceTracker, host: SurfaceHostView)] = []
   private var weakHosts: [WeakBox] = []
   private lazy var runner = CycleRunner(tray: tray)
+  private var tableNeedsRefresh = false
 
   private final class WeakBox {
     weak var host: SurfaceHostView?
@@ -66,12 +67,24 @@ final class LifecycleViewController: StackScreen {
     showControls()
   }
 
+  override func viewIsAppearing(_ animated: Bool) {
+    super.viewIsAppearing(animated)
+    if tableNeedsRefresh { refreshTable() }
+  }
+
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
     if isMovingFromParent { closeAll() }
   }
 
+  /// Rebuilds the table now while the screen is in a window, otherwise when it appears again: outside a window the
+  /// stack view would keep every old row (see `ChartSheetView.refresh()`).
   private func refreshTable() {
+    guard view.window != nil else {
+      tableNeedsRefresh = true
+      return
+    }
+    tableNeedsRefresh = false
     table.arrangedSubviews.forEach { $0.removeFromSuperview() }
     let records = SurfaceRegistry.shared.records.suffix(6)
     guard !records.isEmpty else {
