@@ -12,30 +12,30 @@ index 94d5e43c6548c14f9629a67bc4674c7ece1cae9d..f435621d9d54b1543f3e6db651059ec5
      window.makeKeyAndVisible()
      DevSession.save(load)
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
-index 076b0a4412f9eb8220cd201e48ad6e52593ac52e..b4a9932f32038015f712bbdae2f40ba9190e7310 100644
+index 5b7e2863442f3a98ee8f54990564179a35760a1a..68bc631558149e16a5e34648f338a65af1aa938e 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
-@@ -8,6 +8,7 @@ import com.facebook.soloader.nativeloader.SystemDelegate
- import com.margelo.nitro.core.HybridLinking
+@@ -8,6 +8,7 @@ import com.facebook.soloader.nativeloader.NativeLoader
+ import com.facebook.soloader.nativeloader.SystemDelegate
  import com.margelo.nitro.core.RuntimeResources
  import com.margelo.nitro.networking.HybridNetworking
 +import com.margelo.nitro.renderer.NitroHost
  import kotlin.concurrent.thread
  
  /** A Hermes runtime confined to Android's main Looper. Close it when its session ends. */
-@@ -18,6 +19,7 @@ class JSRuntime(context: Context) : AutoCloseable {
+@@ -17,6 +18,7 @@ class JSRuntime(context: Context) : AutoCloseable {
+   init {
      checkMainThread()
      HybridNetworking.initialize(context)
-     HybridLinking.initialize(context)
 +    NitroHost.initialize(context)
      mHybridData = initHybrid()
      RuntimeResources.setActive(true)
    }
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..32e73a55b2af6747e227ab1e71496168e84a468f 100644
+index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..1b8ccb9f0593dff7bd0ddc7625988661da551fbf 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -11,12 +11,14 @@ import androidx.fragment.app.FragmentContainerView
+@@ -12,12 +12,14 @@ import androidx.fragment.app.FragmentContainerView
  import androidx.lifecycle.Lifecycle
  import androidx.lifecycle.LifecycleEventObserver
  import androidx.lifecycle.ViewModelProvider
@@ -51,7 +51,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..32e73a55b2af6747e227ab1e71496168
    protected open val bundleAsset = "main.js"
    private val reloadOnStart = LifecycleEventObserver { _, event ->
      if (event == Lifecycle.Event.ON_START) reload()
-@@ -32,6 +34,7 @@ open class NitroActivity : AppCompatActivity() {
+@@ -36,6 +38,7 @@ open class NitroActivity : AppCompatActivity() {
      // Library loads are serialized, so this starts after the initializers have loaded theirs.
      RuntimeLibrary.preload()
      session = ViewModelProvider(this)[NitroSession::class.java]
@@ -59,7 +59,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..32e73a55b2af6747e227ab1e71496168
      // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
      splashScreen.setKeepOnScreenCondition {
        val window = session.window
-@@ -42,7 +45,8 @@ open class NitroActivity : AppCompatActivity() {
+@@ -46,7 +49,8 @@ open class NitroActivity : AppCompatActivity() {
      container.id = View.generateViewId()
      setContentView(container)
      container.doOnLayout {
@@ -72,7 +72,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..32e73a55b2af6747e227ab1e71496168
 @@ -65,7 +69,7 @@ open class NitroActivity : AppCompatActivity() {
      val runtime = JSRuntime(this)
      session.runtime = runtime
-     runtime.evaluateFile(source.absolutePath)
+     runtime.evaluateAsset(applicationContext.assets, bundleAsset)
 -    val window = HybridApplication.createWindow()
 +    val window = HybridApplication.createWindow(host)
      session.window = window
@@ -163,3 +163,104 @@ index ead5d1fa14167181746b34bf7200be343400ae4a..9d84c35c8e69b26ef69fb6fe549d114c
      RuntimeResources.close()
    }
  
+diff --git a/android/src/test/java/com/margelo/nitro/renderer/ScrollViewTest.kt b/android/src/test/java/com/margelo/nitro/renderer/ScrollViewTest.kt
+index b984c641c48ca933593855646d665580c21cb7f8..fea36b360fe6945bda4dbd477d7b11ff5313052d 100644
+--- a/android/src/test/java/com/margelo/nitro/renderer/ScrollViewTest.kt
++++ b/android/src/test/java/com/margelo/nitro/renderer/ScrollViewTest.kt
+@@ -32,13 +32,16 @@ class ScrollViewTest {
+   private val viewport = 300.0
+   private val drag = 200f
+   private val offsets = mutableListOf<Point>()
++  private lateinit var nitroHost: NitroHost
+   private lateinit var scrollView: HybridScrollView
+ 
+   @Before fun attachHost() {
+     activity.setTheme(com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
+     controller.setup()
+     activity.setContentView(root)
+-    AndroidHost.attach(activity) {}
++    nitroHost = NitroHost(activity)
++    HybridApplication.reloadHandler = {}
++    nitroHost.attach(activity, root)
+     RuntimeResources.setActive(true)
+   }
+ 
+@@ -46,7 +49,9 @@ class ScrollViewTest {
+     controller.pause()
+     controller.stop()
+     controller.destroy()
+-    AndroidHost.detach(activity, preserve = false)
++    nitroHost.detach(activity)
++    HybridApplication.reloadHandler = null
++    HybridApplication.clearRoot()
+     RuntimeResources.close()
+   }
+ 
+diff --git a/android/src/test/java/com/margelo/nitro/renderer/SplashScreenTest.kt b/android/src/test/java/com/margelo/nitro/renderer/SplashScreenTest.kt
+index c77d59d178859bf8a0cc1b7620997b00445481bb..b4fc0b0722ee7ac65baad89e6084c1dd27c8bbf3 100644
+--- a/android/src/test/java/com/margelo/nitro/renderer/SplashScreenTest.kt
++++ b/android/src/test/java/com/margelo/nitro/renderer/SplashScreenTest.kt
+@@ -47,6 +47,7 @@ private class HostWithUnlaidChild(context: Context) : ViewGroup(context) {
+ class SplashScreenTest {
+   private val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+   private val activity = controller.get()
++  private lateinit var nitroHost: NitroHost
+   private lateinit var root: HybridViewController
+   private lateinit var window: HybridWindow
+   private lateinit var label: HybridLabel
+@@ -57,13 +58,15 @@ class SplashScreenTest {
+     val host = FragmentContainerView(activity)
+     host.id = View.generateViewId()
+     activity.setContentView(host)
+-    AndroidHost.attach(activity) {}
++    nitroHost = NitroHost(activity)
++    HybridApplication.reloadHandler = {}
++    nitroHost.attach(activity, host)
+     RuntimeResources.setActive(true)
+     root = HybridViewController()
+     val transaction = activity.supportFragmentManager.beginTransaction()
+     transaction.add(host.id, root.fragment)
+     transaction.commitNow()
+-    window = HybridWindow.constructor(HybridWindowScene(), root)
++    window = HybridWindow.constructor(HybridWindowScene(nitroHost), root)
+     runLayout()
+   }
+ 
+@@ -71,7 +74,9 @@ class SplashScreenTest {
+     controller.pause()
+     controller.stop()
+     controller.destroy()
+-    AndroidHost.detach(activity, preserve = false)
++    nitroHost.detach(activity)
++    HybridApplication.reloadHandler = null
++    HybridApplication.clearRoot()
+     RuntimeResources.close()
+   }
+ 
+@@ -79,7 +84,7 @@ class SplashScreenTest {
+   private fun runLayout() = shadowOf(Looper.getMainLooper()).idle()
+ 
+   private fun mount(child: HybridView) {
+-    val container = HybridView(ViewState(NitroViewGroup(AndroidHost.context)))
++    val container = HybridView(ViewState(NitroViewGroup(nitroHost.context)))
+     root.view.appendChild(container)
+     container.appendChild(child)
+     container.setFrame(Frame(0.0, 0.0, 300.0, 100.0))
+@@ -87,7 +92,7 @@ class SplashScreenTest {
+   }
+ 
+   private fun mountLabel() {
+-    val wrapper = HybridView(ViewState(NitroViewGroup(AndroidHost.context)))
++    val wrapper = HybridView(ViewState(NitroViewGroup(nitroHost.context)))
+     label = HybridLabel.constructor(null)
+     label.text = "one"
+     wrapper.appendChild(label)
+@@ -121,7 +126,7 @@ class SplashScreenTest {
+   }
+ 
+   @Test fun aChildItsParentNeverLaysOutDoesNotKeepTheSplashScreen() {
+-    val host = HostWithUnlaidChild(AndroidHost.context)
++    val host = HostWithUnlaidChild(nitroHost.context)
+     mount(HybridView(ViewState(host)))
+     runLayout()
+     assertTrue("Expected the child to keep its layout request", host.getChildAt(1).isLayoutRequested)
