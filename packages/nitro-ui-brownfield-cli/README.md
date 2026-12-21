@@ -3,7 +3,7 @@
 Build tools for Nitro UI Brownfield: a native app consumes a React project as one binary dependency per platform,
 and `nuib` turns the React project into it. For day-to-day work you need one key in `package.json` and one command.
 
-**Preview, and independent.** This is a preview release, version 0.1.1. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
+**Preview, and independent.** This is a preview release, version 0.2.0. It is an independent, third-party library built on the Nitro UI framework by Margelo. It is not made, sponsored, reviewed or endorsed by Margelo or the Nitro UI team. "Nitro UI" and "Margelo" are used only to say what this library works with.
 
 ```json
 "brownfield": {
@@ -671,7 +671,7 @@ leak barrier passed. A failed run therefore leaves no manifest, and `nuib publis
   type, optionality or order, and any change of a contract all change it; the order of the `registerSurface` calls
   and source locations do not. A project without contracts keeps the hash it had.
 - **`toolchain.contractGenerator`.** Only for a project with contracts: the version of the contract library and the
-  versions of its generator's canonical form and emitter, as `0.1.1 (canonical form 1, emitter 7)`.
+  versions of its generator's canonical form and emitter, as `<version> (canonical form 1, emitter 7)`.
 
 ## Tests
 

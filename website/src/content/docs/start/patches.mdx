@@ -18,7 +18,7 @@ Nitro UI Brownfield is a preview. {label} lacks two things this library needs: s
 - The patches change the copies of Nitro UI that your **whole app** uses, not only the surfaces this library mounts. Anything in your app that already uses a patched package runs the patched code.
 - The patches support **{label}, exactly**. Any other version is refused, not tried.
 - The patch step works with Bun only. Bun applies the patches when it installs your dependencies.
-- Most of the changes are Android changes, and each one says so. The root handle, root release and synchronous first render are in the shared JavaScript.
+- Most of the changes are Android changes, and each one says so. The root handle, root release and synchronous first render are in the shared JavaScript. One change is iOS only: the keyboard layout guide.
 - This is independent work. It is not made, sponsored or endorsed by Margelo.
 
 ## What changes, by package
@@ -29,6 +29,7 @@ The shipped patch set touches five Nitro UI packages. The other Nitro UI package
 | --- | --- | --- |
 | `nitro-ui-renderer` | `renderRoot` hands back a handle to the root it created. A root can be updated, unmounted and released, and an unmounted root releases its reconciler instead of staying alive. The first render can optionally run synchronously. The first rendered root no longer sits in React's hooks dispatcher. | The library mounts, updates and closes one root per surface, so it needs a root it can close. Without the handle, the library does not typecheck against `renderRoot`, and unmounted roots stay alive. |
 | `nitro-ui-renderer` (Android) | The single process-wide Android host is replaced by one `NitroHost` per host. A second Activity can have React at the same time as the first. The old `AndroidHost.context` stays as a deprecated shim that returns the context of the host attached last. The keyboard dismissal object is created only while a dismissal runs. | Stock Nitro UI throws when a second Activity starts React. The shim keeps `nitro-ui-glass` compiling. The lazy dismissal object keeps each mounted surface from inserting a view into your app's content view. |
+| `nitro-ui-renderer` (iOS) | The keyboard layout guide that measures the keyboard inset belongs to a view of its own instead of the surface's root view. | UIKit ties the bottom of the view that owns a keyboard layout guide to the keyboard's top edge. On the root view of a surface embedded as a block, that squeezes the native views around the block. |
 | `nitro-ui-navigation` (Android) | Navigation screens, stacks, tabs, splits and shared elements find their host from their own view, not from the process-wide host. | A navigation tree has to follow its own host once there is more than one. |
 | `nitro-ui-runtime` (Android) | The `NitroActivity` host is kept in its retained session. | The same several-hosts change, applied to Nitro UI's own Activity. |
 | `nitro-ui-dev` (Android) | The development tools open over the current host and do nothing while no host is attached. The development sheet is wrapped in a Material 3 theme, so it opens in a host whose theme is not a Material theme. The sheet change is the one of [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), applied as it is. | The tools need to find the right host. The sheet change stops a debug-build crash in hosts without a Material theme. |
@@ -49,6 +50,7 @@ Because the packages are patched in place, these changes are visible to the rest
 | `renderRoot` returns a root handle, optional synchronous first render | Addition | Code that calls `renderRoot` directly. Existing calls keep working. |
 | Unmounted roots release their reconciler | Fix to stock behavior | Anyone who unmounts roots. In stock Nitro UI an unmounted root stays alive. |
 | Development sheet is wrapped in a Material 3 theme, so it opens in hosts without a Material theme (the change of upstream [#948](https://github.com/margelo/nitro-ui/pull/948), still open) | Fix to stock behavior | Android debug builds whose theme is not a Material theme. The app's own sheet theme no longer reaches that dialog. |
+| On iOS, the keyboard layout guide moves off the surface's root view, so a surface that reads `useKeyboardInset` no longer squeezes the native views around an embedded block (the change proposed upstream in [#1170](https://github.com/margelo/nitro-ui/issues/1170)) | Fix to stock behavior | iOS screens that embed a surface reading `useKeyboardInset` as a block. |
 | Copying the attached hosts in `NitroHost` no longer throws `NoSuchElementException` when a weak key was cleared | Fix inside the per-host class above | Android apps with several hosts. See [Upstream](#upstream). |
 
 ## See exactly what changes
@@ -128,12 +130,14 @@ The patches support exactly {label}. If any patched package is at another versio
 Nitro UI Brownfield is a third-party library, so the patches only exist until Nitro UI has what the library needs. This is where the related upstream work stands.
 
 - [margelo/nitro-ui#726](https://github.com/margelo/nitro-ui/issues/726), "Multiple react roots issues", is the upstream **issue** about the missing pieces. It is open. This library makes no promise about whether or when it is resolved.
-- [margelo/nitro-ui#886](https://github.com/margelo/nitro-ui/pull/886), "fix(android): avoid NoSuchElementException when copying weak keys", is a **pull request** that is **merged**. {fixIncluded ? 'It is included in Nitro UI 0.3.0, the version this library supports, for Nitro UI\'s own files.' : 'It is released in Nitro UI 0.3.0, which this library does not support yet.'} It fixes a crash that comes from copying the keys of a `WeakHashMap` with `toList()`, in several places of Nitro UI on Android. `NitroHost.kt` exists only in this library's patch, so the patch carries the same fix for it.
+- [margelo/nitro-ui#886](https://github.com/margelo/nitro-ui/pull/886), "fix(android): avoid NoSuchElementException when copying weak keys", is a **pull request** that is **merged**. {fixIncluded ? `It is in Nitro UI since 0.3.0, so also in ${NITRO_UI_VERSION}, the version this library supports, for Nitro UI's own files.` : 'It is released in Nitro UI 0.3.0, which this library does not support yet.'} It fixes a crash that comes from copying the keys of a `WeakHashMap` with `toList()`, in several places of Nitro UI on Android. `NitroHost.kt` exists only in this library's patch, so the patch carries the same fix for it.
+- [margelo/nitro-ui#1170](https://github.com/margelo/nitro-ui/issues/1170) proposes upstream the change of the renderer patch that moves the keyboard layout guide off the root view on iOS. The patch set carries that change until a Nitro UI release includes it.
 - [margelo/nitro-ui#948](https://github.com/margelo/nitro-ui/pull/948), "fix(dev): open the Android dev menu in apps with an AppCompat theme", is a **pull request** that is **open**. It fixes a crash when the development sheet opens in an Android app whose theme is not a Material theme. The patch set carries that change as it is, until a Nitro UI release includes it.
 
-## Changed since 0.2.0
+## Changed since earlier patch sets
 
-- The patch set is for {label} only. There are no 0.2.0 patch files. A state file written by another version of this CLI is refused with exit 6 and a message that names `nuib patches undo`, then `nuib patches install`.
+- The patch set is for {label} only. There are no patch files for an earlier Nitro UI version.
+- New in the {label} set: the root handle of `nitro-ui-renderer` can commit updates synchronously (`flushSync`), and on iOS the keyboard layout guide moves off the surface's root view. A state file written by another version of this CLI is refused with exit 6 and a message that names `nuib patches undo`, then `nuib patches install`.
 - Upstream #886 is now in Nitro UI itself. The patch keeps its own copy of the fix only for `NitroHost.kt`.
 - The development sheet change is now upstream's own (#948), applied as it is. The earlier limit about a host whose sheet theme has no shape appearance is gone, because the dialog is always wrapped in a Material 3 theme.
 - The manifest records the npm tarball checksums of each patch and no commit of any repository, and `verify` prints the tarball integrity instead of a source commit.

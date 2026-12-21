@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "react": "19.3.0",
-    "nitro-ui-brownfield": "0.1.1",
-    "nitro-ui-brownfield-contract": "0.1.1",
+    "nitro-ui-brownfield": "0.2.0",
+    "nitro-ui-brownfield-contract": "0.2.0",
     "nitro-ui-cli": "0.6.1",
     "nitro-ui-renderer": "0.6.1"
   },

@@ -34,7 +34,7 @@ types. The `brownfield` key in `package.json` configures it:
 `app.json` names the two apps' native projects so that `nitro-ui prepare` prepares both platforms for packaging; this
 project has no native project of its own.
 
-Every `nitro-ui-*` package in `package.json` is pinned to exactly 0.6.1, the Nitro UI version the library in this repository supports, and `nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are at 0.1.1, which in this repository resolves to the workspace packages.
+Every `nitro-ui-*` package in `package.json` is pinned to exactly 0.6.1, the Nitro UI version the library in this repository supports, and `nitro-ui-brownfield` and `nitro-ui-brownfield-cli` are pinned to the version of the packages in this repository, so they resolve to the workspace packages.
 
 The `*.presets.json` files next to each surface are sample props for the viewer app (`nuib dev ios --viewer`).
 

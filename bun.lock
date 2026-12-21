@@ -11,8 +11,8 @@
     "examples/contract-android": {
       "name": "nitro-ui-brownfield-example-contract-android",
       "dependencies": {
-        "nitro-ui-brownfield": "0.1.1",
-        "nitro-ui-brownfield-contract": "0.1.1",
+        "nitro-ui-brownfield": "0.2.0",
+        "nitro-ui-brownfield-contract": "0.2.0",
         "nitro-ui-cli": "0.6.1",
         "nitro-ui-renderer": "0.6.1",
         "react": "19.3.0",
@@ -25,8 +25,8 @@
     "examples/contract-ios": {
       "name": "nitro-ui-brownfield-example-contract-ios",
       "dependencies": {
-        "nitro-ui-brownfield": "0.1.1",
-        "nitro-ui-brownfield-contract": "0.1.1",
+        "nitro-ui-brownfield": "0.2.0",
+        "nitro-ui-brownfield-contract": "0.2.0",
         "nitro-ui-cli": "0.6.1",
         "nitro-ui-renderer": "0.6.1",
         "react": "19.3.0",
@@ -40,8 +40,8 @@
       "name": "nitro-ui-brownfield-example-surfaces",
       "dependencies": {
         "nitro-links": "0.6.1",
-        "nitro-ui-brownfield": "0.1.1",
-        "nitro-ui-brownfield-contract": "0.1.1",
+        "nitro-ui-brownfield": "0.2.0",
+        "nitro-ui-brownfield-contract": "0.2.0",
         "nitro-ui-cli": "0.6.1",
         "nitro-ui-navigation": "0.6.1",
         "nitro-ui-renderer": "0.6.1",
@@ -49,13 +49,13 @@
       },
       "devDependencies": {
         "@types/react": "19.3.0",
-        "nitro-ui-brownfield-cli": "0.1.1",
+        "nitro-ui-brownfield-cli": "0.2.0",
         "typescript": "7.0.2",
       },
     },
     "packages/nitro-ui-brownfield": {
       "name": "nitro-ui-brownfield",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.6.1",
@@ -70,7 +70,7 @@
     },
     "packages/nitro-ui-brownfield-cli": {
       "name": "nitro-ui-brownfield-cli",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "bin": {
         "nuib": "dist/cli.js",
       },
@@ -84,14 +84,14 @@
     },
     "packages/nitro-ui-brownfield-contract": {
       "name": "nitro-ui-brownfield-contract",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "bin": {
         "nitro-ui-contract": "dist/cli/bin.js",
       },
       "dependencies": {
         "@ts-morph/common": "0.29.1",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-        "nitro-ui-brownfield": "0.1.1",
+        "nitro-ui-brownfield": "0.2.0",
       },
       "devDependencies": {
         "@types/bun": "1.4.4",
