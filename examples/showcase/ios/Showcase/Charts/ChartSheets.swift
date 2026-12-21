@@ -71,6 +71,7 @@ class ChartSheetView: UIView {
   var showsConditions = true { didSet { refresh() } }
   /// The state the sheet shows, as the device pass reads it from the sheet's accessibility value.
   private(set) var state = "no-data"
+  private var needsRebuild = false
 
   init(kind: ChartKind, tab: String, actions: ChartActions) {
     self.kind = kind
@@ -98,8 +99,25 @@ class ChartSheetView: UIView {
 
   var key: String { kind.rawValue }
 
-  /// Rebuilds the sheet from its store.
+  /// Rebuilds the sheet from its store: now while it is in a window, otherwise once it is in one again.
+  ///
+  /// A `UIStackView` holds an arranged view that was removed until its next layout pass, and outside a window that
+  /// pass does not come. A hidden sheet that rebuilt on every store change kept every set of old views (issue #56).
   func refresh() {
+    guard window != nil else {
+      needsRebuild = true
+      return
+    }
+    rebuild()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil, needsRebuild { rebuild() }
+  }
+
+  private func rebuild() {
+    needsRebuild = false
     let content = build()
     state = content.state + (content.stamped ? " · not representative" : "")
     frameView.set(stamped: content.stamped)
